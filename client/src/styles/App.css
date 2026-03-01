@@ -1,0 +1,136 @@
+#root {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    background: #3E2C23;
+}
+
+.logo {
+  height: 6em;
+  padding: 1.5em;
+  will-change: filter;
+  transition: filter 300ms;
+}
+.logo:hover {
+  filter: drop-shadow(0 0 2em #646cffaa);
+}
+.logo.react:hover {
+  filter: drop-shadow(0 0 2em #61dafbaa);
+}
+.response-box {
+  color: #333;
+  background: #f5f5f5;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 16px;
+  max-width: 600px;
+  font-family: monospace;
+  white-space: pre-wrap;
+  overflow-x: auto;
+  margin: 20px 0;
+}
+
+/* Page base */
+.site {
+    min-height: 100vh;
+    background: #3E2C23;
+    color: #F5EBDD;
+}
+
+/* Top navbar */
+.navbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #5C4033;
+    border-bottom: 2px solid #6FAF8F;
+}
+
+.navbarInner {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.brand {
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    font-size: 20px;
+    color: #F5EBDD;
+}
+
+/* Tabs in the topbar */
+.tabs {
+    display: flex;
+    gap: 10px;
+}
+
+.tabButton {
+    border: 1px solid #6FAF8F;
+    background: transparent;
+    color: #F5EBDD;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.tabButton:hover {
+    background: #8FC9A8;
+    color: #3E2C23;
+}
+
+.tabButton.active {
+    background: #6FAF8F;
+    color: #3E2C23;
+    border-color: #6FAF8F;
+}
+
+/* Main content area */
+.content {
+    padding: 40px 20px;
+}
+
+.container {
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+/* Content panel */
+.panel {
+    background: #D2B48C;
+    color: #3E2C23;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.panel h1 {
+    margin: 0 0 12px;
+    font-size: 26px;
+}
+
+.panel p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+/* For phones/small windows */
+@media (max-width: 600px) {
+    .topbarInner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

@@ -1,24 +1,18 @@
 import { useState, useEffect } from 'react'
-import './App.css'
+import './styles/App.css'
+import Home from './pages/Home/Home.jsx'
 
 function App() {
   const [text, setText] = useState('Loading...')
 
   useEffect(() => {
-    fetch('http://localhost:3000/')
+    fetch('http://server:3000/')
       .then(res => res.text())
       .then(data => setText(data))
       .catch(err => setText('Error: ' + err.message))
   }, [])
 
-  return (
-    <>
-      <h1>Backend Response</h1>
-      <div className="response-box">
-        <pre>{text}</pre>
-      </div>
-    </>
-  )
+  return <Home />;
 }
 
 export default App
