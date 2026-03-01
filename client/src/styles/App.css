@@ -134,3 +134,144 @@ html, body {
         align-items: flex-start;
     }
 }
+
+/* Analyzer panel */
+.analyzer-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.analyzer-header h1 {
+    margin: 0 0 6px;
+    font-size: 26px;
+    color: #3E2C23;
+}
+
+.analyzer-header p {
+    margin: 0;
+    font-size: 15px;
+    color: #5C4033;
+}
+
+.input-area {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.input-label {
+    font-weight: 700;
+    font-size: 14px;
+    color: #3E2C23;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.food-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 2px solid #A0785A;
+    background: #FDF6EE;
+    color: #3E2C23;
+    font-size: 15px;
+    font-family: inherit;
+    resize: vertical;
+    line-height: 1.6;
+    transition: border-color 0.2s;
+}
+
+.food-textarea:focus {
+    outline: none;
+    border-color: #6FAF8F;
+}
+
+.food-textarea::placeholder {
+    color: #A0785A;
+}
+
+.analyze-btn {
+    align-self: flex-start;
+    background: #6FAF8F;
+    color: #3E2C23;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+}
+
+.analyze-btn:hover:not(:disabled) {
+    background: #8FC9A8;
+    transform: translateY(-1px);
+}
+
+.analyze-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid #3E2C23;
+    border-top-color: transparent;
+    border-radius: 50%;
+    display: inline-block;
+    animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Result */
+.result-area {
+    background: #FDF6EE;
+    border: 2px solid #6FAF8F;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.result-label {
+    font-weight: 700;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #5C4033;
+}
+
+.result-rating {
+    font-size: 28px;
+    font-weight: 800;
+    color: #6FAF8F;
+}
+
+.result-body {
+    color: #3E2C23;
+    font-size: 15px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+.result-error {
+    border-color: #C0392B;
+    color: #C0392B;
+}

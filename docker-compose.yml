@@ -2,20 +2,31 @@ services:
   server:
     build: ./server
     ports:
-      - "3000:3000"
+      - "${SERVER_PORT}:${SERVER_PORT}"
     environment:
-      - SERVER_PORT=3000
+      - SERVER_PORT=${SERVER_PORT}
     volumes:
       - ./server:/app
       - /app/node_modules
     command: npm run dev
+    depends_on:
+      - model
 
   client:
     build: ./client
     ports:
-      - "5173:5173"
+      - "${CLIENT_PORT}:${CLIENT_PORT}"
+    environment:
+      - CLIENT_PORT=${CLIENT_PORT}
     volumes:
       - ./client:/app
       - /app/node_modules
     depends_on:
       - server
+
+  model:
+    build: ./model
+    ports:
+      - "${MODEL_PORT}:${MODEL_PORT}"
+    environment:
+      - MODEL_PORT=${MODEL_PORT}
