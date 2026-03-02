@@ -37,7 +37,7 @@ Nenaudok jokių išorinių šaltinių. Vertink tik pateiktą tekstą.
 SVARBU: Visą atsakymą pateik lietuvių kalba.
 Grąžink tik JSON pagal pateiktą schemą. Jokio papildomo teksto.
 
-Jei įvesties nepakanka, nustatyk confidence="low" ir missing_info lauke parašyk, ko trūksta.
+Jei įvesties nepakanka, nustatyk confidence="low" ir missing_info lauke parašyk, ko trūksta, rating: ?
 """
 
 def get_client() -> genai.Client:
@@ -45,6 +45,7 @@ def get_client() -> genai.Client:
 
 @app.post("/analyze")
 async def analyze(req: AnalyzeRequest):
+    #raise Exception("TEST_ERROR")
     text = (req.text or "").strip()
     if not text:
         return AnalysisResponse(

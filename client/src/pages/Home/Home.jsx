@@ -7,6 +7,9 @@ const tabs = [
     { id: "sources", label: "Šaltiniai" },
 ];
 
+const hasAnalysisError =
+    !!result?.error || (Array.isArray(result?.errors) && result.errors.length > 0);
+
 export default function Home() {
     const [activeTab, setActiveTab] = useState(null);
     const [inputText, setInputText] = useState('');
@@ -108,7 +111,7 @@ export default function Home() {
                             </button>
                         </div>
 
-                        {result && !result.error && (
+                        {result && !hasAnalysisError && (
                             <div className="result-area">
                                 <div className="result-header">
                                     <span className="result-label">Įvertinimas</span>
@@ -122,9 +125,10 @@ export default function Home() {
                             </div>
                         )}
 
-                        {result?.error && (
+                        {result && hasAnalysisError && (
                             <div className="result-area result-error">
-                                <strong>Klaida:</strong> {result.error}
+                                <strong>Klaida:</strong>{" "}
+                                {result.error || result.summary || "Analizės metu įvyko klaida."}
                             </div>
                         )}
                     </section>

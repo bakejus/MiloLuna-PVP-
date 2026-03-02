@@ -26,7 +26,10 @@ router.post('/', async (req, res) => {
 
         res.json(data);
     } catch (err) {
-        res.status(500).json({ error: 'Failed to reach Python model: ' + err.message });
+        console.error('Analyze route error:', err);
+        res.status(500).json({
+        error: 'Nepavyko atlikti analizės. Bandykite dar kartą vėliau.'
+        });
     }
 });
 
