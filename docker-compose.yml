@@ -30,3 +30,8 @@ services:
       - "${MODEL_PORT}:${MODEL_PORT}"
     environment:
       - MODEL_PORT=${MODEL_PORT}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL}
+    volumes:
+      - ./model:/app
+    command: uvicorn llm:app --host 0.0.0.0 --port ${MODEL_PORT} --reload

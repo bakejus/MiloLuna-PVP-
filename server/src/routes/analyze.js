@@ -14,7 +14,16 @@ router.post('/', async (req, res) => {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text }),
         });
+        
         const data = await response.json();
+
+        if (!response.ok) {
+            return res.status(response.status).json({
+                error: 'Model error',
+                details: data,
+            });
+        }
+
         res.json(data);
     } catch (err) {
         res.status(500).json({ error: 'Failed to reach Python model: ' + err.message });
