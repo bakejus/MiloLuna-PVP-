@@ -7,14 +7,14 @@ const tabs = [
     { id: "sources", label: "Šaltiniai" },
 ];
 
-const hasAnalysisError =
-    !!result?.error || (Array.isArray(result?.errors) && result.errors.length > 0);
-
 export default function Home() {
     const [activeTab, setActiveTab] = useState(null);
     const [inputText, setInputText] = useState('');
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(false);
+
+    const hasAnalysisError =
+        !!result?.error || (Array.isArray(result?.errors) && result.errors.length > 0);
 
     async function handleAnalyze() {
         if (!inputText.trim()) return;
