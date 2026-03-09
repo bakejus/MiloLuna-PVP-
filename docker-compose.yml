@@ -33,6 +33,8 @@ services:
       - MODEL_PORT=${MODEL_PORT}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - GEMINI_MODEL=${GEMINI_MODEL}
+      - GEMINI_FILE_SEARCH_STORE=${GEMINI_FILE_SEARCH_STORE}
+      - RAG_DOCS_DIR=${RAG_DOCS_DIR}
     volumes:
       - ./model:/app
     command: uvicorn llm:app --host 0.0.0.0 --port ${MODEL_PORT} --reload
