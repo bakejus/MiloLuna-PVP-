@@ -5,49 +5,50 @@
     text-align: left;
 }
 
-html, body {
+html,
+body {
     margin: 0;
     padding: 0;
     background: #3E2C23;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
-}
-.response-box {
-  color: #333;
-  background: #f5f5f5;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 16px;
-  max-width: 600px;
-  font-family: monospace;
-  white-space: pre-wrap;
-  overflow-x: auto;
-  margin: 20px 0;
-}
+/* =========================
+   BASE
+========================= */
 
-/* Page base */
 .site {
     min-height: 100vh;
     background: #3E2C23;
     color: #F5EBDD;
 }
 
-/* Top navbar */
+.panel {
+    background: #D2B48C;
+    color: #3E2C23;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.panel h1 {
+    margin: 0 0 12px;
+    font-size: 26px;
+}
+
+.panel p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+/* =========================
+   SHARED NAVBAR
+========================= */
+
 .navbar {
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: 20;
     background: #5C4033;
     border-bottom: 2px solid #6FAF8F;
 }
@@ -69,7 +70,10 @@ html, body {
     color: #F5EBDD;
 }
 
-/* Tabs in the topbar */
+.brandClickable {
+    cursor: pointer;
+}
+
 .tabs {
     display: flex;
     gap: 10px;
@@ -97,7 +101,10 @@ html, body {
     border-color: #6FAF8F;
 }
 
-/* Main content area */
+/* =========================
+   GENERIC PAGE CONTENT
+========================= */
+
 .content {
     padding: 40px 20px;
 }
@@ -107,35 +114,10 @@ html, body {
     margin: 0 auto;
 }
 
-/* Content panel */
-.panel {
-    background: #D2B48C;
-    color: #3E2C23;
-    border-radius: 12px;
-    padding: 24px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-}
+/* =========================
+   CHAT / ANALYZER PAGE
+========================= */
 
-.panel h1 {
-    margin: 0 0 12px;
-    font-size: 26px;
-}
-
-.panel p {
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.6;
-}
-
-/* For phones/small windows */
-@media (max-width: 600px) {
-    .topbarInner {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-}
-
-/* Analyzer panel */
 .analyzer-panel {
     display: flex;
     flex-direction: column;
@@ -232,10 +214,15 @@ html, body {
 }
 
 @keyframes spin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
-/* Result */
+/* =========================
+   ANALYSIS RESULT
+========================= */
+
 .result-area {
     background: #FDF6EE;
     border: 2px solid #6FAF8F;
@@ -277,7 +264,7 @@ html, body {
 }
 
 /* =========================
-   HOME PAGE LAYOUT
+   MAIN LAYOUT / SIDEBAR
 ========================= */
 
 .homeSite {
@@ -325,7 +312,6 @@ html, body {
     font-size: 28px;
     cursor: pointer;
     transition: background 0.2s ease, transform 0.2s ease;
-
     display: flex;
     align-items: center;
     justify-content: center;
@@ -336,6 +322,10 @@ html, body {
 .menuToggle:hover {
     background: rgba(255, 255, 255, 0.1);
     transform: translateY(-1px);
+}
+
+.menuIcon {
+    display: block;
 }
 
 .historyPanel {
@@ -410,11 +400,9 @@ html, body {
     margin-left: 376px;
 }
 
-.homeNavbar {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-}
+/* =========================
+   HOME PAGE
+========================= */
 
 .homeNavbarInner {
     max-width: 1500px;
@@ -457,10 +445,6 @@ html, body {
 .homeContainer {
     max-width: 1450px;
     margin: 0 auto;
-}
-
-.infoPanel {
-    margin-bottom: 24px;
 }
 
 .homeHero {
@@ -550,9 +534,9 @@ html, body {
     transform: translateY(-1px);
 }
 
-.brandClickable {
-    cursor: pointer;
-}
+/* =========================
+   SUBPAGES
+========================= */
 
 .subPageContent {
     padding: 36px 28px 48px;
@@ -579,7 +563,10 @@ html, body {
     color: #3E2C23;
 }
 
-/* responsive */
+/* =========================
+   RESPONSIVE
+========================= */
+
 @media (max-width: 1100px) {
     .homeHero {
         grid-template-columns: 1fr;
@@ -618,6 +605,7 @@ html, body {
         margin-left: 318px;
     }
 
+    .navbarInner,
     .homeNavbarInner {
         flex-direction: column;
         align-items: flex-start;
@@ -633,6 +621,7 @@ html, body {
         flex-wrap: wrap;
     }
 
+    .content,
     .homeContent,
     .subPageContent {
         padding: 24px 16px 32px;
