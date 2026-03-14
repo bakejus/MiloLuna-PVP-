@@ -1,32 +1,88 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import "../../styles/App.css";
 
+const API_URL = `http://localhost:${import.meta.env.VITE_SERVER_PORT ?? 3000}`;
+
 export default function Chat() {
+    const [mode, setMode] = useState('text'); // 'text' | 'image'
     const [inputText, setInputText] = useState('');
+    const [imageFile, setImageFile] = useState(null);
+    const [imagePreview, setImagePreview] = useState(null);
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(false);
+    const [dragOver, setDragOver] = useState(false);
+    const fileInputRef = useRef(null);
 
     const hasAnalysisError = !!result?.error;
 
+    function handleImageChange(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        setImageFile(file);
+        setImagePreview(URL.createObjectURL(file));
+    }
+
+    function handleDrop(e) {
+        e.preventDefault();
+        setDragOver(false);
+        const file = e.dataTransfer.files[0];
+        if (!file || !file.type.startsWith('image/')) return;
+        setImageFile(file);
+        setImagePreview(URL.createObjectURL(file));
+    }
+
     async function handleAnalyze() {
-        if (!inputText.trim()) return;
+        if (mode === 'text' && !inputText.trim()) return;
+        if (mode === 'image' && !imageFile) return;
+
         setLoading(true);
         setResult(null);
 
-        try {
-            const res = await fetch('http://localhost:3000/analyze', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: inputText }),
-            });
+        const isText = mode === 'text';
 
-            const data = await res.json();
-            setResult(data);
+        try {
+            let res;
+            if (isText) {
+                // Text mode: send text + isText flag directly to analyze endpoint
+                res = await fetch(`${API_URL}/analyze/text`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: inputText, isText: true }),
+                });
+            } else {
+                // Image mode: send image + isText: false
+                const formData = new FormData();
+                formData.append('image', imageFile);
+                formData.append('isText', 'false');
+
+                res = await fetch(`${API_URL}/analyze/image`, {
+                    method: 'POST',
+                    body: formData,
+                });
+            }
+
+            const rawText = await res.text();
+console.log('RAW SERVER RESPONSE:', rawText);
+try {
+    const data = JSON.parse(rawText);
+    setResult(data);
+} catch {
+    setResult({ error: rawText.slice(0, 300) });
+}
         } catch (err) {
             setResult({ error: err.message });
         } finally {
             setLoading(false);
         }
+    }
+
+    function switchMode(newMode) {
+        if (newMode === mode) return;
+        setMode(newMode);
+        setResult(null);
+        setImageFile(null);
+        setImagePreview(null);
+        setInputText('');
     }
 
     function ltConfidence(conf) {
@@ -43,33 +99,130 @@ export default function Chat() {
         return "⚪";
     }
 
+    const canSubmit = mode === 'text' ? !!inputText.trim() : !!imageFile;
+
     return (
         <div className="site">
-
             <main className="content">
                 <div className="container">
                     <section className="panel analyzer-panel">
                         <div className="analyzer-header">
                             <h1>Įvertinkite maisto sudėtį</h1>
-                            <p>Įklijuokite šuns ar katės maisto pakuotės tekstą ir gaukite įvertinimą</p>
+                            <p>Įklijuokite šuns ar katės maisto pakuotės tekstą ar nuotrauką ir gaukite įvertinimą</p>
+                        </div>
+
+                        {}
+                        <div className="mode-toggle-pill">
+                            <div
+                                className="mode-toggle-track"
+                                role="tablist"
+                                aria-label="Įvesties būdas"
+                            >
+                                <div
+                                    className="mode-toggle-slider"
+                                    style={{ transform: mode === 'image' ? 'translateX(100%)' : 'translateX(0)' }}
+                                />
+                                <button
+                                    role="tab"
+                                    aria-selected={mode === 'text'}
+                                    className={`mode-tab ${mode === 'text' ? 'active' : ''}`}
+                                    onClick={() => switchMode('text')}
+                                    type="button"
+                                >
+                                    <span className="mode-tab-icon">📝</span>
+                                    <span>Tekstas</span>
+                                </button>
+                                <button
+                                    role="tab"
+                                    aria-selected={mode === 'image'}
+                                    className={`mode-tab ${mode === 'image' ? 'active' : ''}`}
+                                    onClick={() => switchMode('image')}
+                                    type="button"
+                                >
+                                    <span className="mode-tab-icon">🖼️</span>
+                                    <span>Nuotrauka</span>
+                                </button>
+                            </div>
+                            <p className="mode-hint">
+                                {mode === 'text'
+                                    ? 'Įkopijuokite sudėties tekstą iš pakuotės'
+                                    : 'Įkelkite pakuotės nuotrauką, kurioje aiškiai matosi sudėtis'}
+                            </p>
                         </div>
 
                         <div className="input-area">
-                            <label className="input-label" htmlFor="food-input">
-                                Maisto pakuotės tekstas
-                            </label>
-                            <textarea
-                                id="food-input"
-                                className="food-textarea"
-                                placeholder="Pvz.: Sudėtis: vištiena (40%), daržovės, vitaminai A, D3, E..."
-                                value={inputText}
-                                onChange={(e) => setInputText(e.target.value)}
-                                rows={8}
-                            />
+                            {mode === 'text' ? (
+                                <>
+                                    <label className="input-label" htmlFor="food-input">
+                                        Maisto pakuotės tekstas
+                                    </label>
+                                    <textarea
+                                        id="food-input"
+                                        className="food-textarea"
+                                        placeholder="Pvz.: Sudėtis: vištiena (40%), daržovės, vitaminai A, D3, E..."
+                                        value={inputText}
+                                        onChange={(e) => setInputText(e.target.value)}
+                                        rows={8}
+                                    />
+                                </>
+                            ) : (
+                                <>
+                                    <label className="input-label">
+                                        Maisto pakuotės nuotrauka
+                                    </label>
+
+                                    {}
+                                    <div
+                                        className={`drop-zone ${dragOver ? 'drag-over' : ''} ${imagePreview ? 'has-image' : ''}`}
+                                        onClick={() => !imagePreview && fileInputRef.current?.click()}
+                                        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                                        onDragLeave={() => setDragOver(false)}
+                                        onDrop={handleDrop}
+                                    >
+                                        {imagePreview ? (
+                                            <div className="drop-zone-preview">
+                                                <img
+                                                    src={imagePreview}
+                                                    alt="Pakuotės peržiūra"
+                                                />
+                                                <button
+                                                    className="remove-image-btn"
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setImageFile(null);
+                                                        setImagePreview(null);
+                                                        if (fileInputRef.current) fileInputRef.current.value = '';
+                                                    }}
+                                                >
+                                                    ✕ Pašalinti
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <div className="drop-zone-placeholder">
+                                                <span className="drop-zone-icon">📷</span>
+                                                <span className="drop-zone-text">
+                                                    Vilkite nuotrauką čia arba <span className="drop-zone-link">pasirinkite failą</span>
+                                                </span>
+                                                <span className="drop-zone-sub">PNG, JPG, WEBP iki 10 MB</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <input
+                                        ref={fileInputRef}
+                                        id="food-image"
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleImageChange}
+                                        style={{ display: 'none' }}
+                                    />
+                                </>
+                            )}
+
                             <button
                                 className="analyze-btn"
                                 onClick={handleAnalyze}
-                                disabled={loading || !inputText.trim()}
+                                disabled={loading || !canSubmit}
                                 type="button"
                             >
                                 {loading ? (
@@ -80,6 +233,7 @@ export default function Chat() {
                             </button>
                         </div>
 
+                        {}
                         {result && !hasAnalysisError && (
                             <div className="result-area">
                                 <div className="result-header">
@@ -88,30 +242,19 @@ export default function Chat() {
                                         <span className="result-rating">{result.rating}/10</span>
                                     )}
                                 </div>
-
                                 <div className="result-body">
                                     {result.summary && <p style={{ marginTop: 0 }}>{result.summary}</p>}
-
                                     {result.confidence && (
                                         <p style={{ margin: "10px 0 0" }}>
                                             <strong>Pasitikėjimas:</strong> {ltConfidence(result.confidence)}
                                         </p>
                                     )}
-
                                     {Array.isArray(result.claims) && result.claims.length > 0 && (
                                         <div style={{ marginTop: 14 }}>
                                             <strong>Rizikingi teiginiai:</strong>
                                             <div style={{ marginTop: 10, display: "grid", gap: 10 }}>
                                                 {result.claims.map((c, idx) => (
-                                                    <div
-                                                        key={idx}
-                                                        style={{
-                                                            padding: 12,
-                                                            borderRadius: 10,
-                                                            border: "1px solid rgba(0,0,0,0.15)",
-                                                            background: "rgba(255,255,255,0.5)",
-                                                        }}
-                                                    >
+                                                    <div key={idx} style={{ padding: 12, borderRadius: 10, border: "1px solid rgba(0,0,0,0.15)", background: "rgba(255,255,255,0.5)" }}>
                                                         <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
                                                             <div>
                                                                 <span style={{ fontWeight: 700 }}>{c.text}</span>{" "}
@@ -121,12 +264,9 @@ export default function Chat() {
                                                                 {riskIcon(c.risk_level)} {c.risk_level}
                                                             </div>
                                                         </div>
-
                                                         {Array.isArray(c.reasons) && c.reasons.length > 0 && (
                                                             <ul style={{ margin: "10px 0 0", paddingLeft: 18 }}>
-                                                                {c.reasons.map((r, i) => (
-                                                                    <li key={i}>{r}</li>
-                                                                ))}
+                                                                {c.reasons.map((r, i) => <li key={i}>{r}</li>)}
                                                             </ul>
                                                         )}
                                                     </div>
@@ -134,25 +274,19 @@ export default function Chat() {
                                             </div>
                                         </div>
                                     )}
-
                                     {Array.isArray(result.missing_info) && result.missing_info.length > 0 && (
                                         <div style={{ marginTop: 14 }}>
                                             <strong>Ko trūksta aiškesniam įvertinimui:</strong>
                                             <ul style={{ margin: "10px 0 0", paddingLeft: 18 }}>
-                                                {result.missing_info.map((m, idx) => (
-                                                    <li key={idx}>{m}</li>
-                                                ))}
+                                                {result.missing_info.map((m, idx) => <li key={idx}>{m}</li>)}
                                             </ul>
                                         </div>
                                     )}
-
                                     {Array.isArray(result.errors) && result.errors.length > 0 && (
                                         <div style={{ marginTop: 14 }}>
                                             <strong>Pastebėti neatitikimai:</strong>
                                             <ul style={{ margin: "10px 0 0", paddingLeft: 18 }}>
-                                                {result.errors.map((e, idx) => (
-                                                    <li key={idx}>{e}</li>
-                                                ))}
+                                                {result.errors.map((e, idx) => <li key={idx}>{e}</li>)}
                                             </ul>
                                         </div>
                                     )}
