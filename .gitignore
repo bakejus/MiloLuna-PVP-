@@ -6,3 +6,19 @@ dist/
 __pycache__/
 *.pyc
 
+model/rag_docs/*
+
+!model/rag_docs/guidelines/
+!model/rag_docs/claims/
+!model/rag_docs/regulatory/
+!model/rag_docs/ingredients/
+
+model/rag_docs/guidelines/*
+model/rag_docs/claims/*
+model/rag_docs/regulatory/*
+model/rag_docs/ingredients/*
+
+!model/rag_docs/guidelines/.gitkeep
+!model/rag_docs/claims/.gitkeep
+!model/rag_docs/regulatory/.gitkeep
+!model/rag_docs/ingredients/.gitkeep

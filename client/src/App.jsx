@@ -1,18 +1,26 @@
-import { useState, useEffect } from 'react'
 import './styles/App.css'
+import { Routes, Route } from 'react-router-dom'
+
+import MainLayout from './layouts/MainLayout.jsx';
+
 import Home from './pages/Home/Home.jsx'
+import FAQ from './pages/FAQ/FAQ.jsx'
+import Sources from './pages/Sources/Sources.jsx'
+import About from './pages/About/About.jsx'
+import Chat from './pages/Chat/Chat.jsx'
 
 function App() {
-  const [text, setText] = useState('Loading...')
-
-  useEffect(() => {
-    fetch('http://server:3000/')
-      .then(res => res.text())
-      .then(data => setText(data))
-      .catch(err => setText('Error: ' + err.message))
-  }, [])
-
-  return <Home />;
+    return (
+        <Routes>
+            <Route element={<MainLayout />}>
+                <Route path="/" element={<Home />} />
+                <Route path="/faq" element={<FAQ />} />
+                <Route path="/sources" element={<Sources />} />
+                <Route path="/aboutus" element={<About />} />
+                <Route path="/chat" element={<Chat />} />
+            </Route>
+        </Routes>
+    )
 }
 
 export default App

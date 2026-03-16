@@ -5,6 +5,7 @@ require('dotenv').config({ path: '../../.env' }); // Load environment variables 
 const cors = require('cors');
 const app = express();
 const PORT = process.env.SERVER_PORT || 3000;
+const connectDB = require('./src/db');
 
 app.use(cors({
   origin: [
@@ -19,13 +20,18 @@ app.use(express.json());
 
 app.use('/analyze', require('./src/routes/analyze'));
 
-
-
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Server is running on port ${PORT}`);
-});
-
-
 app.get('/', (req, res) => {
-  res.send('Hello, World from server!');
+    res.send('Hello, World from server!');
 });
+
+connectDB()
+    .then(() => {
+        app.listen(PORT, "0.0.0.0", () => {
+            console.log(`Server is running on port ${PORT}`);
+        });
+    })
+    .catch((err) => {
+        console.error("❌ MongoDB connection error:", err);
+        process.exit(1);
+    });
+
