@@ -3,29 +3,32 @@ from fastapi import FastAPI
 from pydantic import BaseModel, Field
 import uvicorn
 import os
+import time
 from dotenv import load_dotenv
 
 from google import genai
 from google.genai import types
 
-load_dotenv(dotenv_path="../.env")
+load_dotenv()
 
 PORT = int(os.getenv("MODEL_PORT", 8000))
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite-preview")
 FILE_SEARCH_STORE = os.getenv("GEMINI_FILE_SEARCH_STORE", "").strip()
 
 app = FastAPI()
 
+
 class AnalyzeRequest(BaseModel):
     text: str
-    # optional: later you can let the UI pass a narrower domain
     domain: Optional[Literal["guidelines", "claims", "regulatory", "ingredients"]] = None
+
 
 class Claim(BaseModel):
     text: str
     category: Literal["ingredients", "health", "marketing", "other"]
     risk_level: Literal["low", "medium", "high"]
     reasons: list[str]
+
 
 class AnalysisResponse(BaseModel):
     rating: int = Field(ge=1, le=10, description="Overall rating from 1 to 10")
@@ -34,6 +37,7 @@ class AnalysisResponse(BaseModel):
     claims: List[Claim] = []
     missing_info: List[str] = []
     errors: List[str] = []
+
 
 BASE_PROMPT = """
 Tu esi asistentas, kuris analizuoja gyvūnų maisto etikečių / aprašymų tekstą ir nustato galimai klaidinančios komunikacijos požymius.
@@ -51,11 +55,13 @@ SVARBU:
 - rating visada turi būti sveikas skaičius nuo 1 iki 10.
 """
 
+
 def get_client() -> genai.Client:
     return genai.Client(
         api_key=os.getenv("GEMINI_API_KEY"),
         http_options={"api_version": "v1beta"},
     )
+
 
 def build_generate_config(domain: Optional[str] = None) -> types.GenerateContentConfig:
     tools = []
@@ -65,7 +71,6 @@ def build_generate_config(domain: Optional[str] = None) -> types.GenerateContent
             "file_search_store_names": [FILE_SEARCH_STORE],
         }
 
-        # optional narrow retrieval by document metadata
         if domain:
             file_search_kwargs["metadata_filter"] = f'domain="{domain}"'
 
@@ -82,6 +87,39 @@ def build_generate_config(domain: Optional[str] = None) -> types.GenerateContent
         temperature=0.2,
     )
 
+
+def generate_with_retry(
+    client: genai.Client,
+    prompt: str,
+    config: types.GenerateContentConfig,
+    retries: int = 4,
+):
+    last_error = None
+
+    for attempt in range(retries):
+        try:
+            print(f"Gemini request attempt {attempt + 1}/{retries} using model: {GEMINI_MODEL}")
+            return client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt,
+                config=config,
+            )
+        except Exception as e:
+            last_error = e
+            msg = str(e)
+            is_503 = "503" in msg or "UNAVAILABLE" in msg
+
+            if not is_503:
+                raise
+
+            if attempt < retries - 1:
+                sleep_seconds = 2 ** attempt
+                print(f"Gemini temporarily unavailable. Retrying in {sleep_seconds}s...")
+                time.sleep(sleep_seconds)
+            else:
+                raise last_error
+
+
 @app.get("/health")
 async def health():
     return {
@@ -90,6 +128,7 @@ async def health():
         "file_search_enabled": bool(FILE_SEARCH_STORE),
         "file_search_store": FILE_SEARCH_STORE or None,
     }
+
 
 @app.post("/analyze")
 async def analyze(req: AnalyzeRequest):
@@ -112,15 +151,14 @@ VARTOTOJO PATEIKTAS TEKSTAS:
 """
 
     try:
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=prompt,
+        response = generate_with_retry(
+            client=client,
+            prompt=prompt,
             config=build_generate_config(req.domain),
         )
 
         parsed = AnalysisResponse.model_validate_json(response.text)
 
-        # optional debug logging for citations
         try:
             grounding = response.candidates[0].grounding_metadata
             print("GROUNDING_METADATA:", grounding)
@@ -130,13 +168,30 @@ VARTOTOJO PATEIKTAS TEKSTAS:
         return parsed.model_dump()
 
     except Exception as e:
+        error_text = repr(e)
+        is_503 = "503" in error_text or "UNAVAILABLE" in error_text
+
+        if is_503:
+            return AnalysisResponse(
+                rating=1,
+                confidence="low",
+                summary="Analizė laikinai nepavyko, nes Gemini modelis šiuo metu yra perkrautas.",
+                missing_info=[
+                    "Pabandykite dar kartą po kelių sekundžių. File Search konfigūracija gali būti tvarkinga, bet modelis laikinai nepasiekiamas."
+                ],
+                errors=[error_text]
+            ).model_dump()
+
         return AnalysisResponse(
             rating=1,
             confidence="low",
             summary="Analizė nepavyko dėl modelio arba File Search klaidos.",
-            missing_info=["Pabandykite dar kartą arba patikrinkite, ar File Search store sukonfigūruotas teisingai."],
-            errors=[repr(e)]
+            missing_info=[
+                "Pabandykite dar kartą arba patikrinkite, ar GEMINI_FILE_SEARCH_STORE nustatytas teisingai."
+            ],
+            errors=[error_text]
         ).model_dump()
+
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=PORT)
