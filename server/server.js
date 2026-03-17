@@ -19,6 +19,7 @@ app.use(cors({
 app.use(express.json());
 
 app.use('/analyze', require('./src/routes/analyze'));
+app.use('/auth', require('./src/routes/auth'));
 
 app.get('/', (req, res) => {
     res.send('Hello, World from server!');

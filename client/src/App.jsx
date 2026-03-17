@@ -8,6 +8,8 @@ import FAQ from './pages/FAQ/FAQ.jsx'
 import Sources from './pages/Sources/Sources.jsx'
 import About from './pages/About/About.jsx'
 import Chat from './pages/Chat/Chat.jsx'
+import Login from './pages/Login/Login.jsx'
+import Register from './pages/Register/Register.jsx'
 
 function App() {
     return (
@@ -18,6 +20,8 @@ function App() {
                 <Route path="/sources" element={<Sources />} />
                 <Route path="/aboutus" element={<About />} />
                 <Route path="/chat" element={<Chat />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
             </Route>
         </Routes>
     )
