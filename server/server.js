@@ -20,6 +20,7 @@ app.use(express.json());
 
 app.use('/analyze/text', require('./src/routes/analyzeText'));
 app.use('/analyze/image', require('./src/routes/analyzeImage'));
+app.use('/auth', require('./src/routes/auth'));
 
 app.get('/', (req, res) => {
     res.send('Hello, World from server!');

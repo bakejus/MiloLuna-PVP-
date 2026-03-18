@@ -1,0 +1,128 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { apiFetch } from "../../services/api";
+
+export default function Register({ onClose, onOpenLogin }) {
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [message, setMessage] = useState("");
+    const [repeatPassword, setRepeatPassword] = useState("");
+
+    function validatePassword(password) {
+        const hasMinLength = password.length >= 6;
+        const hasUppercase = /[A-Z]/.test(password);
+        const hasNumber = /[0-9]/.test(password);
+
+        return hasMinLength && hasUppercase && hasNumber;
+    }
+
+    async function handleRegister(e) {
+        e.preventDefault();
+        setMessage("");
+
+        if (!email || !password || !repeatPassword) {
+            setMessage("Užpildykite visus laukus.");
+            return;
+        }
+
+        if (password !== repeatPassword) {
+            setMessage("Slaptažodžiai nesutampa.");
+            return;
+        }
+
+        if (!validatePassword(password)) {
+            setMessage(
+                "Slaptažodis turi būti bent 6 simbolių, turėti bent vieną didžiąją raidę ir vieną skaičių."
+            );
+            return;
+        }
+
+        try {
+            const res = await apiFetch("/auth/register", {
+                method: "POST",
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                setMessage(data.error || "Registracija nepavyko.");
+                return;
+            }
+
+            setMessage("Registracija sėkminga. Dabar galite prisijungti.");
+
+            if (onClose) onClose();
+            if (onOpenLogin) onOpenLogin();
+        } catch (err) {
+            setMessage("Serverio klaida.");
+        }
+    }
+
+    return (
+        <div className="loginModalCard" onClick={(e) => e.stopPropagation()}>
+            <button className="loginModalClose" onClick={onClose} type="button">
+                ✕
+            </button>
+
+            <div className="loginModalHeader">
+                <h1>Registracija</h1>
+                <p>Sukurkite naują paskyrą</p>
+            </div>
+
+            <form onSubmit={handleRegister} className="loginForm">
+                <div className="loginField">
+                    <label htmlFor="register-email">El. paštas</label>
+                    <input
+                        id="register-email"
+                        type="email"
+                        placeholder="Įveskite el. paštą"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                    />
+                </div>
+
+                <div className="loginField">
+                    <label htmlFor="register-password">Slaptažodis</label>
+                    <input
+                        id="register-password"
+                        type="password"
+                        placeholder="Įveskite slaptažodį"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                    />
+                </div>
+
+                <div className="loginField">
+                    <label htmlFor="register-password-repeat">Pakartokite slaptažodį</label>
+                    <input
+                        id="register-password-repeat"
+                        type="password"
+                        placeholder="Pakartokite slaptažodį"
+                        value={repeatPassword}
+                        onChange={(e) => setRepeatPassword(e.target.value)}
+                    />
+                </div>
+
+                <button type="submit" className="loginPrimaryBtn">
+                    Registruotis
+                </button>
+            </form>
+
+            <div className="loginSecondaryActions">
+                <button
+                    type="button"
+                    className="loginTextBtn"
+                    onClick={() => {
+                        if (onClose) onClose();
+                        if (onOpenLogin) onOpenLogin();
+                    }}
+                >
+                    Jau turite paskyrą? Prisijungti
+                </button>
+            </div>
+
+            {message && <p className="loginMessage">{message}</p>}
+        </div>
+    );
+}

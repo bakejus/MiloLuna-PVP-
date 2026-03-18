@@ -1,0 +1,250 @@
+import { useState } from "react";
+import { apiFetch } from "../../services/api";
+
+export default function PetProfileModal({ user, onComplete }) {
+    const [hasPets, setHasPets] = useState(null);
+    const [pets, setPets] = useState([
+        {
+            type: "suo",
+            name: "",
+            age: "",
+            allergies: "",
+            diseases: "",
+        },
+    ]);
+    const [message, setMessage] = useState("");
+    const [errors, setErrors] = useState({});
+
+    function updatePet(index, field, value) {
+        const updatedPets = [...pets];
+        updatedPets[index][field] = value;
+        setPets(updatedPets);
+
+        setErrors((prev) => ({
+            ...prev,
+            [`name-${index}`]: false,
+            [`age-${index}`]: false,
+        }));
+    }
+
+    function addAnotherPet() {
+        setPets([
+            ...pets,
+            {
+                type: "suo",
+                name: "",
+                age: "",
+                allergies: "",
+                diseases: "",
+            },
+        ]);
+    }
+
+    function removePet(indexToRemove) {
+        if (indexToRemove === 0) return;
+
+        const updatedPets = pets.filter((_, index) => index !== indexToRemove);
+        setPets(updatedPets);
+
+        setErrors((prev) => {
+            const newErrors = { ...prev };
+            delete newErrors[`name-${indexToRemove}`];
+            delete newErrors[`age-${indexToRemove}`];
+            return newErrors;
+        });
+    }
+
+    async function handleSubmit(e) {
+        e.preventDefault();
+        setMessage("");
+        setErrors({});
+
+        if (hasPets === null) {
+            setMessage("Pasirinkite vieną iš variantų.");
+            return;
+        }
+
+        if (hasPets === true) {
+            let newErrors = {};
+
+            pets.forEach((pet, index) => {
+                if (!pet.name.trim()) newErrors[`name-${index}`] = true;
+                if (!pet.age) newErrors[`age-${index}`] = true;
+            });
+
+            if (Object.keys(newErrors).length > 0) {
+                setErrors(newErrors);
+                setMessage("Privalote užpildyti laukelius, kurie yra pažymėti *");
+                return;
+            }
+        }
+
+        try {
+            let payload = {
+                email: user.email,
+                hasPets,
+                pets: [],
+            };
+
+            if (hasPets === true) {
+                payload.pets = pets.map((pet) => ({
+                    type: pet.type,
+                    name: pet.name.trim(),
+                    age: Number(pet.age),
+                    allergies: pet.allergies
+                        .split(",")
+                        .map((a) => a.trim())
+                        .filter(Boolean),
+                    diseases: pet.diseases
+                        .split(",")
+                        .map((d) => d.trim())
+                        .filter(Boolean),
+                }));
+            }
+
+            const res = await apiFetch("/auth/complete-profile", {
+                method: "POST",
+                body: JSON.stringify(payload),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                setMessage(data.error || "Nepavyko išsaugoti anketos.");
+                return;
+            }
+
+            localStorage.setItem("user", JSON.stringify(data.user));
+            if (onComplete) onComplete(data.user);
+        } catch (err) {
+            setMessage("Serverio klaida išsaugant profilio informaciją.");
+        }
+    }
+
+    return (
+        <div className="loginModalCard petModalCard" onClick={(e) => e.stopPropagation()}>
+            <div className="loginModalHeader">
+                <h1>Augintinio anketa</h1>
+                <p>
+                    Norėdami tęsti, užpildykite augintinio informaciją arba pasirinkite,
+                    kad neturite gyvūno.
+                </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="loginForm">
+                <div className="petChoiceRow">
+                    <button
+                        type="button"
+                        className={`petChoiceBtn ${hasPets === true ? "active" : ""}`}
+                        onClick={() => setHasPets(true)}
+                    >
+                        Turiu augintinį
+                    </button>
+
+                    <button
+                        type="button"
+                        className={`petChoiceBtn ${hasPets === false ? "active" : ""}`}
+                        onClick={() => setHasPets(false)}
+                    >
+                        Neturiu augintinio
+                    </button>
+                </div>
+
+                {hasPets === true && (
+                    <>
+                        {pets.map((pet, index) => (
+                            <div key={index} className="petBlock">
+                                <div className="petBlockHeader">
+                                    <h3 className="petBlockTitle">
+                                        Augintinis #{index + 1}
+                                    </h3>
+
+                                    {index !== 0 && (
+                                        <button
+                                            type="button"
+                                            className="removePetBtn"
+                                            onClick={() => removePet(index)}
+                                        >
+                                            Pašalinti
+                                        </button>
+                                    )}
+                                </div>
+
+                                <div className="loginField">
+                                    <label>Tipas *</label>
+                                    <select
+                                        value={pet.type}
+                                        onChange={(e) => updatePet(index, "type", e.target.value)}
+                                    >
+                                        <option value="suo">Šuo</option>
+                                        <option value="kate">Katė</option>
+                                    </select>
+                                </div>
+
+                                <div className="loginField">
+                                    <label>Vardas *</label>
+                                    <input
+                                        type="text"
+                                        placeholder="Augintinio vardas"
+                                        className={errors[`name-${index}`] ? "inputError" : ""}
+                                        value={pet.name}
+                                        onChange={(e) => updatePet(index, "name", e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="loginField">
+                                    <label>Amžius *</label>
+                                    <input
+                                        type="number"
+                                        placeholder="Augintinio amžius"
+                                        className={errors[`age-${index}`] ? "inputError" : ""}
+                                        value={pet.age}
+                                        onChange={(e) => updatePet(index, "age", e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="loginField">
+                                    <label>Alergenai</label>
+                                    <input
+                                        type="text"
+                                        placeholder="Pvz.: vištiena, kviečiai"
+                                        value={pet.allergies}
+                                        onChange={(e) => updatePet(index, "allergies", e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="loginField">
+                                    <label>Ligos</label>
+                                    <input
+                                        type="text"
+                                        placeholder="Pvz.: diabetas, inkstų ligos"
+                                        value={pet.diseases}
+                                        onChange={(e) => updatePet(index, "diseases", e.target.value)}
+                                    />
+                                </div>
+                            </div>
+                        ))}
+
+                        <button
+                            type="button"
+                            className="addPetBtn"
+                            onClick={addAnotherPet}
+                        >
+                            + Pridėti dar vieną augintinį
+                        </button>
+                    </>
+                )}
+
+                <button
+                    type="submit"
+                    className="loginPrimaryBtn"
+                    disabled={hasPets === null}
+                >
+                    Išsaugoti ir tęsti
+                </button>
+            </form>
+
+            {message && <p className="loginMessage">{message}</p>}
+        </div>
+    );
+}
