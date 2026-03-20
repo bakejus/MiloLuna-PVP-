@@ -1,8 +1,6 @@
 import { useState, useRef } from 'react';
 import "../../styles/App.css";
 
-const API_URL = `http://localhost:${import.meta.env.VITE_SERVER_PORT ?? 3000}`;
-
 export default function Chat() {
     const [mode, setMode] = useState('text'); // 'text' | 'image'
     const [inputText, setInputText] = useState('');
@@ -44,7 +42,7 @@ export default function Chat() {
             let res;
             if (isText) {
                 // Text mode: send text + isText flag directly to analyze endpoint
-                res = await fetch(`${API_URL}/analyze/text`, {
+                res = await fetch(`/analyzeText`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ text: inputText, isText: true }),
@@ -55,7 +53,7 @@ export default function Chat() {
                 formData.append('image', imageFile);
                 formData.append('isText', 'false');
 
-                res = await fetch(`${API_URL}/analyze/image`, {
+                res = await fetch(`/analyzeImage`, {
                     method: 'POST',
                     body: formData,
                 });
