@@ -18,8 +18,8 @@ app.use(cors({
 // app.use(cors());
 app.use(express.json());
 
-app.use('/analyze/text', require('./src/routes/analyzeText'));
-app.use('/analyze/image', require('./src/routes/analyzeImage'));
+app.use('/analyzeText', require('./src/routes/analyzeText'));
+app.use('/analyzeImage', require('./src/routes/analyzeImage'));
 app.use('/auth', require('./src/routes/auth'));
 
 app.get('/', (req, res) => {
