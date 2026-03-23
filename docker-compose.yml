@@ -34,7 +34,9 @@ services:
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - GEMINI_MODEL=${GEMINI_MODEL}
       - GEMINI_FILE_SEARCH_STORE=${GEMINI_FILE_SEARCH_STORE}
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/keys/pet-food-assistant-13cd723f494b.json
       - RAG_DOCS_DIR=${RAG_DOCS_DIR}
     volumes:
       - ./model:/app
+      - ./model/keys/google-service-key.json:/app/keys/pet-food-assistant-13cd723f494b.json:ro 
     command: uvicorn llm:app --host 0.0.0.0 --port ${MODEL_PORT} --reload
