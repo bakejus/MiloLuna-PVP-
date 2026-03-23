@@ -20,7 +20,7 @@ FILE_SEARCH_STORE = os.getenv("GEMINI_FILE_SEARCH_STORE", "").strip()
 
 app = FastAPI()
 
-#vision_client = vision.ImageAnnotatorClient()
+vision_client = vision.ImageAnnotatorClient()
 
 class Pet(BaseModel):
     type: Literal["suo", "kate"]
@@ -150,17 +150,16 @@ async def image_to_text(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="File must be an image.")
 
     try:
-        #image_bytes = await file.read()
+        image_bytes = await file.read()
 
-        #image = vision.Image(content=image_bytes)
-        #response = vision_client.text_detection(image=image)
+        image = vision.Image(content=image_bytes)
+        response = vision_client.text_detection(image=image)
 
-        #if response.error.message:
+        if response.error.message:
             #raise HTTPException(status_code=500, detail=response.error.message)
 
-        #texts = response.text_annotations
-        #extracted_text = texts[0].description if texts else ""
-        extracted_text = 'Sudėtis: Vištienos mėsa (42%), bulvių krakmolas, vandens lęšiai, sojų aliejus, druska, konservantai (E211, E202), spalvos stabilizatorius (E120), kvapiosios medžiagos. Baltymai: 8g/100g. Riebalai: 5g/100g.'
+        texts = response.text_annotations
+        extracted_text = texts[0].description if texts else ""
         return {"text": extracted_text.strip()}
 
     except Exception as e:
