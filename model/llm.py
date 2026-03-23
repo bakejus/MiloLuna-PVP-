@@ -1,7 +1,6 @@
 from typing import List, Literal, Optional
 import json
-from fastapi import FastAPI, UploadFile, File, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
 from pydantic import BaseModel, Field
 import uvicorn
 import os
@@ -10,7 +9,6 @@ from dotenv import load_dotenv
 
 from google import genai
 from google.genai import types
-from google.cloud import vision
 
 load_dotenv()
 
@@ -20,7 +18,6 @@ FILE_SEARCH_STORE = os.getenv("GEMINI_FILE_SEARCH_STORE", "").strip()
 
 app = FastAPI()
 
-#vision_client = vision.ImageAnnotatorClient()
 
 class Pet(BaseModel):
     type: Literal["suo", "kate"]
@@ -143,28 +140,6 @@ def generate_with_retry(
                 time.sleep(sleep_seconds)
             else:
                 raise last_error
-
-@app.post("/imageToText")
-async def image_to_text(file: UploadFile = File(...)):
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="File must be an image.")
-
-    try:
-        #image_bytes = await file.read()
-
-        #image = vision.Image(content=image_bytes)
-        #response = vision_client.text_detection(image=image)
-
-        #if response.error.message:
-            #raise HTTPException(status_code=500, detail=response.error.message)
-
-        #texts = response.text_annotations
-        #extracted_text = texts[0].description if texts else ""
-        extracted_text = 'Sudėtis: Vištienos mėsa (42%), bulvių krakmolas, vandens lęšiai, sojų aliejus, druska, konservantai (E211, E202), spalvos stabilizatorius (E120), kvapiosios medžiagos. Baltymai: 8g/100g. Riebalai: 5g/100g.'
-        return {"text": extracted_text.strip()}
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"OCR failed: {str(e)}")
 
 
 @app.get("/health")
