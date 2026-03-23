@@ -5,7 +5,7 @@ require('dotenv').config({ path: '../../.env' }); // Load environment variables 
 const cors = require('cors');
 const app = express();
 const PORT = process.env.SERVER_PORT || 3000;
-const connectDB = require('./src/db');
+const connectDB = require('./src/repozitory/db');
 
 app.use(cors({
   origin: [
@@ -20,7 +20,7 @@ app.use(express.json());
 
 app.use('/analyzeText', require('./src/routes/analyzeText'));
 app.use('/analyzeImage', require('./src/routes/analyzeImage'));
-app.use('/auth', require('./src/routes/auth'));
+app.use('/auth', require('./src/routes/handleLoginRegister'));
 
 app.get('/', (req, res) => {
     res.send('Hello, World from server!');

@@ -1,11 +1,12 @@
 const express = require('express');
 const multer = require('multer');
 const { analyzeText } = require('./analyzeText.js');
+const { attachUserIfPresent } = require('../middleware/auth'); // <-- add this
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
 
-router.post('/', upload.single('image'), async (req, res) => {
+router.post('/', attachUserIfPresent, upload.single('image'), async (req, res) => {
     try {
         const imageBuffer = req.file?.buffer;
         if (!imageBuffer) {
@@ -13,7 +14,12 @@ router.post('/', upload.single('image'), async (req, res) => {
         }
 
         const extractedText = await extractTextFromImage(imageBuffer, req.file.mimetype);
-        const analysisResult = await analyzeText(extractedText);
+
+        const petInfo = req.user
+            ? { hasPets: req.user.hasPets, pets: req.user.pets }
+            : null;
+
+        const analysisResult = await analyzeText(extractedText, petInfo);
         return res.json(analysisResult);
 
     } catch (err) {

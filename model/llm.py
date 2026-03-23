@@ -1,4 +1,5 @@
 from typing import List, Literal, Optional
+import json
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 import uvicorn
@@ -18,9 +19,23 @@ FILE_SEARCH_STORE = os.getenv("GEMINI_FILE_SEARCH_STORE", "").strip()
 app = FastAPI()
 
 
+class Pet(BaseModel):
+    type: Literal["suo", "kate"]
+    name: str
+    age: int
+    allergies: List[str] = []
+    diseases: List[str] = []
+
+
+class PetInfo(BaseModel):
+    hasPets: Optional[bool] = None
+    pets: List[Pet] = []
+
+
 class AnalyzeRequest(BaseModel):
     text: str
     domain: Optional[Literal["guidelines", "claims", "regulatory", "ingredients"]] = None
+    petInfo: Optional[PetInfo] = None  #
 
 
 class Claim(BaseModel):
@@ -53,6 +68,7 @@ SVARBU:
 - Visą atsakymą pateik lietuvių kalba.
 - Grąžink tik JSON pagal pateiktą schemą. Jokio papildomo teksto.
 - rating visada turi būti sveikas skaičius nuo 1 iki 10.
+- Jei pateikta „VARTOTOJO AUGINTINIO INFORMACIJA“, naudok ją kaip kontekstą (pvz. alergijoms / ligoms), jei nepateikta – analizuok bendrai.
 """
 
 
@@ -146,9 +162,17 @@ async def analyze(req: AnalyzeRequest):
 
     prompt = f"""{BASE_PROMPT}
 
-VARTOTOJO PATEIKTAS TEKSTAS:
-{text}
-"""
+    VARTOTOJO PATEIKTAS TEKSTAS:
+    {text}
+    """
+
+    if req.petInfo is not None and (req.petInfo.pets or req.petInfo.hasPets is not None):
+        pet_context = req.petInfo.model_dump(exclude_none=True)
+        prompt += f"""
+
+    VARTOTOJO AUGINTINIO INFORMACIJA:
+    {json.dumps(pet_context, ensure_ascii=False, indent=2)}
+    """
 
     try:
         response = generate_with_retry(

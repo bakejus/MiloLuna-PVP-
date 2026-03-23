@@ -58,4 +58,8 @@ const UserSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
-module.exports = mongoose.model("User", UserSchema);
+const User = mongoose.model("User", UserSchema);
+const Pet = mongoose.model("Pet", PetSchema);
+
+module.exports = { User, Pet };
+ 

@@ -39,40 +39,56 @@ export default function Chat() {
         const isText = mode === 'text';
 
         try {
+            const token = localStorage.getItem("token");
+            const headers = {};
+            if (token) {
+                headers["Authorization"] = `Bearer ${token}`;
+            }
+
             let res;
             if (isText) {
-                // Text mode: send text + isText flag directly to analyze endpoint
+                // Text mode
+                headers['Content-Type'] = 'application/json';
                 res = await fetch(`/analyzeText`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ text: inputText, isText: true }),
+                    headers, // Pass headers with Auth
+                    body: JSON.stringify({ text: inputText }),
                 });
             } else {
-                // Image mode: send image + isText: false
+                // Image mode
                 const formData = new FormData();
                 formData.append('image', imageFile);
-                formData.append('isText', 'false');
 
                 res = await fetch(`/analyzeImage`, {
                     method: 'POST',
+                    headers: token ? { "Authorization": `Bearer ${token}` } : {},
                     body: formData,
                 });
             }
 
             const rawText = await res.text();
-console.log('RAW SERVER RESPONSE:', rawText);
-try {
-    const data = JSON.parse(rawText);
-    setResult(data);
-} catch {
-    setResult({ error: rawText.slice(0, 300) });
-}
+
+            try {
+                const data = JSON.parse(rawText);
+
+                if (!res.ok || data.error) {
+                    setResult({ error: data.error || `Server error: ${res.status}` });
+                } else {
+                    setResult(data);
+                }
+            } catch (jsonErr) {
+                console.error("JSON Parse Error:", jsonErr);
+                setResult({ error: `Invalid response: ${rawText.slice(0, 100)}...` });
+            }
+
         } catch (err) {
-            setResult({ error: err.message });
+            console.error("Fetch Error:", err);
+            setResult({ error: "Nepavyko susisiekti su serveriu. Patikrinkite ryšį." });
         } finally {
             setLoading(false);
         }
     }
+
 
     function switchMode(newMode) {
         if (newMode === mode) return;
