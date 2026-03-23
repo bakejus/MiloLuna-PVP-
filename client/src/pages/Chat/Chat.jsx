@@ -113,7 +113,15 @@ export default function Chat() {
         return "⚪";
     }
 
+    function petTypeLabel(type) {
+        if (type === "suo") return "\u0161uo";
+        if (type === "kate") return "kat\u0117";
+        return type || "augintinis";
+    }
+
     const canSubmit = mode === 'text' ? !!inputText.trim() : !!imageFile;
+    const allergenCheck = result?.allergen_check;
+    const showAllergenBlock = allergenCheck?.checked && Array.isArray(allergenCheck?.pets) && allergenCheck.pets.length > 0;
 
     return (
         <div className="site">
@@ -302,6 +310,36 @@ export default function Chat() {
                                             <ul style={{ margin: "10px 0 0", paddingLeft: 18 }}>
                                                 {result.errors.map((e, idx) => <li key={idx}>{e}</li>)}
                                             </ul>
+                                        </div>
+                                    )}
+                                    {showAllergenBlock && (
+                                        <div style={{ marginTop: 14 }}>
+                                            <strong>{"Alergen\u0173 patikra pagal j\u016bs\u0173 augintin\u012f:"}</strong>
+                                            <div style={{ marginTop: 10, display: "grid", gap: 10 }}>
+                                                {allergenCheck.pets.map((pet, idx) => (
+                                                    <div key={idx} style={{ padding: 12, borderRadius: 10, border: "1px solid rgba(0,0,0,0.15)", background: "rgba(255,255,255,0.5)" }}>
+                                                        <div style={{ fontWeight: 700 }}>
+                                                            {pet.name} ({petTypeLabel(pet.type)})
+                                                        </div>
+                                                        {Array.isArray(pet.matched_allergens) && pet.matched_allergens.length > 0 ? (
+                                                            <p style={{ margin: "8px 0 0" }}>
+                                                                Rasti galimi alergenai: {pet.matched_allergens.join(", ")}
+                                                            </p>
+                                                        ) : (
+                                                            <p style={{ margin: "8px 0 0" }}>
+                                                                {"Nurodyt\u0173 alergen\u0173 \u0161ioje sud\u0117tyje nerasta."}
+                                                            </p>
+                                                        )}
+                                                        {Array.isArray(pet.warnings) && pet.warnings.length > 0 && (
+                                                            <ul style={{ margin: "10px 0 0", paddingLeft: 18 }}>
+                                                                {pet.warnings.map((warning, warningIdx) => (
+                                                                    <li key={warningIdx}>{warning}</li>
+                                                                ))}
+                                                            </ul>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
                                     )}
                                 </div>

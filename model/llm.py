@@ -69,6 +69,12 @@ SVARBU:
 - Grąžink tik JSON pagal pateiktą schemą. Jokio papildomo teksto.
 - rating visada turi būti sveikas skaičius nuo 1 iki 10.
 - Jei pateikta „VARTOTOJO AUGINTINIO INFORMACIJA“, naudok ją kaip kontekstą (pvz. alergijoms / ligoms), jei nepateikta – analizuok bendrai.
+- `summary` lauke pateik 2-3 aiškius, natūraliai parašytus sakinius apie bendrą produkto įvertinimą ir, jei yra augintinio informacija, trumpai įvardyk ar produktas tam augintiniui tinkamas.
+- `summary` turi likti aukšto lygio: nevardyk išsamių alergijų, ligų, atskirų ingredientų sąrašų ar pasikartojančių rizikų.
+- Išsamias su konkretaus augintinio alergijomis, ligomis, amžiumi ar netinkamumu susijusias detales pateik `errors` lauke, o ne `summary`.
+- `claim.reasons` lauke koncentruokis į patį teiginį ir jo pagrįstumą, nebekartok visų konkretaus augintinio sveikatos detalių, jei jos jau aktualios `errors` laukui.
+- Kiekvienam elementui `claims` masyve pateik bent vieną aiškią, bendro pobūdžio priežastį `reasons` lauke, paaiškinančią, kodėl tas teiginys rizikingas ar nepakankamai pagrįstas pagal etiketę, sudėtį, įrodymų trūkumą ar per stiprų formuluotės pobūdį.
+- Net jei yra su konkrečiu augintiniu susijusių rizikų, `claim.reasons` negali būti sudarytas vien tik iš augintinio alergijų ar ligų; turi likti bent viena priežastis, suprantama ir be augintinio konteksto.
 """
 
 

@@ -1,6 +1,10 @@
 import os
+import re
+import shutil
 import time
+import unicodedata
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from dotenv import load_dotenv
 from google import genai
 
@@ -41,28 +45,40 @@ def get_or_create_store():
 def infer_domain(pdf_path: Path) -> str:
     return pdf_path.parent.name
 
+def make_ascii_safe(value: str) -> str:
+    normalized = unicodedata.normalize("NFKD", value)
+    ascii_value = normalized.encode("ascii", "ignore").decode("ascii")
+    ascii_value = re.sub(r"[^A-Za-z0-9._-]+", "-", ascii_value).strip("-._")
+    return ascii_value or "document"
+
 def upload_pdf(store_name: str, pdf_path: Path):
     domain = infer_domain(pdf_path)
+    safe_stem = make_ascii_safe(pdf_path.stem)
+    safe_filename = f"{safe_stem}.pdf"
 
     print(f"Uploading {pdf_path.name} (domain={domain}) ...")
 
-    op = client.file_search_stores.upload_to_file_search_store(
-        file=str(pdf_path),
-        file_search_store_name=store_name,
-        config={
-            "display_name": pdf_path.stem,
-            "chunking_config": {
-                "white_space_config": {
-                    "max_tokens_per_chunk": 512,
-                    "max_overlap_tokens": 64
-                }
+    with TemporaryDirectory() as temp_dir:
+        temp_pdf_path = Path(temp_dir) / safe_filename
+        shutil.copy2(pdf_path, temp_pdf_path)
+
+        op = client.file_search_stores.upload_to_file_search_store(
+            file=str(temp_pdf_path),
+            file_search_store_name=store_name,
+            config={
+                "display_name": safe_stem,
+                "chunking_config": {
+                    "white_space_config": {
+                        "max_tokens_per_chunk": 512,
+                        "max_overlap_tokens": 64
+                    }
+                },
+                "custom_metadata": [
+                    {"key": "domain", "string_value": domain},
+                    {"key": "filename", "string_value": pdf_path.name},
+                ],
             },
-            "custom_metadata": [
-                {"key": "domain", "string_value": domain},
-                {"key": "filename", "string_value": pdf_path.name},
-            ],
-        },
-    )
+        )
 
     wait_for_operation(op)
     print(f"Done: {pdf_path.name}")
