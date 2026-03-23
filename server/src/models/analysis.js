@@ -18,6 +18,19 @@ const ResultSchema = new mongoose.Schema(
         claims: { type: [ClaimSchema], default: [] },
         missing_info: { type: [String], default: [] },
         model_errors: { type: [String], default: [] },
+        allergen_check: {
+            checked: { type: Boolean, default: false },
+            has_matches: { type: Boolean, default: false },
+            pets: {
+                type: [{
+                    name: { type: String },
+                    type: { type: String },
+                    matched_allergens: { type: [String], default: [] },
+                    warnings: { type: [String], default: [] },
+                }],
+                default: [],
+            },
+        },
     },
     { _id: false }
 );

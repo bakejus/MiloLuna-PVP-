@@ -3,18 +3,323 @@ const router = express.Router();
 const Analysis = require("../models/analysis");
 const { attachUserIfPresent } = require("../middleware/auth");
 
+function normalizeText(value) {
+    return String(value || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+}
+
+function getPetKeywords(pet) {
+    return [
+        pet?.name,
+        ...(Array.isArray(pet?.allergies) ? pet.allergies : []),
+        ...(Array.isArray(pet?.diseases) ? pet.diseases : []),
+    ]
+        .map((value) => normalizeText(value).trim())
+        .filter(Boolean);
+}
+
+function hasPetHealthContext(message, petInfo) {
+    const normalizedMessage = normalizeText(message);
+    const hasPets = !!petInfo?.hasPets && Array.isArray(petInfo?.pets) && petInfo.pets.length > 0;
+
+    if (!hasPets) return false;
+
+    const petHealthMarkers = [
+        "alerg",
+        "alergen",
+        "diabet",
+        "liga",
+        "lig",
+        "augintin",
+        "kate",
+        "katems",
+        "kaciu",
+        "suo",
+        "sun",
+        "nepritaikyt",
+        "speciali dieta",
+        "netinkam",
+        "sutrikim",
+    ];
+
+    return petHealthMarkers.some((marker) => normalizedMessage.includes(marker));
+}
+
+function isPetSpecificMessage(message, petInfo, pet) {
+    const normalizedMessage = normalizeText(message);
+    const keywords = getPetKeywords(pet);
+
+    if (keywords.some((keyword) => normalizedMessage.includes(keyword))) {
+        return true;
+    }
+
+    return hasPetHealthContext(normalizedMessage, petInfo);
+}
+
+function separatePetWarnings(errors, petInfo) {
+    if (!Array.isArray(errors) || errors.length === 0) {
+        return { generalErrors: [], petWarningsByIndex: [] };
+    }
+
+    const pets = Array.isArray(petInfo?.pets) ? petInfo.pets : [];
+    const petWarningsByIndex = pets.map(() => []);
+    const generalErrors = [];
+
+    errors.forEach((error) => {
+        const normalizedError = normalizeText(error);
+        let matchedPet = false;
+
+        pets.forEach((pet, index) => {
+            if (isPetSpecificMessage(normalizedError, petInfo, pet)) {
+                petWarningsByIndex[index].push(error);
+                matchedPet = true;
+            }
+        });
+
+        if (!matchedPet) {
+            generalErrors.push(error);
+        }
+    });
+
+    return { generalErrors, petWarningsByIndex };
+}
+
+function splitPetSpecificMessages(messages, petInfo) {
+    if (!Array.isArray(messages) || messages.length === 0) {
+        return { generalMessages: [], petMessagesByIndex: [] };
+    }
+
+    const pets = Array.isArray(petInfo?.pets) ? petInfo.pets : [];
+    const petMessagesByIndex = pets.map(() => []);
+    const generalMessages = [];
+
+    messages.forEach((message) => {
+        const normalizedMessage = normalizeText(message);
+        let matchedPet = false;
+
+        pets.forEach((pet, index) => {
+            if (isPetSpecificMessage(normalizedMessage, petInfo, pet)) {
+                petMessagesByIndex[index].push(message);
+                matchedPet = true;
+            }
+        });
+
+        if (!matchedPet) {
+            generalMessages.push(message);
+        }
+    });
+
+    return { generalMessages, petMessagesByIndex };
+}
+
+function filterPetSpecificClaimReasons(claims, petInfo, petWarningsByIndex) {
+    if (!Array.isArray(claims) || claims.length === 0) {
+        return claims || [];
+    }
+
+    return claims.map((claim) => {
+        const originalReasons = Array.isArray(claim.reasons) ? claim.reasons : [];
+        const { generalMessages, petMessagesByIndex: claimPetMessages } = splitPetSpecificMessages(originalReasons, petInfo);
+
+        claimPetMessages.forEach((messages, index) => {
+            if (Array.isArray(messages) && messages.length > 0) {
+                petWarningsByIndex[index].push(...messages);
+            }
+        });
+
+        return {
+            ...claim,
+            reasons: generalMessages.length > 0 ? generalMessages : originalReasons,
+        };
+    });
+}
+
+function classifyPetWarning(message) {
+    const normalizedMessage = normalizeText(message);
+
+    if (
+        normalizedMessage.includes("kaciuk") ||
+        normalizedMessage.includes("menes") ||
+        normalizedMessage.includes("amzi") ||
+        normalizedMessage.includes("met") ||
+        normalizedMessage.includes("suaug")
+    ) {
+        return "age";
+    }
+
+    if (
+        normalizedMessage.includes("alerg") ||
+        normalizedMessage.includes("alergen") ||
+        normalizedMessage.includes("vist") ||
+        normalizedMessage.includes("kviec")
+    ) {
+        return "allergy";
+    }
+
+    if (
+        normalizedMessage.includes("diabet") ||
+        normalizedMessage.includes("baltym") ||
+        normalizedMessage.includes("sutrik") ||
+        normalizedMessage.includes("speciali dieta")
+    ) {
+        return "disease";
+    }
+
+    if (
+        normalizedMessage.includes("netink") ||
+        normalizedMessage.includes("pavoj") ||
+        normalizedMessage.includes("rizik") ||
+        normalizedMessage.includes("neatit")
+    ) {
+        return "overall";
+    }
+
+    return "other";
+}
+
+function compressPetWarnings(warnings, pet) {
+    if (!Array.isArray(warnings) || warnings.length === 0) {
+        return [];
+    }
+
+    const matchedAllergens = new Set(
+        (Array.isArray(pet?.matched_allergens) ? pet.matched_allergens : [])
+            .map((value) => normalizeText(value).trim())
+            .filter(Boolean)
+    );
+
+    const filteredWarnings = warnings.filter((warning) => {
+        const normalizedWarning = normalizeText(warning);
+
+        if (
+            matchedAllergens.size > 0 &&
+            (normalizedWarning.includes("alerg") ||
+                normalizedWarning.includes("alergen") ||
+                normalizedWarning.includes("vist") ||
+                normalizedWarning.includes("kviec"))
+        ) {
+            for (const allergen of matchedAllergens) {
+                if (normalizedWarning.includes(allergen)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    });
+
+    const seenBuckets = new Set();
+    const uniqueWarnings = [];
+
+    for (const warning of filteredWarnings) {
+        const normalizedWarning = normalizeText(warning);
+        if (uniqueWarnings.some((existing) => normalizeText(existing) === normalizedWarning)) {
+            continue;
+        }
+
+        const bucket = classifyPetWarning(warning);
+        if (seenBuckets.has(bucket)) {
+            continue;
+        }
+
+        seenBuckets.add(bucket);
+        uniqueWarnings.push(warning);
+    }
+
+    return uniqueWarnings.slice(0, 3);
+}
+
+function filterPetSpecificSummary(summary, petInfo, petWarningsByIndex) {
+    if (!summary || typeof summary !== "string") {
+        return summary;
+    }
+
+    const summaryParts = summary
+        .split(/(?<=[.!?])\s+/)
+        .map((part) => part.trim())
+        .filter(Boolean);
+
+    if (summaryParts.length === 0) {
+        return summary;
+    }
+
+    const { generalMessages, petMessagesByIndex } = splitPetSpecificMessages(summaryParts, petInfo);
+
+    petMessagesByIndex.forEach((messages, index) => {
+        if (Array.isArray(messages) && messages.length > 0) {
+            petWarningsByIndex[index].push(...messages);
+        }
+    });
+
+    return generalMessages.join(" ").trim();
+}
+
+function buildAllergenCheck(text, petInfo) {
+    if (!petInfo?.hasPets || !Array.isArray(petInfo.pets) || petInfo.pets.length === 0) {
+        return {
+            checked: false,
+            has_matches: false,
+            pets: [],
+        };
+    }
+
+    const normalizedText = normalizeText(text);
+    const pets = petInfo.pets.map((pet) => {
+        const matchedAllergens = Array.isArray(pet.allergies)
+            ? pet.allergies.filter((allergy) => {
+                const normalizedAllergy = normalizeText(allergy).trim();
+                return normalizedAllergy && normalizedText.includes(normalizedAllergy);
+            })
+            : [];
+
+        return {
+            name: pet.name,
+            type: pet.type,
+            matched_allergens: matchedAllergens,
+            warnings: [],
+        };
+    });
+
+    return {
+        checked: true,
+        has_matches: pets.some((pet) => pet.matched_allergens.length > 0),
+        pets,
+    };
+}
+
 async function analyzeText(text, petInfo) {
     const response = await fetch("http://model:8000/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // Only include petInfo if it exists, otherwise send just text
         body: JSON.stringify(petInfo ? { text, petInfo } : { text }),
     });
 
     const data = await response.json();
     if (!response.ok) throw new Error("Model error");
 
-    const resultForDb = { ...data, model_errors: data.errors || [] };
+    const allergenCheck = buildAllergenCheck(text, petInfo);
+    const { generalErrors, petWarningsByIndex } = separatePetWarnings(data.errors, petInfo);
+    const filteredSummary = filterPetSpecificSummary(data.summary, petInfo, petWarningsByIndex);
+    data.claims = filterPetSpecificClaimReasons(data.claims, petInfo, petWarningsByIndex);
+
+    allergenCheck.pets = allergenCheck.pets.map((pet, index) => ({
+        ...pet,
+        warnings: compressPetWarnings([...new Set(petWarningsByIndex[index] || [])], pet),
+    }));
+    data.errors = generalErrors;
+
+    data.allergen_check = allergenCheck;
+    if (filteredSummary && filteredSummary.trim()) {
+        data.summary = filteredSummary;
+    }
+
+    const resultForDb = {
+        ...data,
+        model_errors: data.errors || [],
+        allergen_check: allergenCheck,
+    };
     delete resultForDb.errors;
 
     return { data, resultForDb };
@@ -27,7 +332,6 @@ router.post("/", attachUserIfPresent, async (req, res) => {
     }
 
     try {
-        // If logged in, attach pet info, if not, keep it null
         const petInfo = req.user
             ? { hasPets: req.user.hasPets, pets: req.user.pets }
             : null;
