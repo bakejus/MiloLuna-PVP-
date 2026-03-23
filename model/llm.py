@@ -156,7 +156,7 @@ async def image_to_text(file: UploadFile = File(...)):
         response = vision_client.text_detection(image=image)
 
         if response.error.message:
-            #raise HTTPException(status_code=500, detail=response.error.message)
+            raise HTTPException(status_code=500, detail=response.error.message)
 
         texts = response.text_annotations
         extracted_text = texts[0].description if texts else ""
