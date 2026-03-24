@@ -22,3 +22,5 @@ model/rag_docs/ingredients/*
 !model/rag_docs/claims/.gitkeep
 !model/rag_docs/regulatory/.gitkeep
 !model/rag_docs/ingredients/.gitkeep
+
+service-account.json
