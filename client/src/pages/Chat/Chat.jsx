@@ -45,26 +45,32 @@ export default function Chat() {
                 headers["Authorization"] = `Bearer ${token}`;
             }
 
+
+            let textToAnalyze;
             let res;
             if (isText) {
                 // Text mode
-                headers['Content-Type'] = 'application/json';
-                res = await fetch(`/analyzeText`, {
-                    method: 'POST',
-                    headers, // Pass headers with Auth
-                    body: JSON.stringify({ text: inputText }),
-                });
+                textToAnalyze = inputText;
             } else {
                 // Image mode
                 const formData = new FormData();
                 formData.append('image', imageFile);
 
-                res = await fetch(`/analyzeImage`, {
+                const imageResponse = await fetch('/analyzeImage', {
                     method: 'POST',
-                    headers: token ? { "Authorization": `Bearer ${token}` } : {},
+                    headers,
                     body: formData,
                 });
+                const imageData = await imageResponse.json();
+                textToAnalyze = imageData.text;
             }
+
+            headers['Content-Type'] = 'application/json';
+            res = await fetch(`/analyzeText`, {
+                method: 'POST',
+                headers, // Pass headers with Auth
+                body: JSON.stringify({ text: textToAnalyze }),
+            });
 
             const rawText = await res.text();
 
