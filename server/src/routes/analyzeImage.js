@@ -14,13 +14,7 @@ router.post('/', attachUserIfPresent, upload.single('image'), async (req, res) =
         }
 
         const extractedText = await extractTextFromImage(imageBuffer, req.file.mimetype);
-
-        const petInfo = req.user
-            ? { hasPets: req.user.hasPets, pets: req.user.pets }
-            : null;
-
-        const analysisResult = await analyzeText(extractedText, petInfo);
-        return res.json(analysisResult);
+        return res.json(extractedText);
 
     } catch (err) {
         console.error('analyze-image error:', err);
@@ -28,14 +22,12 @@ router.post('/', attachUserIfPresent, upload.single('image'), async (req, res) =
     }
 });
 
-async function extractTextFromImage(imageBuffer) {
+async function extractTextFromImage(imageBuffer, mimetype) {
     const formData = new FormData();
 
-    formData.append(
-        'file',
-        new Blob([imageBuffer]),
-        'image.jpg'
-    );
+    const blob = new Blob([imageBuffer], { type: mimetype });
+
+    formData.append('file', blob, 'image.jpg');
 
     const response = await fetch('http://model:8000/imageToText', {
         method: 'POST',
@@ -48,7 +40,7 @@ async function extractTextFromImage(imageBuffer) {
     }
 
     const data = await response.json();
-    return data.text;
+    return { text: data.text };
 }
 
 module.exports = router;
