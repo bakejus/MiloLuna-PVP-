@@ -3,3 +3,4 @@ uvicorn
 python-dotenv
 google-genai
 google-cloud-vision
+python-multipart
