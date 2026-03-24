@@ -1,6 +1,7 @@
 from typing import List, Literal, Optional
 import json
-from fastapi import FastAPI
+from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 import uvicorn
 import os
@@ -10,6 +11,7 @@ import base64
 
 from google import genai
 from google.genai import types
+from google.cloud import vision
 
 load_dotenv()
 
