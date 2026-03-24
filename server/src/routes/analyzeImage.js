@@ -28,27 +28,15 @@ router.post('/', attachUserIfPresent, upload.single('image'), async (req, res) =
     }
 });
 
-async function extractTextFromImage(imageBuffer) {
-    const formData = new FormData();
-
-    formData.append(
-        'file',
-        new Blob([imageBuffer]),
-        'image.jpg'
-    );
-
-    const response = await fetch('http://model:8000/imageToText', {
-        method: 'POST',
-        body: formData,
-    });
-
-    if (!response.ok) {
-        const text = await response.text();
-        throw new Error(`OCR failed: ${text}`);
-    }
-
-    const data = await response.json();
-    return data.text;
+// mock for now, since we don't have a visual model ready. In the future, this function will call the actual visual model to extract text from the image.
+async function extractTextFromImage(imageBuffer, mimeType) {
+    await new Promise(r => setTimeout(r, 800));
+    return `
+        Sudėtis: Vištienos mėsa (42%), bulvių krakmolas, vandens lęšiai,
+        sojų aliejus, druska, konservantai (E211, E202),
+        spalvos stabilizatorius (E120), kvapiosios medžiagos.
+        Baltymai: 8g/100g. Riebalai: 5g/100g.
+    `.trim();
 }
 
 module.exports = router;
