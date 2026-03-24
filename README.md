@@ -13,6 +13,8 @@ MONGO_URI=xxxxx
 GEMINI_FILE_SEARCH_STORE=xxxxx
 RAG_DOCS_DIR=/app/rag_docs
 JWT_SECRET=xxxxx
+
+GOOGLE_SERVICE_KEY_JSON=xxxxx
 ```
 
 #client/.env file structure:

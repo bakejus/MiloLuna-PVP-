@@ -6,6 +6,7 @@ import uvicorn
 import os
 import time
 from dotenv import load_dotenv
+import base64
 
 from google import genai
 from google.genai import types
@@ -17,6 +18,7 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite-preview")
 FILE_SEARCH_STORE = os.getenv("GEMINI_FILE_SEARCH_STORE", "").strip()
 
 app = FastAPI()
+
 
 
 class Pet(BaseModel):
@@ -84,6 +86,37 @@ def get_client() -> genai.Client:
         http_options={"api_version": "v1beta"},
     )
 
+def ensure_service_key_file():
+    b64 = os.getenv("GOOGLE_SERVICE_KEY_JSON")
+
+    if not b64:
+        print("No GOOGLE_SERVICE_KEY_JSON provided")
+        return None
+
+    try:
+        decoded = base64.b64decode(b64)
+        key_data = json.loads(decoded)
+
+        key_path = "./service-account.json"
+
+        with open(key_path, "w") as f:
+            json.dump(key_data, f)
+
+        os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = key_path
+
+        return key_path
+
+    except Exception as e:
+        print("Failed to decode service key:", e)
+        return None
+
+key_path = ensure_service_key_file()
+
+if key_path:
+    vision_client = vision.ImageAnnotatorClient()
+else:
+    vision_client = None
+
 
 def build_generate_config(domain: Optional[str] = None) -> types.GenerateContentConfig:
     tools = []
@@ -140,6 +173,29 @@ def generate_with_retry(
                 time.sleep(sleep_seconds)
             else:
                 raise last_error
+
+@app.post("/imageToText")
+async def image_to_text(file: UploadFile = File(...)):
+    if not file:
+        raise HTTPException(status_code=400, detail="No file uploaded")
+        if not file.content_type.startswith("image/"):
+            raise HTTPException(status_code=400, detail="Uploaded file is not an image")
+
+    try:
+        image_bytes = await file.read()
+
+        image = vision.Image(content=image_bytes)
+        response = vision_client.text_detection(image=image)
+
+        if response.error.message:
+            raise HTTPException(status_code=500, detail=response.error.message)
+
+        texts = response.text_annotations
+        extracted_text = texts[0].description if texts else ""
+        return {"text": extracted_text.strip()}
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"OCR failed: {str(e)}")
 
 
 @app.get("/health")
