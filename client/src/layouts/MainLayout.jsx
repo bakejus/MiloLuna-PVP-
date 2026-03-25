@@ -26,10 +26,17 @@ export default function MainLayout() {
     const [showPetProfileModal, setShowPetProfileModal] = useState(false);
     const [chatHistory, setChatHistory] = useState([]);
     const [historyLoading, setHistoryLoading] = useState(false);
+    const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+    const [activeTheme, setActiveTheme] = useState(() => localStorage.getItem("siteTheme") || "warm");
 
     const navigate = useNavigate();
     const location = useLocation();
     const user = JSON.parse(localStorage.getItem("user") || "null");
+
+    useEffect(() => {
+        document.documentElement.setAttribute("data-theme", activeTheme);
+        localStorage.setItem("siteTheme", activeTheme);
+    }, [activeTheme]);
 
     useEffect(() => {
         if (user && user.profileCompleted === false) {
@@ -87,6 +94,10 @@ export default function MainLayout() {
 
         fetchHistory();
     }, [user?.email]);
+
+    useEffect(() => {
+        setThemeMenuOpen(false);
+    }, [location.pathname]);
 
     return (
         <div className="site homeSite">
@@ -245,6 +256,37 @@ export default function MainLayout() {
                     />
                 </div>
             )}
+
+            <div className="themeSwitcher">
+                {themeMenuOpen && (
+                    <div className="themeSwitcherPanel">
+                        <button
+                            type="button"
+                            className={`themeOption ${activeTheme === "warm" ? "active" : ""}`}
+                            onClick={() => setActiveTheme("warm")}
+                        >
+                            Karamelė
+                        </button>
+                        <button
+                            type="button"
+                            className={`themeOption ${activeTheme === "pastel" ? "active" : ""}`}
+                            onClick={() => setActiveTheme("pastel")}
+                        >
+                            Pastelė
+                        </button>
+                    </div>
+                )}
+
+                <button
+                    type="button"
+                    className="themeToggleBtn"
+                    onClick={() => setThemeMenuOpen((current) => !current)}
+                    aria-expanded={themeMenuOpen}
+                    aria-label="Keisti svetainės temą"
+                >
+                    Tema
+                </button>
+            </div>
         </div>
     );
 }
