@@ -908,9 +908,10 @@ body {
 }
 
 .aiMessageAssistant .aiMessageBubble {
-    background: var(--color-card);
-    color: var(--color-text-dark);
-    border: 2px solid var(--color-surface-muted);
+    background: linear-gradient(180deg, #5C371F 0%, #6B4023 100%);
+    color: #FFF3E0;
+    border: 2px solid rgba(242, 177, 92, 0.28);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
     border-bottom-left-radius: 8px;
 }
 
@@ -927,14 +928,14 @@ body {
 .aiAnalysisScore {
     font-size: 54px;
     font-weight: 800;
-    color: var(--color-text-dark);
+    color: #FFF8ED;
     line-height: 1;
 }
 
 .aiAnalysisScore span {
     font-size: 24px;
     font-weight: 600;
-    color: #7a5c48;
+    color: rgba(255, 236, 208, 0.76);
     margin-left: 4px;
 }
 
@@ -949,13 +950,13 @@ body {
     font-size: 15px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    color: var(--color-surface-strong);
+    color: #E0A95F;
 }
 
 .aiAnalysisSection p {
     margin: 0;
     font-size: 15px;
-    color: var(--color-text-dark);
+    color: #FFF3E0;
     line-height: 1.7;
 }
 
@@ -964,6 +965,10 @@ body {
     padding-left: 20px;
     display: grid;
     gap: 8px;
+}
+
+.aiAnalysisSection li {
+    color: #FBE8CC;
 }
 
 .aiErrorBubble {
