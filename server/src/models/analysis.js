@@ -40,6 +40,7 @@ const AnalysisSchema = new mongoose.Schema(
         inputText: { type: String, required: true },
 
         userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: false },
+        userEmail: { type: String, default: "" },
         chatId: { type: mongoose.Schema.Types.ObjectId, ref: "Chat", required: false },
 
         result: { type: ResultSchema, required: true },

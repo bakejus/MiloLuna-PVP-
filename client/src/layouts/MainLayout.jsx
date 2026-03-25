@@ -4,7 +4,7 @@ import "../styles/App.css";
 
 import Login from "../pages/Login/Login.jsx";
 import Register from "../pages/Register/Register.jsx";
-import PetProfileModal from "../pages/PetProfile/PetProfile.jsx"
+import PetProfileModal from "../pages/PetProfile/PetProfile.jsx";
 
 const tabs = [
     { id: "faq", label: "DUK", path: "/faq" },
@@ -12,24 +12,25 @@ const tabs = [
     { id: "aboutus", label: "Apie mus", path: "/aboutus" },
 ];
 
-const mockChatHistory = [
-    "Analizė #1",
-    "Konservų sudėties tikrinimas",
-    "Sauso maisto palyginimas",
-    "Natūralaus maisto claim analizė",
-];
+function getChatTitle(inputText) {
+    if (!inputText || typeof inputText !== "string") return "Be pavadinimo";
+
+    const words = inputText.trim().split(/\s+/).slice(0, 5);
+    return words.join(" ") + (inputText.trim().split(/\s+/).length > 5 ? "..." : "");
+}
 
 export default function MainLayout() {
     const [historyOpen, setHistoryOpen] = useState(false);
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [showRegisterModal, setShowRegisterModal] = useState(false);
     const [showPetProfileModal, setShowPetProfileModal] = useState(false);
+    const [chatHistory, setChatHistory] = useState([]);
+    const [historyLoading, setHistoryLoading] = useState(false);
 
     const navigate = useNavigate();
     const location = useLocation();
     const user = JSON.parse(localStorage.getItem("user") || "null");
 
-    // tikrina, ar uzpildyta gyvunu anketa, jeigu ne - rodo modala
     useEffect(() => {
         if (user && user.profileCompleted === false) {
             setShowPetProfileModal(true);
@@ -38,7 +39,6 @@ export default function MainLayout() {
         }
     }, [user]);
 
-    // kai atidarytas modalas, uzblokuoti scrolla
     useEffect(() => {
         const modalOpen = showPetProfileModal || showLoginModal || showRegisterModal;
 
@@ -52,6 +52,41 @@ export default function MainLayout() {
             document.body.style.overflow = "auto";
         };
     }, [showPetProfileModal, showLoginModal, showRegisterModal]);
+
+    useEffect(() => {
+        async function fetchHistory() {
+            if (!user?.email) {
+                setChatHistory([]);
+                return;
+            }
+
+            try {
+                setHistoryLoading(true);
+
+                const token = localStorage.getItem("token");
+                const res = await fetch("/analysisHistory", {
+                    headers: token ? { Authorization: `Bearer ${token}` } : {},
+                });
+
+                const data = await res.json();
+
+                if (!res.ok || data.error) {
+                    console.error("History fetch error:", data.error || res.status);
+                    setChatHistory([]);
+                    return;
+                }
+
+                setChatHistory(data.analyses || []);
+            } catch (err) {
+                console.error("History fetch failed:", err);
+                setChatHistory([]);
+            } finally {
+                setHistoryLoading(false);
+            }
+        }
+
+        fetchHistory();
+    }, [user?.email]);
 
     return (
         <div className="site homeSite">
@@ -111,9 +146,32 @@ export default function MainLayout() {
                 </div>
 
                 <div className="historyList">
-                    {mockChatHistory.map((chat, index) => (
-                        <button key={index} className="historyItem" type="button">
-                            {chat}
+                    {!user && (
+                        <div className="historyItem" style={{ cursor: "default" }}>
+                            Prisijunkite, kad matytumėte analizių istoriją
+                        </div>
+                    )}
+
+                    {user && historyLoading && (
+                        <div className="historyItem" style={{ cursor: "default" }}>
+                            Kraunama...
+                        </div>
+                    )}
+
+                    {user && !historyLoading && chatHistory.length === 0 && (
+                        <div className="historyItem" style={{ cursor: "default" }}>
+                            Analizių dar nėra
+                        </div>
+                    )}
+
+                    {user && !historyLoading && chatHistory.map((chat) => (
+                        <button
+                            key={chat._id}
+                            className="historyItem"
+                            type="button"
+                            title={chat.inputText}
+                        >
+                            {getChatTitle(chat.inputText)}
                         </button>
                     ))}
                 </div>
@@ -159,8 +217,9 @@ export default function MainLayout() {
             {/* LOGIN MODAL */}
             {showLoginModal && (
                 <div className="loginModalOverlay" onClick={() => setShowLoginModal(false)}>
-                    <Login onClose={() => setShowLoginModal(false)}
-                           onOpenRegister={() => setShowRegisterModal(true)}
+                    <Login
+                        onClose={() => setShowLoginModal(false)}
+                        onOpenRegister={() => setShowRegisterModal(true)}
                     />
                 </div>
             )}
@@ -180,8 +239,9 @@ export default function MainLayout() {
 
             {showRegisterModal && (
                 <div className="loginModalOverlay" onClick={() => setShowRegisterModal(false)}>
-                    <Register onClose={() => setShowRegisterModal(false)}
-                                onOpenLogin={() => setShowLoginModal(true)}
+                    <Register
+                        onClose={() => setShowRegisterModal(false)}
+                        onOpenLogin={() => setShowLoginModal(true)}
                     />
                 </div>
             )}

@@ -341,6 +341,7 @@ router.post("/", attachUserIfPresent, async (req, res) => {
         const doc = await Analysis.create({
             inputText: text,
             ...(req.user?._id ? { userId: req.user._id } : {}),
+            userEmail: req.user?.email || "",
             result: resultForDb,
         });
 
