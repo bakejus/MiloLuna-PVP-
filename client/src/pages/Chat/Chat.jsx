@@ -26,7 +26,11 @@ export default function Chat() {
         const currentMessage =
             mode === 'text'
                 ? { type: 'text', content: inputText.trim() }
-                : { type: 'image', content: imageFile?.name || "failas" };
+                : {
+                    type: 'image',
+                    content: imageFile?.name || "failas",
+                    extraText: inputText.trim(),
+                };
 
         setSubmittedMessage(currentMessage);
         setLoading(true);
@@ -39,12 +43,10 @@ export default function Chat() {
                 headers["Authorization"] = `Bearer ${token}`;
             }
 
+            let textToAnalyze = "";
 
-            let textToAnalyze;
-            let res;
             if (mode === 'text') {
-                // Text mode
-                textToAnalyze = inputText;
+                textToAnalyze = inputText.trim();
             } else {
                 const formData = new FormData();
                 formData.append('image', imageFile);
@@ -55,14 +57,27 @@ export default function Chat() {
                     headers: token ? { Authorization: `Bearer ${token}` } : {},
                     body: formData,
                 });
+
                 const imageData = await imageResponse.json();
-                textToAnalyze = imageData.text;
+
+                if (!imageResponse.ok || imageData.error) {
+                    setResult({ error: imageData.error || "Nepavyko nuskaityti teksto iš nuotraukos." });
+                    setLoading(false);
+                    return;
+                }
+
+                const extractedText = imageData.text?.trim() || "";
+                const extraUserText = inputText.trim();
+
+                textToAnalyze = [extractedText, extraUserText]
+                    .filter(Boolean)
+                    .join("\n\nPapildoma vartotojo informacija:\n");
             }
 
-            headers['Content-Type'] = 'application/json';
-            res = await fetch(`/analyzeText`, {
+            headers["Content-Type"] = "application/json";
+            const res = await fetch(`/analyzeText`, {
                 method: 'POST',
-                headers, // Pass headers with Auth
+                headers,
                 body: JSON.stringify({ text: textToAnalyze, modelVersion }),
             });
 
@@ -146,9 +161,18 @@ export default function Chat() {
                     {submittedMessage && (
                         <div className="aiMessage aiMessageUser">
                             <div className="aiMessageBubble">
-                                {submittedMessage.type === 'text'
-                                    ? submittedMessage.content
-                                    : `Įkelta nuotrauka: ${submittedMessage.content}`}
+                                {submittedMessage.type === 'text' ? (
+                                    submittedMessage.content
+                                ) : (
+                                    <>
+                                        <div>Įkelta nuotrauka: {submittedMessage.content}</div>
+                                        {submittedMessage.extraText && (
+                                            <div style={{ marginTop: 10 }}>
+                                                Papildomas tekstas: {submittedMessage.extraText}
+                                            </div>
+                                        )}
+                                    </>
+                                )}
                             </div>
                         </div>
                     )}
@@ -288,18 +312,17 @@ export default function Chat() {
                         <div className="aiChatComposer">
                             <div className="aiComposerMain">
                 <textarea
-                    className={`aiChatTextarea ${mode === 'image' ? 'isDisabled' : ''}`}
+                    className="aiChatTextarea"
                     placeholder={
                         mode === 'text'
                             ? "Įrašykite produkto sudėtį..."
                             : imageFile
-                                ? `Pasirinkta nuotrauka: ${imageFile.name}`
-                                : "Pasirinkite nuotrauką naudodami + mygtuką"
+                                ? `Pasirinkta nuotrauka: ${imageFile.name}. Jei norite, pridėkite papildomą tekstą...`
+                                : "Pasirinkite nuotrauką naudodami + mygtuką ir, jei reikia, pridėkite papildomą tekstą..."
                     }
-                    value={mode === 'text' ? inputText : ''}
+                    value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
                     rows={3}
-                    readOnly={mode === 'image'}
                 />
 
                                 <input
