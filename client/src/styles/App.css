@@ -855,6 +855,16 @@ body {
 
     box-shadow: none;
     background-image: none;
+    color-scheme: dark;
+}
+
+.loginField select:focus {
+    border-color: var(--color-accent);
+}
+
+.loginField select option {
+    background: var(--color-surface-strong);
+    color: var(--color-text-light);
 }
 
 .petBlock {
