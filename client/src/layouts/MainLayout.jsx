@@ -274,6 +274,13 @@ export default function MainLayout() {
                         >
                             Pastelė
                         </button>
+                        <button
+                            type="button"
+                            className={`themeOption ${activeTheme === "gray" ? "active" : ""}`}
+                            onClick={() => setActiveTheme("gray")}
+                        >
+                            Pilka
+                        </button>
                     </div>
                 )}
 
