@@ -105,7 +105,13 @@ export default function MainLayout() {
             <aside className="leftSidebar">
                 <div className="sidebarTop">
                     <div className="profileAvatar">
-                        <span>👤</span>
+                        <svg
+                            className="profileAvatarIcon"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                        >
+                            <path d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12Zm0 2.25c-4.14 0-7.5 2.52-7.5 5.63 0 .34.28.62.62.62h13.76c.34 0 .62-.28.62-.62 0-3.11-3.36-5.63-7.5-5.63Z" />
+                        </svg>
                     </div>
 
                     <button

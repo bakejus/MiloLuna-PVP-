@@ -20,6 +20,8 @@
     --color-panel-overlay: rgba(58, 36, 18, 0.42);
     --color-panel-border-soft: rgba(234, 214, 182, 0.14);
     --color-avatar-bg: #5A3820;
+    --color-avatar-icon: #F4DFC0;
+    --color-avatar-ring: rgba(242, 177, 92, 0.28);
     --color-visual-bg: #8A5A33;
     --color-visual-border: #B67E37;
     --color-visual-text: #FFF4E2;
@@ -80,7 +82,9 @@
     --color-background-wash: rgba(201, 134, 183, 0.10);
     --color-panel-overlay: rgba(255, 247, 251, 0.88);
     --color-panel-border-soft: rgba(79, 59, 84, 0.10);
-    --color-avatar-bg: #E9C9DD;
+    --color-avatar-bg: #F2DDEB;
+    --color-avatar-icon: #7B5A82;
+    --color-avatar-ring: rgba(201, 134, 183, 0.24);
     --color-visual-bg: #F2DDEA;
     --color-visual-border: #C986B7;
     --color-visual-text: #4F3B54;
@@ -141,7 +145,9 @@
     --color-background-wash: rgba(236, 236, 241, 0.05);
     --color-panel-overlay: rgba(26, 26, 26, 0.76);
     --color-panel-border-soft: rgba(236, 236, 241, 0.10);
-    --color-avatar-bg: #404040;
+    --color-avatar-bg: #363636;
+    --color-avatar-icon: #D6D6D6;
+    --color-avatar-ring: rgba(255, 255, 255, 0.10);
     --color-visual-bg: #303030;
     --color-visual-border: #8c8c8c;
     --color-visual-text: #f3f4f6;
@@ -326,12 +332,18 @@ body {
     height: 62px;
     border-radius: 50%;
     background: var(--color-avatar-bg);
-    color: var(--color-text-dark);
+    border: 1px solid var(--color-avatar-ring);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 30px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+.profileAvatarIcon {
+    width: 32px;
+    height: 32px;
+    fill: var(--color-avatar-icon);
+    display: block;
 }
 
 .menuToggle {
