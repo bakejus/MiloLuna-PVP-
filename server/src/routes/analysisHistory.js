@@ -6,13 +6,14 @@ const { requireAuth } = require("../middleware/auth");
 router.get("/", requireAuth, async (req, res) => {
     try {
         const userEmail = req.user?.email?.trim().toLowerCase();
+
         if (!userEmail) {
             return res.status(400).json({ error: "Naudotojo el. paštas nerastas." });
         }
 
-        const analyses = await Analysis.find({ userEmail: userEmail })
+        const analyses = await Analysis.find({ userEmail })
             .sort({ createdAt: -1 })
-            .select("inputText createdAt result.rating userEmail")
+            .select("_id inputText inputMode extraText imageFileName imageDataUrl createdAt result userEmail")
             .lean();
 
         return res.json({ analyses });

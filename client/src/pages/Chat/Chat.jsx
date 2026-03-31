@@ -1,4 +1,5 @@
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import "../../styles/App.css";
 
 export default function Chat() {
@@ -6,17 +7,63 @@ export default function Chat() {
     const [modelVersion, setModelVersion] = useState('current');
     const [inputText, setInputText] = useState('');
     const [imageFile, setImageFile] = useState(null);
+    const [imageDataUrl, setImageDataUrl] = useState('');
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(false);
     const [submittedMessage, setSubmittedMessage] = useState(null);
     const fileInputRef = useRef(null);
+    const location = useLocation();
 
     const hasAnalysisError = !!result?.error;
+
+    useEffect(() => {
+        const historyAnalysis = location.state?.historyAnalysis;
+        if (!historyAnalysis) return;
+
+        setLoading(false);
+        setMode(historyAnalysis.inputMode || 'text');
+        setModelVersion('current');
+        setImageFile(null);
+        setImageDataUrl(historyAnalysis.imageDataUrl || "");
+        setInputText('');
+
+        setSubmittedMessage(
+            historyAnalysis.inputMode === "image"
+                ? {
+                    type: "image",
+                    content: historyAnalysis.imageFileName || "failas",
+                    extraText: historyAnalysis.inputText || "",
+                    imageDataUrl: historyAnalysis.imageDataUrl || "",
+                }
+                : {
+                    type: "text",
+                    content: historyAnalysis.inputText || "",
+                }
+        );
+
+        setResult(historyAnalysis.result || null);
+    }, [location.state]);
 
     function handleImageChange(e) {
         const file = e.target.files[0];
         if (!file) return;
+
         setImageFile(file);
+
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            setImageDataUrl(reader.result || "");
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function handleTextareaKey(e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            if (!loading && canSubmit) {
+                handleAnalyze();
+            }
+        }
     }
 
     async function handleAnalyze() {
@@ -30,6 +77,7 @@ export default function Chat() {
                     type: 'image',
                     content: imageFile?.name || "failas",
                     extraText: inputText.trim(),
+                    imageDataUrl,
                 };
 
         setSubmittedMessage(currentMessage);
@@ -44,6 +92,7 @@ export default function Chat() {
             }
 
             let textToAnalyze = "";
+            let ocrText = "";
 
             if (mode === 'text') {
                 textToAnalyze = inputText.trim();
@@ -66,19 +115,27 @@ export default function Chat() {
                     return;
                 }
 
-                const extractedText = imageData.text?.trim() || "";
+                ocrText = imageData.text?.trim() || "";
                 const extraUserText = inputText.trim();
 
-                textToAnalyze = [extractedText, extraUserText]
+                textToAnalyze = [ocrText, extraUserText]
                     .filter(Boolean)
-                    .join("\n\nPapildoma vartotojo informacija:\n");
+                    .join("\n\n");
             }
 
             headers["Content-Type"] = "application/json";
             const res = await fetch(`/analyzeText`, {
                 method: 'POST',
                 headers,
-                body: JSON.stringify({ text: textToAnalyze, modelVersion }),
+                body: JSON.stringify({
+                    text: textToAnalyze,
+                    inputText: inputText.trim(),
+                    modelVersion,
+                    inputMode: mode,
+                    ocrText: mode === 'image' ? ocrText : "",
+                    imageFileName: mode === 'image' ? (imageFile?.name || "") : "",
+                    imageDataUrl: mode === 'image' ? imageDataUrl : "",
+                }),
             });
 
             const rawText = await res.text();
@@ -90,6 +147,7 @@ export default function Chat() {
                     setResult({ error: data.error || `Server error: ${res.status}` });
                 } else {
                     setResult(data);
+                    window.dispatchEvent(new Event("analysis-created"));
                 }
             } catch (jsonErr) {
                 console.error("JSON Parse Error:", jsonErr);
@@ -108,6 +166,7 @@ export default function Chat() {
         setSubmittedMessage(null);
         setInputText('');
         setImageFile(null);
+        setImageDataUrl('');
         setMode('text');
         setModelVersion('current');
         if (fileInputRef.current) {
@@ -165,11 +224,22 @@ export default function Chat() {
                                     submittedMessage.content
                                 ) : (
                                     <>
-                                        <div>Įkelta nuotrauka: {submittedMessage.content}</div>
+                                        {submittedMessage.imageDataUrl && (
+                                            <img
+                                                src={submittedMessage.imageDataUrl}
+                                                alt="Įkelta produkto nuotrauka"
+                                                style={{
+                                                    width: "100%",
+                                                    maxWidth: 320,
+                                                    borderRadius: 14,
+                                                    display: "block",
+                                                    marginBottom: submittedMessage.extraText ? 12 : 0,
+                                                }}
+                                            />
+                                        )}
+
                                         {submittedMessage.extraText && (
-                                            <div style={{ marginTop: 10 }}>
-                                                Papildomas tekstas: {submittedMessage.extraText}
-                                            </div>
+                                            <div>{submittedMessage.extraText}</div>
                                         )}
                                     </>
                                 )}
@@ -322,6 +392,7 @@ export default function Chat() {
                     }
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
+                    onKeyDown={handleTextareaKey}
                     rows={3}
                 />
 

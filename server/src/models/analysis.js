@@ -39,6 +39,11 @@ const AnalysisSchema = new mongoose.Schema(
     {
         inputText: { type: String, required: true },
 
+        inputMode: { type: String, enum: ["text", "image"], default: "text" },
+        ocrText: { type: String, default: "" },
+        imageFileName: { type: String, default: "" },
+        imageDataUrl: { type: String, default: "" },
+
         userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: false },
         userEmail: { type: String, default: "" },
         chatId: { type: mongoose.Schema.Types.ObjectId, ref: "Chat", required: false },

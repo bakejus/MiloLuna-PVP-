@@ -277,6 +277,7 @@ body {
 .tabButton:hover {
     background: var(--color-accent-hover);
     color: var(--color-text-dark);
+    border-color: var(--color-accent);
 }
 
 .tabButton.active {
@@ -432,6 +433,7 @@ body {
 
 .historyItem:hover {
     background: var(--history-item-hover);
+    border-color: var(--color-accent);
 }
 
 .homeMain {
@@ -1360,6 +1362,7 @@ body {
 
 .themeToggleBtn:hover {
     background: var(--color-accent-hover);
+    border-color: var(--color-accent);
     transform: translateY(-1px);
 }
 
@@ -1374,6 +1377,7 @@ body {
 
 .themeOption:hover {
     background: var(--theme-option-hover);
+    border-color: var(--color-accent);
 }
 
 .themeOption.active {

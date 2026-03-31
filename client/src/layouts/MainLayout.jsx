@@ -60,38 +60,50 @@ export default function MainLayout() {
         };
     }, [showPetProfileModal, showLoginModal, showRegisterModal]);
 
-    useEffect(() => {
-        async function fetchHistory() {
-            if (!user?.email) {
+    async function fetchHistory() {
+        if (!user?.email) {
+            setChatHistory([]);
+            return;
+        }
+
+        try {
+            setHistoryLoading(true);
+
+            const token = localStorage.getItem("token");
+            const res = await fetch("/analysisHistory", {
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+            });
+
+            const data = await res.json();
+
+            if (!res.ok || data.error) {
+                console.error("History fetch error:", data.error || res.status);
                 setChatHistory([]);
                 return;
             }
 
-            try {
-                setHistoryLoading(true);
+            setChatHistory(data.analyses || []);
+        } catch (err) {
+            console.error("History fetch failed:", err);
+            setChatHistory([]);
+        } finally {
+            setHistoryLoading(false);
+        }
+    }
 
-                const token = localStorage.getItem("token");
-                const res = await fetch("/analysisHistory", {
-                    headers: token ? { Authorization: `Bearer ${token}` } : {},
-                });
-
-                const data = await res.json();
-
-                if (!res.ok || data.error) {
-                    console.error("History fetch error:", data.error || res.status);
-                    setChatHistory([]);
-                    return;
-                }
-
-                setChatHistory(data.analyses || []);
-            } catch (err) {
-                console.error("History fetch failed:", err);
-                setChatHistory([]);
-            } finally {
-                setHistoryLoading(false);
-            }
+    useEffect(() => {
+        function handleAnalysisCreated() {
+            fetchHistory();
         }
 
+        window.addEventListener("analysis-created", handleAnalysisCreated);
+
+        return () => {
+            window.removeEventListener("analysis-created", handleAnalysisCreated);
+        };
+    }, [user?.email]);
+
+    useEffect(() => {
         fetchHistory();
     }, [user?.email]);
 
@@ -186,7 +198,14 @@ export default function MainLayout() {
                             key={chat._id}
                             className="historyItem"
                             type="button"
-                            title={chat.inputText}
+                            onClick={() => {
+                                setHistoryOpen(false);
+                                navigate("/chat", {
+                                    state: {
+                                        historyAnalysis: chat,
+                                    },
+                                });
+                            }}
                         >
                             {getChatTitle(chat.inputText)}
                         </button>

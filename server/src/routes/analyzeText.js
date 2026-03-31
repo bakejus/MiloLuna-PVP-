@@ -326,7 +326,15 @@ async function analyzeText(text, petInfo) {
 }
 
 router.post("/", attachUserIfPresent, async (req, res) => {
-    const { text } = req.body;
+    const {
+        text,
+        inputText = "",
+        inputMode = "text",
+        ocrText = "",
+        imageFileName = "",
+        imageDataUrl = "",
+    } = req.body;
+
     if (!text || !text.trim()) {
         return res.status(400).json({ error: "No text provided" });
     }
@@ -339,9 +347,13 @@ router.post("/", attachUserIfPresent, async (req, res) => {
         const { data, resultForDb } = await analyzeText(text, petInfo);
 
         const doc = await Analysis.create({
-            inputText: text,
+            inputText: inputText || "",
+            inputMode,
+            ocrText: inputMode === "image" ? ocrText : "",
+            imageFileName,
+            imageDataUrl,
             ...(req.user?._id ? { userId: req.user._id } : {}),
-            userEmail: req.user?.email || "",
+            ...(req.user?.email ? { userEmail: req.user.email.trim().toLowerCase() } : {}),
             result: resultForDb,
         });
 
