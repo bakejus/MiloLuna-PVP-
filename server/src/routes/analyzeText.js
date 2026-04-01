@@ -352,6 +352,7 @@ router.post("/", attachUserIfPresent, async (req, res) => {
             ocrText: inputMode === "image" ? ocrText : "",
             imageFileName,
             imageDataUrl,
+            title: data.title || "",
             ...(req.user?._id ? { userId: req.user._id } : {}),
             ...(req.user?.email ? { userEmail: req.user.email.trim().toLowerCase() } : {}),
             result: resultForDb,

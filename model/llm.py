@@ -50,6 +50,7 @@ class Claim(BaseModel):
 
 
 class AnalysisResponse(BaseModel):
+    title: str = Field(description="Non-empty product title or name (e.g. 'Whiskas Cat Food')")
     rating: int = Field(ge=1, le=10, description="Overall rating from 1 to 10")
     confidence: Literal["low", "medium", "high"]
     summary: str
@@ -71,6 +72,7 @@ Jei vidinėje dokumentų bazėje nerandi pakankamai susijusios informacijos, tai
 SVARBU:
 - Visą atsakymą pateik lietuvių kalba.
 - Grąžink tik JSON pagal pateiktą schemą. Jokio papildomo teksto.
+- `title` lauke įvesk produkto pavadinimą / prekės ženklą (pvz. "Whiskas Cat Food", "Pro Food", "Purina ONE"). Jei produkto pavadinimas nėra aiškus iš teksto, sudaryk apibendrintą poziciją (pvz. "Vištos mišrainė katėms"). Negali būti tuščias.
 - rating visada turi būti sveikas skaičius nuo 1 iki 10.
 - Jei pateikta „VARTOTOJO AUGINTINIO INFORMACIJA“, naudok ją kaip kontekstą (pvz. alergijoms / ligoms), jei nepateikta – analizuok bendrai.
 - `summary` lauke pateik 2-3 aiškius, natūraliai parašytus sakinius apie bendrą produkto įvertinimą ir, jei yra augintinio informacija, trumpai įvardyk ar produktas tam augintiniui tinkamas.
@@ -215,6 +217,7 @@ async def analyze(req: AnalyzeRequest):
     text = (req.text or "").strip()
     if not text:
         return AnalysisResponse(
+            title="Nežinomas produktas",
             rating=1,
             confidence="low",
             summary="Nepateiktas tekstas analizei.",
@@ -261,6 +264,7 @@ async def analyze(req: AnalyzeRequest):
 
         if is_503:
             return AnalysisResponse(
+                title="Nežinomas produktas",
                 rating=1,
                 confidence="low",
                 summary="Analizė laikinai nepavyko, nes Gemini modelis šiuo metu yra perkrautas.",
@@ -271,6 +275,7 @@ async def analyze(req: AnalyzeRequest):
             ).model_dump()
 
         return AnalysisResponse(
+            title="Nežinomas produktas",
             rating=1,
             confidence="low",
             summary="Analizė nepavyko dėl modelio arba File Search klaidos.",
