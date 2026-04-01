@@ -3,6 +3,7 @@ const multer = require("multer");
 const Analysis = require("../models/analysis");
 const { analyzeText } = require("./analyzeText.js");
 const { attachUserIfPresent } = require("../middleware/auth");
+const heicConvert = require("heic-convert");
 
 const router = express.Router();
 const upload = multer({
@@ -12,19 +13,52 @@ const upload = multer({
     },
 });
 
+async function normalizeImageForOcr(buffer, mimetype) {
+    const lowerType = String(mimetype || "").toLowerCase();
+
+    const isHeic =
+        lowerType.includes("heic") ||
+        lowerType.includes("heif");
+
+    if (!isHeic) {
+        return {
+            buffer,
+            mimetype: mimetype || "image/jpeg",
+            extension: "jpg",
+        };
+    }
+
+    const convertedBuffer = await heicConvert({
+        buffer,
+        format: "JPEG",
+        quality: 0.9,
+    });
+
+    return {
+        buffer: Buffer.from(convertedBuffer),
+        mimetype: "image/jpeg",
+        extension: "jpg",
+    };
+}
+
 router.post("/", attachUserIfPresent, upload.single("image"), async (req, res) => {
     try {
-        const imageBuffer = req.file?.buffer;
-        if (!imageBuffer) {
+        const orgBuffer = req.file?.buffer;
+        if (!orgBuffer) {
             return res.status(400).json({ error: "No image provided" });
         }
 
+        // jau normalizuota
+        const normalizedImage = await normalizeImageForOcr(orgBuffer, req.file?.mimetype);
+        const imageBuffer = normalizedImage.buffer;
+        const mimeType = normalizedImage.mimetype;
+
         const inputText = String(req.body?.inputText || "").trim();
-        const imageDataUrl = String(req.body?.imageDataUrl || "");
+        const imageDataUrl = `data:${mimeType};base64,${imageBuffer.toString("base64")}`;
         const imageFileName = req.file?.originalname || "";
         const inputMode = "image";
 
-        const extracted = await extractTextFromImage(imageBuffer, req.file.mimetype);
+        const extracted = await extractTextFromImage(imageBuffer, mimeType);
         const ocrText = extracted.text?.trim() || "";
 
         const textToAnalyze = [ocrText, inputText].filter(Boolean).join("\n\n");

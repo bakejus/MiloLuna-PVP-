@@ -116,7 +116,6 @@ export default function Chat() {
                 formData.append("image", imageFile);
                 formData.append("inputText", inputText.trim());
                 formData.append("modelVersion", modelVersion);
-                formData.append("imageDataUrl", imageDataUrl);
 
                 res = await fetch("/analyzeImage", {
                     method: "POST",
