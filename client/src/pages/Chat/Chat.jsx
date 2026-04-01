@@ -86,57 +86,44 @@ export default function Chat() {
 
         try {
             const token = localStorage.getItem("token");
-            const headers = {};
-            if (token) {
-                headers["Authorization"] = `Bearer ${token}`;
-            }
 
-            let textToAnalyze = "";
-            let ocrText = "";
+            let res;
 
-            if (mode === 'text') {
-                textToAnalyze = inputText.trim();
+            if (mode === "text") {
+                const headers = {
+                    "Content-Type": "application/json",
+                };
+
+                if (token) {
+                    headers["Authorization"] = `Bearer ${token}`;
+                }
+
+                res = await fetch("/analyzeText", {
+                    method: "POST",
+                    headers,
+                    body: JSON.stringify({
+                        text: inputText.trim(),
+                        inputText: inputText.trim(),
+                        modelVersion,
+                        inputMode: "text",
+                        ocrText: "",
+                        imageFileName: "",
+                        imageDataUrl: "",
+                    }),
+                });
             } else {
                 const formData = new FormData();
-                formData.append('image', imageFile);
-                formData.append('modelVersion', modelVersion);
+                formData.append("image", imageFile);
+                formData.append("inputText", inputText.trim());
+                formData.append("modelVersion", modelVersion);
+                formData.append("imageDataUrl", imageDataUrl);
 
-                const imageResponse = await fetch('/analyzeImage', {
-                    method: 'POST',
+                res = await fetch("/analyzeImage", {
+                    method: "POST",
                     headers: token ? { Authorization: `Bearer ${token}` } : {},
                     body: formData,
                 });
-
-                const imageData = await imageResponse.json();
-
-                if (!imageResponse.ok || imageData.error) {
-                    setResult({ error: imageData.error || "Nepavyko nuskaityti teksto iš nuotraukos." });
-                    setLoading(false);
-                    return;
-                }
-
-                ocrText = imageData.text?.trim() || "";
-                const extraUserText = inputText.trim();
-
-                textToAnalyze = [ocrText, extraUserText]
-                    .filter(Boolean)
-                    .join("\n\n");
             }
-
-            headers["Content-Type"] = "application/json";
-            const res = await fetch(`/analyzeText`, {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({
-                    text: textToAnalyze,
-                    inputText: inputText.trim(),
-                    modelVersion,
-                    inputMode: mode,
-                    ocrText: mode === 'image' ? ocrText : "",
-                    imageFileName: mode === 'image' ? (imageFile?.name || "") : "",
-                    imageDataUrl: mode === 'image' ? imageDataUrl : "",
-                }),
-            });
 
             const rawText = await res.text();
 

@@ -37,7 +37,7 @@ const ResultSchema = new mongoose.Schema(
 
 const AnalysisSchema = new mongoose.Schema(
     {
-        inputText: { type: String, required: true },
+        inputText: { type: String, default: "" },
 
         inputMode: { type: String, enum: ["text", "image"], default: "text" },
         ocrText: { type: String, default: "" },
