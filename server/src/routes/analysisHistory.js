@@ -13,7 +13,7 @@ router.get("/", requireAuth, async (req, res) => {
 
         const analyses = await Analysis.find({ userEmail })
             .sort({ createdAt: -1 })
-            .select("_id inputText inputMode extraText imageFileName imageDataUrl createdAt result userEmail")
+            .select("_id title inputText inputMode extraText imageFileName imageDataUrl createdAt result userEmail")
             .lean();
 
         return res.json({ analyses });

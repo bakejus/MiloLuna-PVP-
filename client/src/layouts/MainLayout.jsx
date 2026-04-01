@@ -207,7 +207,7 @@ export default function MainLayout() {
                                 });
                             }}
                         >
-                            {getChatTitle(chat.inputText)}
+                            {chat.title || getChatTitle(chat.inputText)}
                         </button>
                     ))}
                 </div>
