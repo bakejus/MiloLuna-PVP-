@@ -14,6 +14,7 @@ const ResultSchema = new mongoose.Schema(
     {
         rating: { type: Number, min: 1, max: 10 },
         confidence: { type: String }, // "low" | "medium" | "high"
+        detail_level: { type: String, enum: ["brief", "full"], default: "brief" },
         summary: { type: String },
         claims: { type: [ClaimSchema], default: [] },
         missing_info: { type: [String], default: [] },

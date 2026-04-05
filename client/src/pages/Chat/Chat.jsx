@@ -10,6 +10,8 @@ export default function Chat() {
     const [imageDataUrl, setImageDataUrl] = useState('');
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(false);
+    const [detailLoading, setDetailLoading] = useState(false);
+    const [detailError, setDetailError] = useState("");
     const [submittedMessage, setSubmittedMessage] = useState(null);
     const [activeHighlight, setActiveHighlight] = useState(null);
     const fileInputRef = useRef(null);
@@ -27,6 +29,8 @@ export default function Chat() {
         setImageFile(null);
         setImageDataUrl(historyAnalysis.imageDataUrl || "");
         setInputText('');
+        setDetailLoading(false);
+        setDetailError("");
         setActiveHighlight(null);
 
         setSubmittedMessage(
@@ -86,6 +90,8 @@ export default function Chat() {
 
         setSubmittedMessage(currentMessage);
         setLoading(true);
+        setDetailLoading(false);
+        setDetailError("");
         setResult(null);
         setActiveHighlight(null);
 
@@ -114,6 +120,9 @@ export default function Chat() {
                         ocrText: "",
                         imageFileName: "",
                         imageDataUrl: "",
+                        detailLevel: "brief",
+                        existingClaims: [],
+                        saveAnalysis: true,
                     }),
                 });
             } else {
@@ -121,6 +130,9 @@ export default function Chat() {
                 formData.append("image", imageFile);
                 formData.append("inputText", inputText.trim());
                 formData.append("modelVersion", modelVersion);
+                formData.append("detailLevel", "brief");
+                formData.append("existingClaims", JSON.stringify([]));
+                formData.append("saveAnalysis", "true");
 
                 res = await fetch("/analyzeImage", {
                     method: "POST",
@@ -166,9 +178,91 @@ export default function Chat() {
         setImageDataUrl('');
         setMode('text');
         setModelVersion('current');
+        setDetailLoading(false);
+        setDetailError("");
         setActiveHighlight(null);
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
+        }
+    }
+
+    function buildDetailedAnalysisPayload() {
+        if (!submittedMessage) {
+            return null;
+        }
+
+        const existingClaims = Array.isArray(result?.claims) ? result.claims : [];
+
+        if (submittedMessage.type === "image") {
+            const ocrText = submittedMessage.ocrText || "";
+            const extraText = submittedMessage.extraText || "";
+
+            return {
+                text: [ocrText, extraText].filter(Boolean).join("\n\n"),
+                inputText: extraText,
+                inputMode: "image",
+                ocrText,
+                imageFileName: submittedMessage.content || "",
+                imageDataUrl: "",
+                detailLevel: "full",
+                existingClaims,
+                saveAnalysis: false,
+            };
+        }
+
+        return {
+            text: submittedMessage.content || "",
+            inputText: submittedMessage.content || "",
+            inputMode: "text",
+            ocrText: "",
+            imageFileName: "",
+            imageDataUrl: "",
+            detailLevel: "full",
+            existingClaims,
+            saveAnalysis: false,
+        };
+    }
+
+    async function handleGenerateDetailedAnalysis() {
+        if (!result || loading || detailLoading) return;
+
+        const payload = buildDetailedAnalysisPayload();
+        if (!payload?.text?.trim()) return;
+
+        setDetailLoading(true);
+        setDetailError("");
+        setActiveHighlight(null);
+
+        try {
+            const token = localStorage.getItem("token");
+            const headers = {
+                "Content-Type": "application/json",
+            };
+
+            if (token) {
+                headers["Authorization"] = `Bearer ${token}`;
+            }
+
+            const res = await fetch("/analyzeText", {
+                method: "POST",
+                headers,
+                body: JSON.stringify(payload),
+            });
+
+            const rawText = await res.text();
+            const data = JSON.parse(rawText);
+
+            if (!res.ok || data.error) {
+                setDetailError(data.error || `Server error: ${res.status}`);
+                return;
+            }
+
+            setResult(data);
+        } catch (error) {
+            console.error("Detailed analysis fetch error:", error);
+            setDetailError("Nepavyko sugeneruoti išsamesnės analizės.");
+        } finally {
+            setDetailLoading(false);
         }
     }
 
@@ -485,6 +579,8 @@ export default function Chat() {
     const activeAllergenItems = Array.isArray(activeHighlight?.items)
         ? activeHighlight.items.filter((item) => item.kind === "allergen")
         : [];
+    const detailLevel = result?.detail_level || "brief";
+    const isDetailedAnalysis = detailLevel === "full";
     const canSubmit = mode === 'text' ? !!inputText.trim() : !!imageFile;
 
     return (
@@ -666,7 +762,7 @@ export default function Chat() {
                                         </div>
                                     )}
 
-                                    {Array.isArray(result.missing_info) && result.missing_info.length > 0 && (
+                                    {isDetailedAnalysis && Array.isArray(result.missing_info) && result.missing_info.length > 0 && (
                                         <div className="aiAnalysisSection">
                                             <h3>Ko trūksta aiškesniam įvertinimui</h3>
                                             <ul>
@@ -677,7 +773,7 @@ export default function Chat() {
                                         </div>
                                     )}
 
-                                    {Array.isArray(result.errors) && result.errors.length > 0 && (
+                                    {isDetailedAnalysis && Array.isArray(result.errors) && result.errors.length > 0 && (
                                         <div className="aiAnalysisSection">
                                             <h3>Pastebėti neatitikimai</h3>
                                             <ul>
@@ -715,6 +811,21 @@ export default function Chat() {
                                         </div>
                                     )}
                                 </div>
+
+                                {!isDetailedAnalysis && (
+                                    <button
+                                        type="button"
+                                        className="secondaryAnalysisBtn"
+                                        onClick={handleGenerateDetailedAnalysis}
+                                        disabled={detailLoading}
+                                    >
+                                        {detailLoading ? "Generuojama..." : "Sugeneruoti išsamesnę analizę"}
+                                    </button>
+                                )}
+
+                                {detailError && (
+                                    <p className="aiDetailErrorText">{detailError}</p>
+                                )}
 
                                 <button
                                     type="button"

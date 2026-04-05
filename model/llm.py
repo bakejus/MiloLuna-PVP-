@@ -40,6 +40,8 @@ class AnalyzeRequest(BaseModel):
     text: str
     domain: Optional[Literal["guidelines", "claims", "regulatory", "ingredients"]] = None
     petInfo: Optional[PetInfo] = None  #
+    detailLevel: Literal["brief", "full"] = "brief"
+    existingClaims: List["Claim"] = []
 
 
 class Claim(BaseModel):
@@ -53,10 +55,14 @@ class AnalysisResponse(BaseModel):
     title: str = Field(description="Non-empty product title or name (e.g. 'Whiskas Cat Food')")
     rating: int = Field(ge=1, le=10, description="Overall rating from 1 to 10")
     confidence: Literal["low", "medium", "high"]
+    detail_level: Literal["brief", "full"] = "brief"
     summary: str
     claims: List[Claim] = []
     missing_info: List[str] = []
     errors: List[str] = []
+
+
+AnalyzeRequest.model_rebuild()
 
 
 BASE_PROMPT = """
@@ -82,6 +88,57 @@ SVARBU:
 - Kiekvienam elementui `claims` masyve pateik bent vieną aiškią, bendro pobūdžio priežastį `reasons` lauke, paaiškinančią, kodėl tas teiginys rizikingas ar nepakankamai pagrįstas pagal etiketę, sudėtį, įrodymų trūkumą ar per stiprų formuluotės pobūdį.
 - Net jei yra su konkrečiu augintiniu susijusių rizikų, `claim.reasons` negali būti sudarytas vien tik iš augintinio alergijų ar ligų; turi likti bent viena priežastis, suprantama ir be augintinio konteksto.
 """
+
+BRIEF_DETAIL_PROMPT = """
+ATSAKYMO GYLIS: TRUMPAS
+- `summary` pateik 1-2 trumpais sakiniais.
+- Kiekvienam elementui `claims` masyve pateik tik 1 trumpÄ… ir aiÅ¡kiÄ… prieÅ¾astÄ¯ `reasons` lauke, nebent be antros prieÅ¾asties teiginys bÅ«tÅ³ neaiÅ¡kus.
+- `missing_info` ir `errors` laukuose palik tik svarbiausius punktus; daugiausia po 3 elementus.
+- Koncentruokis Ä¯ greitai suprantamÄ… santraukÄ…, ne Ä¯ iÅ¡plÄ—stinÄ¯ aiÅ¡kinimÄ….
+"""
+
+FULL_DETAIL_PROMPT = """
+ATSAKYMO GYLIS: IÅ SAMUS
+- `summary` pateik 2-4 sakiniais, aiÅ¡kiai paaiÅ¡kindamas bendrÄ… vertinimÄ….
+- Kiekvienam elementui `claims` masyve pateik 2-4 aiÅ¡kias prieÅ¾astis `reasons` lauke, jei jos pagrÄ¯stos pateiktu tekstu ar dokumentÅ³ baze.
+- `missing_info` ir `errors` laukuose gali pateikti daugiau konteksto, bet venk pasikartojimÅ³.
+- Koncentruokis Ä¯ gilesnÄ¯ paaiÅ¡kinimÄ…, kodÄ—l teiginiai ir rizikos yra problemiÅ¡ki.
+"""
+
+
+def build_prompt(req: AnalyzeRequest, text: str) -> str:
+    detail_instructions = FULL_DETAIL_PROMPT if req.detailLevel == "full" else BRIEF_DETAIL_PROMPT
+    prompt = f"""{BASE_PROMPT}
+
+    {detail_instructions}
+
+    VARTOTOJO PATEIKTAS TEKSTAS:
+    {text}
+    """
+
+    if req.petInfo is not None and (req.petInfo.pets or req.petInfo.hasPets is not None):
+        pet_context = req.petInfo.model_dump(exclude_none=True)
+        prompt += f"""
+
+    VARTOTOJO AUGINTINIO INFORMACIJA:
+    {json.dumps(pet_context, ensure_ascii=False, indent=2)}
+    """
+
+    if req.detailLevel == "full" and req.existingClaims:
+        anchored_claims = [
+            claim.model_dump() if hasattr(claim, "model_dump") else claim
+            for claim in req.existingClaims
+        ]
+        prompt += f"""
+
+    ANKSÄŒIAU NUSTATYTI RIZIKINGI TEIGINIAI (IÅ LAIKYK tuos paÄius `claim.text` ir tÄ… paÄiÄ… tvarkÄ…, jei jie vis dar pagrÄ¯sti):
+    {json.dumps(anchored_claims, ensure_ascii=False, indent=2)}
+
+    Jei Å¡ie teiginiai vis dar pagrÄ¯sti pateiktu tekstu, nepervadink `claim.text` laukÅ³.
+    Vietoje to iÅ¡plÄ—sk `summary`, `reasons`, `errors` ir `missing_info`.
+    """
+
+    return prompt
 
 
 def get_client() -> genai.Client:
@@ -220,26 +277,14 @@ async def analyze(req: AnalyzeRequest):
             title="Nežinomas produktas",
             rating=1,
             confidence="low",
+            detail_level=req.detailLevel,
             summary="Nepateiktas tekstas analizei.",
             missing_info=["Pateikite gyvūnų maisto etiketės arba aprašymo tekstą."],
             errors=["EMPTY_INPUT"]
         ).model_dump()
 
     client = get_client()
-
-    prompt = f"""{BASE_PROMPT}
-
-    VARTOTOJO PATEIKTAS TEKSTAS:
-    {text}
-    """
-
-    if req.petInfo is not None and (req.petInfo.pets or req.petInfo.hasPets is not None):
-        pet_context = req.petInfo.model_dump(exclude_none=True)
-        prompt += f"""
-
-    VARTOTOJO AUGINTINIO INFORMACIJA:
-    {json.dumps(pet_context, ensure_ascii=False, indent=2)}
-    """
+    prompt = build_prompt(req, text)
 
     try:
         response = generate_with_retry(
@@ -248,7 +293,9 @@ async def analyze(req: AnalyzeRequest):
             config=build_generate_config(req.domain),
         )
 
-        parsed = AnalysisResponse.model_validate_json(response.text)
+        parsed = AnalysisResponse.model_validate_json(response.text).model_copy(
+            update={"detail_level": req.detailLevel}
+        )
 
         try:
             grounding = response.candidates[0].grounding_metadata

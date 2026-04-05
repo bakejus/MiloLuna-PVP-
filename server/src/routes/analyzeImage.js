@@ -13,6 +13,20 @@ const upload = multer({
     },
 });
 
+function toBoolean(value, fallback = false) {
+    if (typeof value === "boolean") {
+        return value;
+    }
+
+    if (typeof value === "string") {
+        const normalizedValue = value.trim().toLowerCase();
+        if (normalizedValue === "true") return true;
+        if (normalizedValue === "false") return false;
+    }
+
+    return fallback;
+}
+
 async function normalizeImageForOcr(buffer, mimetype) {
     const lowerType = String(mimetype || "").toLowerCase();
 
@@ -54,6 +68,16 @@ router.post("/", attachUserIfPresent, upload.single("image"), async (req, res) =
         const mimeType = normalizedImage.mimetype;
 
         const inputText = String(req.body?.inputText || "").trim();
+        const detailLevel = req.body?.detailLevel === "full" ? "full" : "brief";
+        const saveAnalysis = toBoolean(req.body?.saveAnalysis, true);
+        const existingClaims = (() => {
+            if (!req.body?.existingClaims) return [];
+            try {
+                return JSON.parse(req.body.existingClaims);
+            } catch (error) {
+                return [];
+            }
+        })();
         const imageDataUrl = `data:${mimeType};base64,${imageBuffer.toString("base64")}`;
         const imageFileName = req.file?.originalname || "";
         const inputMode = "image";
@@ -70,21 +94,26 @@ router.post("/", attachUserIfPresent, upload.single("image"), async (req, res) =
             ? { hasPets: req.user.hasPets, pets: req.user.pets }
             : null;
 
-        const { data, resultForDb } = await analyzeText(textToAnalyze, petInfo);
-
-        const doc = await Analysis.create({
-            inputText: inputText || "",
-            inputMode,
-            ocrText,
-            imageFileName,
-            imageDataUrl,
-            title: data.title || "",
-            ...(req.user?._id ? { userId: req.user._id } : {}),
-            ...(req.user?.email ? { userEmail: req.user.email.trim().toLowerCase() } : {}),
-            result: resultForDb,
+        const { data, resultForDb } = await analyzeText(textToAnalyze, petInfo, {
+            detailLevel,
+            existingClaims: Array.isArray(existingClaims) ? existingClaims : [],
         });
 
-        console.log("Saved image analysis to MongoDB:", doc._id.toString());
+        if (saveAnalysis) {
+            const doc = await Analysis.create({
+                inputText: inputText || "",
+                inputMode,
+                ocrText,
+                imageFileName,
+                imageDataUrl,
+                title: data.title || "",
+                ...(req.user?._id ? { userId: req.user._id } : {}),
+                ...(req.user?.email ? { userEmail: req.user.email.trim().toLowerCase() } : {}),
+                result: resultForDb,
+            });
+
+            console.log("Saved image analysis to MongoDB:", doc._id.toString());
+        }
         return res.json({
             ...data,
             ocrText,

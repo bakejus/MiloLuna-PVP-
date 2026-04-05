@@ -10,6 +10,20 @@ function normalizeText(value) {
         .replace(/[\u0300-\u036f]/g, "");
 }
 
+function toBoolean(value, fallback = false) {
+    if (typeof value === "boolean") {
+        return value;
+    }
+
+    if (typeof value === "string") {
+        const normalizedValue = value.trim().toLowerCase();
+        if (normalizedValue === "true") return true;
+        if (normalizedValue === "false") return false;
+    }
+
+    return fallback;
+}
+
 function tokenizeText(value) {
     return normalizeText(value)
         .replace(/[^a-z0-9]+/g, " ")
@@ -361,11 +375,77 @@ function buildAllergenCheck(text, petInfo, petWarningsByIndex = []) {
     };
 }
 
-async function analyzeText(text, petInfo) {
+function claimTextsLooselyMatch(left, right) {
+    const normalizedLeft = normalizeText(left).trim();
+    const normalizedRight = normalizeText(right).trim();
+
+    if (!normalizedLeft || !normalizedRight) {
+        return false;
+    }
+
+    if (normalizedLeft === normalizedRight) {
+        return true;
+    }
+
+    if (normalizedLeft.includes(normalizedRight) || normalizedRight.includes(normalizedLeft)) {
+        return true;
+    }
+
+    const leftTokens = tokenizeText(left);
+    const rightTokens = tokenizeText(right);
+    const sharedTokenCount = leftTokens.filter((token) => rightTokens.includes(token)).length;
+
+    return sharedTokenCount >= Math.min(2, leftTokens.length, rightTokens.length);
+}
+
+function stabilizeClaims(generatedClaims, existingClaims) {
+    if (!Array.isArray(existingClaims) || existingClaims.length === 0) {
+        return Array.isArray(generatedClaims) ? generatedClaims : [];
+    }
+
+    const safeGeneratedClaims = Array.isArray(generatedClaims) ? generatedClaims : [];
+    const stableClaims = [];
+    const usedGeneratedIndexes = new Set();
+
+    existingClaims.forEach((existingClaim) => {
+        const matchedIndex = safeGeneratedClaims.findIndex((generatedClaim, index) =>
+            !usedGeneratedIndexes.has(index) &&
+            claimTextsLooselyMatch(existingClaim?.text, generatedClaim?.text)
+        );
+
+        if (matchedIndex >= 0) {
+            usedGeneratedIndexes.add(matchedIndex);
+            const matchedClaim = safeGeneratedClaims[matchedIndex];
+            stableClaims.push({
+                ...matchedClaim,
+                text: existingClaim?.text || matchedClaim?.text || "",
+                category: matchedClaim?.category || existingClaim?.category || "other",
+                risk_level: matchedClaim?.risk_level || existingClaim?.risk_level || "low",
+            });
+            return;
+        }
+
+        stableClaims.push({
+            text: existingClaim?.text || "",
+            category: existingClaim?.category || "other",
+            risk_level: existingClaim?.risk_level || "low",
+            reasons: Array.isArray(existingClaim?.reasons) ? existingClaim.reasons : [],
+        });
+    });
+
+    return stableClaims;
+}
+
+async function analyzeText(text, petInfo, options = {}) {
+    const {
+        detailLevel = "brief",
+        existingClaims = [],
+    } = options;
+
     const response = await fetch("http://model:8000/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(petInfo ? { text, petInfo } : { text }),
+        body: JSON.stringify(petInfo ? { text, petInfo, detailLevel, existingClaims } : { text, detailLevel, existingClaims }),
     });
 
     const data = await response.json();
@@ -373,6 +453,7 @@ async function analyzeText(text, petInfo) {
 
     const { generalErrors, petWarningsByIndex } = separatePetWarnings(data.errors, petInfo);
     const filteredSummary = filterPetSpecificSummary(data.summary, petInfo, petWarningsByIndex);
+    data.claims = stabilizeClaims(data.claims, existingClaims);
     data.claims = filterPetSpecificClaimReasons(data.claims, petInfo, petWarningsByIndex);
     const allergenCheck = buildAllergenCheck(text, petInfo, petWarningsByIndex);
 
@@ -405,6 +486,9 @@ router.post("/", attachUserIfPresent, async (req, res) => {
         ocrText = "",
         imageFileName = "",
         imageDataUrl = "",
+        detailLevel = "brief",
+        existingClaims = [],
+        saveAnalysis = true,
     } = req.body;
 
     if (!text || !text.trim()) {
@@ -416,21 +500,26 @@ router.post("/", attachUserIfPresent, async (req, res) => {
             ? { hasPets: req.user.hasPets, pets: req.user.pets }
             : null;
 
-        const { data, resultForDb } = await analyzeText(text, petInfo);
-
-        const doc = await Analysis.create({
-            inputText: inputText || "",
-            inputMode,
-            ocrText: inputMode === "image" ? ocrText : "",
-            imageFileName,
-            imageDataUrl,
-            title: data.title || "",
-            ...(req.user?._id ? { userId: req.user._id } : {}),
-            ...(req.user?.email ? { userEmail: req.user.email.trim().toLowerCase() } : {}),
-            result: resultForDb,
+        const { data, resultForDb } = await analyzeText(text, petInfo, {
+            detailLevel,
+            existingClaims: Array.isArray(existingClaims) ? existingClaims : [],
         });
 
-        console.log("Saved analysis to MongoDB:", doc._id.toString());
+        if (toBoolean(saveAnalysis, true)) {
+            const doc = await Analysis.create({
+                inputText: inputText || "",
+                inputMode,
+                ocrText: inputMode === "image" ? ocrText : "",
+                imageFileName,
+                imageDataUrl,
+                title: data.title || "",
+                ...(req.user?._id ? { userId: req.user._id } : {}),
+                ...(req.user?.email ? { userEmail: req.user.email.trim().toLowerCase() } : {}),
+                result: resultForDb,
+            });
+
+            console.log("Saved analysis to MongoDB:", doc._id.toString());
+        }
         return res.json(data);
     } catch (err) {
         console.error("Analyze route error:", err);

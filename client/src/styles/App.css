@@ -1342,9 +1342,40 @@ body {
     transition: background 0.2s ease, transform 0.15s ease;
 }
 
+.secondaryAnalysisBtn {
+    margin-top: 14px;
+    align-self: flex-start;
+    border: 1px solid var(--assistant-bubble-border);
+    background: transparent;
+    color: var(--assistant-bubble-text);
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+}
+
+.secondaryAnalysisBtn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--color-accent);
+    transform: translateY(-1px);
+}
+
+.secondaryAnalysisBtn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
 .newAnalysisBtn:hover {
     background: var(--color-accent-hover);
     transform: translateY(-1px);
+}
+
+.aiDetailErrorText {
+    margin: 10px 0 0;
+    color: #d14f4f;
+    font-size: 14px;
 }
 
 .aiChatComposerWrap {
