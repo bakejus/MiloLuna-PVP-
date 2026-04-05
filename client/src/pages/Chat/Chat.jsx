@@ -33,6 +33,7 @@ export default function Chat() {
                     type: "image",
                     content: historyAnalysis.imageFileName || "failas",
                     extraText: historyAnalysis.inputText || "",
+                    ocrText: historyAnalysis.ocrText || "",
                     imageDataUrl: historyAnalysis.imageDataUrl || "",
                 }
                 : {
@@ -77,6 +78,7 @@ export default function Chat() {
                     type: 'image',
                     content: imageFile?.name || "failas",
                     extraText: inputText.trim(),
+                    ocrText: "",
                     imageDataUrl,
                 };
 
@@ -132,6 +134,12 @@ export default function Chat() {
                 if (!res.ok || data.error) {
                     setResult({ error: data.error || `Server error: ${res.status}` });
                 } else {
+                    if (currentMessage.type === "image") {
+                        setSubmittedMessage({
+                            ...currentMessage,
+                            ocrText: data.ocrText || "",
+                        });
+                    }
                     setResult(data);
                     window.dispatchEvent(new Event("analysis-created"));
                 }
@@ -180,6 +188,14 @@ export default function Chat() {
         return type || "augintinis";
     }
 
+    function formatOcrPreview(text) {
+        return String(text || "")
+            .replace(/\r\n/g, "\n")
+            .replace(/\n+/g, " ")
+            .replace(/\s{2,}/g, " ")
+            .trim();
+    }
+
     const allergenCheck = result?.allergen_check;
     const showAllergenBlock =
         allergenCheck?.checked &&
@@ -205,7 +221,7 @@ export default function Chat() {
 
                     {submittedMessage && (
                         <div className="aiMessage aiMessageUser">
-                            <div className="aiMessageBubble">
+                            <div className={submittedMessage.type === 'image' ? "aiMessageBubble aiMessageBubbleImage" : "aiMessageBubble"}>
                                 {submittedMessage.type === 'text' ? (
                                     submittedMessage.content
                                 ) : (
@@ -216,16 +232,23 @@ export default function Chat() {
                                                 alt="Įkelta produkto nuotrauka"
                                                 style={{
                                                     width: "100%",
-                                                    maxWidth: 320,
+                                                    maxWidth: "100%",
                                                     borderRadius: 14,
                                                     display: "block",
-                                                    marginBottom: submittedMessage.extraText ? 12 : 0,
+                                                    marginBottom: submittedMessage.extraText || submittedMessage.ocrText ? 12 : 0,
                                                 }}
                                             />
                                         )}
 
                                         {submittedMessage.extraText && (
                                             <div>{submittedMessage.extraText}</div>
+                                        )}
+
+                                        {submittedMessage.ocrText && (
+                                            <div className="aiExtractedTextCard">
+                                                <div className="aiExtractedTextLabel">Atpažintas tekstas iš nuotraukos</div>
+                                                <div className="aiExtractedTextValue">{formatOcrPreview(submittedMessage.ocrText)}</div>
+                                            </div>
                                         )}
                                     </>
                                 )}

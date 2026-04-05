@@ -1095,6 +1095,34 @@ body {
     border-bottom-right-radius: 8px;
 }
 
+.aiMessageBubbleImage {
+    width: min(100%, 560px);
+}
+
+.aiExtractedTextCard {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.aiExtractedTextLabel {
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.82;
+}
+
+.aiExtractedTextValue {
+    font-size: 14px;
+    line-height: 1.6;
+    color: inherit;
+    white-space: normal;
+}
+
 .aiMessageAssistant .aiMessageBubble {
     background: linear-gradient(180deg, var(--assistant-bubble-start) 0%, var(--assistant-bubble-end) 100%);
     color: var(--assistant-bubble-text);

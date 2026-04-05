@@ -85,7 +85,10 @@ router.post("/", attachUserIfPresent, upload.single("image"), async (req, res) =
         });
 
         console.log("Saved image analysis to MongoDB:", doc._id.toString());
-        return res.json(data);
+        return res.json({
+            ...data,
+            ocrText,
+        });
     } catch (err) {
         console.error("analyze-image error:", err);
 
