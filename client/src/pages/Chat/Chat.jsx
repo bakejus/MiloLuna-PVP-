@@ -15,6 +15,9 @@ export default function Chat() {
     const [detailError, setDetailError] = useState("");
     const [submittedMessage, setSubmittedMessage] = useState(null);
     const [activeHighlight, setActiveHighlight] = useState(null);
+    const [isMobileHighlightMode, setIsMobileHighlightMode] = useState(
+        typeof window !== "undefined" ? window.innerWidth <= 768 : false
+    );
     const fileInputRef = useRef(null);
     const location = useLocation();
 
@@ -52,6 +55,40 @@ export default function Chat() {
 
         setResult(historyAnalysis.result || null);
     }, [location.state]);
+
+    useEffect(() => {
+        if (typeof window === "undefined") {
+            return undefined;
+        }
+
+        const mediaQuery = window.matchMedia("(max-width: 768px)");
+        const syncHighlightMode = () => setIsMobileHighlightMode(mediaQuery.matches);
+        syncHighlightMode();
+
+        if (mediaQuery.addEventListener) {
+            mediaQuery.addEventListener("change", syncHighlightMode);
+            return () => mediaQuery.removeEventListener("change", syncHighlightMode);
+        }
+
+        mediaQuery.addListener(syncHighlightMode);
+        return () => mediaQuery.removeListener(syncHighlightMode);
+    }, []);
+
+    useEffect(() => {
+        if (!activeHighlight || isMobileHighlightMode || typeof window === "undefined") {
+            return undefined;
+        }
+
+        const closeHighlight = () => setActiveHighlight(null);
+
+        window.addEventListener("scroll", closeHighlight, true);
+        window.addEventListener("resize", closeHighlight);
+
+        return () => {
+            window.removeEventListener("scroll", closeHighlight, true);
+            window.removeEventListener("resize", closeHighlight);
+        };
+    }, [activeHighlight, isMobileHighlightMode]);
 
     function handleImageChange(e) {
         const file = e.target.files[0];
@@ -702,8 +739,31 @@ export default function Chat() {
         return segments;
     }
 
-    function toggleHighlight(annotation) {
-        setActiveHighlight((current) => (current?.id === annotation.id ? null : annotation));
+    function toggleHighlight(annotation, sourceKey, event) {
+        const anchorRect = event?.currentTarget?.getBoundingClientRect
+            ? event.currentTarget.getBoundingClientRect()
+            : null;
+
+        setActiveHighlight((current) => {
+            if (current?.id === annotation.id && current?.sourceKey === sourceKey) {
+                return null;
+            }
+
+            return {
+                ...annotation,
+                sourceKey,
+                anchorRect: anchorRect
+                    ? {
+                        top: anchorRect.top,
+                        left: anchorRect.left,
+                        right: anchorRect.right,
+                        bottom: anchorRect.bottom,
+                        width: anchorRect.width,
+                        height: anchorRect.height,
+                    }
+                    : null,
+            };
+        });
     }
 
     function renderHighlightedText(text, items, sourceKey) {
@@ -715,7 +775,7 @@ export default function Chat() {
             }
 
             const annotation = segment.annotation;
-            const isActive = activeHighlight?.id === annotation.id;
+            const isActive = activeHighlight?.id === annotation.id && activeHighlight?.sourceKey === sourceKey;
             const classSuffix =
                 annotation.kind === "combined"
                     ? "Combined"
@@ -728,7 +788,7 @@ export default function Chat() {
                     key={`${annotation.id}-${index}`}
                     type="button"
                     className={`aiHighlightedTextButton aiHighlightedTextButton${classSuffix}${isActive ? " active" : ""}`}
-                    onClick={() => toggleHighlight(annotation)}
+                    onClick={(event) => toggleHighlight(annotation, sourceKey, event)}
                     title={
                         annotation.kind === "combined"
                             ? "Rodyti teiginio ir alergeno paaiškinimą"
@@ -760,10 +820,127 @@ export default function Chat() {
     const isDetailedAnalysis = detailLevel === "full";
     const canSubmit = mode === 'text' ? !!inputText.trim() : !!imageFile;
 
+    function getDesktopHighlightCardStyle() {
+        if (isMobileHighlightMode || !activeHighlight?.anchorRect || typeof window === "undefined") {
+            return undefined;
+        }
+
+        const cardWidth = Math.min(380, window.innerWidth - 32);
+        const preferredLeft = activeHighlight.anchorRect.left + (activeHighlight.anchorRect.width / 2) - (cardWidth / 2);
+        const left = Math.max(16, Math.min(preferredLeft, window.innerWidth - cardWidth - 16));
+        const estimatedCardHeight = 340;
+        const spaceBelow = window.innerHeight - activeHighlight.anchorRect.bottom;
+        const canPlaceBelow = spaceBelow >= 220 || activeHighlight.anchorRect.top < estimatedCardHeight;
+        const top = canPlaceBelow
+            ? Math.min(activeHighlight.anchorRect.bottom + 12, window.innerHeight - 24)
+            : Math.max(16, activeHighlight.anchorRect.top - estimatedCardHeight);
+
+        return {
+            position: "fixed",
+            top,
+            left,
+            width: cardWidth,
+        };
+    }
+
+    function renderHighlightExplanationCard(className = "", style = undefined) {
+        if (!activeHighlight) {
+            return null;
+        }
+
+        return (
+            <div className={`aiHighlightExplanationCard ${className}`.trim()} style={style}>
+                <div className="aiHighlightExplanationHeader">
+                    <div className="aiHighlightExplanationHeaderTop">
+                        <div className="aiHighlightExplanationEyebrow">
+                        {activeHighlight.kind === "combined"
+                            ? "Pažymėtas teiginys ir alergenas"
+                            : activeHighlight.kind === "claim"
+                                ? "Pažymėtas teiginys"
+                                : "Pažymėtas alergenas"}
+                        </div>
+                        <button
+                            type="button"
+                            className="aiHighlightExplanationClose"
+                            onClick={() => setActiveHighlight(null)}
+                            aria-label="Uždaryti paaiškinimą"
+                            title="Uždaryti"
+                        >
+                            ×
+                        </button>
+                    </div>
+                    <strong>{activeHighlight.text}</strong>
+                </div>
+
+                {activeClaimItems.length > 0 && (
+                    <>
+                        <div className="aiHighlightExplanationSectionTitle">Teiginio paaiškinimas</div>
+                        <div className="aiHighlightExplanationClaims">
+                            {activeClaimItems.map((claim) => (
+                                <div key={claim.id} className="aiHighlightExplanationClaim">
+                                    <p className="aiHighlightExplanationMeta">
+                                        <strong>{claim.label}</strong>
+                                    </p>
+                                    <p className="aiHighlightExplanationMeta">
+                                        {riskIcon(claim.riskLevel)} Rizika: {claim.riskLevel}
+                                        {claim.category ? ` • ${claim.category}` : ""}
+                                    </p>
+                                    {Array.isArray(claim.reasons) && claim.reasons.length > 0 && (
+                                        <ul className="aiHighlightExplanationList">
+                                            {claim.reasons.map((reason, index) => (
+                                                <li key={index}>{reason}</li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </>
+                )}
+
+                {activeAllergenItems.length > 0 && (
+                    <div className="aiHighlightExplanationPets">
+                        <div className="aiHighlightExplanationSectionTitle">Alergeno paaiškinimas</div>
+                        {activeAllergenItems.map((allergen) => (
+                            <div key={allergen.id} className="aiHighlightExplanationAllergen">
+                                <p className="aiHighlightExplanationMeta">
+                                    <strong>{allergen.label}</strong>
+                                </p>
+                                {allergen.pets.map((pet) => (
+                                    <div key={pet.id} className="aiHighlightExplanationPet">
+                                        <p className="aiHighlightExplanationMeta">
+                                            {pet.name} ({petTypeLabel(pet.type)})
+                                        </p>
+                                        <ul className="aiHighlightExplanationList">
+                                            <li>Šis ingredientas sutampa su nurodytu alergenu.</li>
+                                            {pet.warnings.map((warning, index) => (
+                                                <li key={index}>{warning}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ))}
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    function renderHighlightedBlock(text, items, sourceKey, className = "") {
+        return (
+            <div className={className}>
+                {renderHighlightedText(text, items, sourceKey)}
+                {isMobileHighlightMode && activeHighlight?.sourceKey === sourceKey && (
+                    renderHighlightExplanationCard("aiHighlightExplanationCardInline")
+                )}
+            </div>
+        );
+    }
+
     return (
         <main className="aiChatPage">
             <div className="aiChatShell">
-
                 <section className="aiChatMessages">
                     {!result && !loading && !submittedMessage && (
                         <div className="aiChatWelcome">
@@ -779,9 +956,7 @@ export default function Chat() {
                         <div className="aiMessage aiMessageUser">
                             <div className={submittedMessage.type === 'image' ? "aiMessageBubble aiMessageBubbleImage" : "aiMessageBubble"}>
                                 {submittedMessage.type === 'text' ? (
-                                    <div className="aiUserTextBlock">
-                                        {renderHighlightedText(submittedMessage.content, highlightItems, "input-text")}
-                                    </div>
+                                    renderHighlightedBlock(submittedMessage.content, highlightItems, "input-text", "aiUserTextBlock")
                                 ) : (
                                     <>
                                         {submittedMessage.imageDataUrl && (
@@ -801,15 +976,11 @@ export default function Chat() {
                                         {submittedMessage.ocrText && (
                                             <div className="aiExtractedTextCard">
                                                 <div className="aiExtractedTextLabel">Atpažintas tekstas iš nuotraukos</div>
-                                                <div className="aiExtractedTextValue">
-                                                    {renderHighlightedText(formatOcrPreview(submittedMessage.ocrText), highlightItems, "ocr-text")}
-                                                </div>
+                                                {renderHighlightedBlock(formatOcrPreview(submittedMessage.ocrText), highlightItems, "ocr-text", "aiExtractedTextValue")}
                                             </div>
                                         )}
                                         {submittedMessage.extraText && (
-                                            <div className="aiUserTextBlock">
-                                                {renderHighlightedText(submittedMessage.extraText, highlightItems, "extra-text")}
-                                            </div>
+                                            renderHighlightedBlock(submittedMessage.extraText, highlightItems, "extra-text", "aiUserTextBlock")
                                         )}
 
                                         {false && submittedMessage.ocrText && (
@@ -823,7 +994,7 @@ export default function Chat() {
                                     </>
                                 )}
 
-                                {activeHighlight && (
+                                {false && activeHighlight && (
                                     <div className="aiHighlightExplanationCard">
                                         <div className="aiHighlightExplanationHeader">
                                             <div className="aiHighlightExplanationEyebrow">
@@ -890,6 +1061,7 @@ export default function Chat() {
                                     </div>
                                 )}
                             </div>
+                            {!isMobileHighlightMode && activeHighlight && renderHighlightExplanationCard("aiHighlightExplanationCardFloating", getDesktopHighlightCardStyle())}
                         </div>
                     )}
 
