@@ -10,6 +10,82 @@ function normalizeText(value) {
         .replace(/[\u0300-\u036f]/g, "");
 }
 
+function tokenizeText(value) {
+    return normalizeText(value)
+        .replace(/[^a-z0-9]+/g, " ")
+        .split(/\s+/)
+        .map((token) => token.trim())
+        .filter(Boolean);
+}
+
+function sharedPrefixLength(left, right) {
+    const maxLength = Math.min(left.length, right.length);
+    let index = 0;
+
+    while (index < maxLength && left[index] === right[index]) {
+        index += 1;
+    }
+
+    return index;
+}
+
+function tokensLooselyMatch(sourceToken, allergyToken) {
+    if (!sourceToken || !allergyToken) {
+        return false;
+    }
+
+    if (sourceToken === allergyToken) {
+        return true;
+    }
+
+    if (
+        (sourceToken.includes(allergyToken) || allergyToken.includes(sourceToken)) &&
+        Math.min(sourceToken.length, allergyToken.length) >= 4
+    ) {
+        return true;
+    }
+
+    return (
+        sourceToken.length >= 4 &&
+        allergyToken.length >= 4 &&
+        sharedPrefixLength(sourceToken, allergyToken) >= 3
+    );
+}
+
+function collectMatchedAllergens(sourceText, allergies) {
+    const normalizedSourceText = normalizeText(sourceText);
+    const sourceTokens = tokenizeText(sourceText);
+    const matches = [];
+    const seen = new Set();
+
+    (Array.isArray(allergies) ? allergies : []).forEach((allergy) => {
+        const normalizedAllergy = normalizeText(allergy).trim();
+        if (!normalizedAllergy) {
+            return;
+        }
+
+        if (normalizedSourceText.includes(normalizedAllergy)) {
+            if (!seen.has(normalizedAllergy)) {
+                seen.add(normalizedAllergy);
+                matches.push(allergy);
+            }
+            return;
+        }
+
+        const allergyTokens = tokenizeText(allergy);
+        const matchedToken = sourceTokens.find((sourceToken) =>
+            allergyTokens.some((allergyToken) => tokensLooselyMatch(sourceToken, allergyToken))
+        );
+
+        if (matchedToken && !seen.has(matchedToken)) {
+            seen.add(matchedToken);
+            matches.push(matchedToken);
+        }
+    });
+
+    return matches;
+}
+
 function getPetKeywords(pet) {
     return [
         pet?.name,
@@ -256,7 +332,7 @@ function filterPetSpecificSummary(summary, petInfo, petWarningsByIndex) {
     return generalMessages.join(" ").trim();
 }
 
-function buildAllergenCheck(text, petInfo) {
+function buildAllergenCheck(text, petInfo, petWarningsByIndex = []) {
     if (!petInfo?.hasPets || !Array.isArray(petInfo.pets) || petInfo.pets.length === 0) {
         return {
             checked: false,
@@ -265,14 +341,10 @@ function buildAllergenCheck(text, petInfo) {
         };
     }
 
-    const normalizedText = normalizeText(text);
-    const pets = petInfo.pets.map((pet) => {
-        const matchedAllergens = Array.isArray(pet.allergies)
-            ? pet.allergies.filter((allergy) => {
-                const normalizedAllergy = normalizeText(allergy).trim();
-                return normalizedAllergy && normalizedText.includes(normalizedAllergy);
-            })
-            : [];
+    const pets = petInfo.pets.map((pet, index) => {
+        const warningText = Array.isArray(petWarningsByIndex) ? (petWarningsByIndex[index] || []) : [];
+        const sourceText = [text, ...warningText].filter(Boolean).join(" ");
+        const matchedAllergens = collectMatchedAllergens(sourceText, pet.allergies);
 
         return {
             name: pet.name,
@@ -299,10 +371,10 @@ async function analyzeText(text, petInfo) {
     const data = await response.json();
     if (!response.ok) throw new Error("Model error");
 
-    const allergenCheck = buildAllergenCheck(text, petInfo);
     const { generalErrors, petWarningsByIndex } = separatePetWarnings(data.errors, petInfo);
     const filteredSummary = filterPetSpecificSummary(data.summary, petInfo, petWarningsByIndex);
     data.claims = filterPetSpecificClaimReasons(data.claims, petInfo, petWarningsByIndex);
+    const allergenCheck = buildAllergenCheck(text, petInfo, petWarningsByIndex);
 
     allergenCheck.pets = allergenCheck.pets.map((pet, index) => ({
         ...pet,
