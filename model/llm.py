@@ -1,7 +1,6 @@
 from typing import List, Literal, Optional
 import json
 from fastapi import FastAPI, UploadFile, File, HTTPException
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 import uvicorn
 import os
@@ -22,7 +21,6 @@ FILE_SEARCH_STORE = os.getenv("GEMINI_FILE_SEARCH_STORE", "").strip()
 app = FastAPI()
 
 
-
 class Pet(BaseModel):
     type: Literal["suo", "kate"]
     name: str
@@ -36,73 +34,109 @@ class PetInfo(BaseModel):
     pets: List[Pet] = []
 
 
+class Claim(BaseModel):
+    text: str = Field(
+        description="The exact risky claim phrase from the user text when possible; keep it short, clickable, and stable across re-analysis",
+    )
+    category: Literal["ingredients", "health", "marketing", "other"] = Field(
+        description="Why the claim is risky: ingredients, health, marketing, or other",
+    )
+    risk_level: Literal["low", "medium", "high"] = Field(
+        description="Risk severity of the claim itself, not the model confidence",
+    )
+    reasons: list[str] = Field(
+        default_factory=list,
+        description="Short reasons explaining why the claim is risky or weakly supported",
+    )
+
+
 class AnalyzeRequest(BaseModel):
     text: str
     domain: Optional[Literal["guidelines", "claims", "regulatory", "ingredients"]] = None
-    petInfo: Optional[PetInfo] = None  #
+    petInfo: Optional[PetInfo] = None
     detailLevel: Literal["brief", "full"] = "brief"
-    existingClaims: List["Claim"] = []
-
-
-class Claim(BaseModel):
-    text: str
-    category: Literal["ingredients", "health", "marketing", "other"]
-    risk_level: Literal["low", "medium", "high"]
-    reasons: list[str]
+    existingClaims: List[Claim] = Field(default_factory=list)
 
 
 class AnalysisResponse(BaseModel):
     title: str = Field(description="Non-empty product title or name (e.g. 'Whiskas Cat Food')")
-    rating: int = Field(ge=1, le=10, description="Overall rating from 1 to 10")
-    confidence: Literal["low", "medium", "high"]
+    rating: int = Field(
+        ge=1,
+        le=10,
+        description="Overall reliability rating from 1 to 10, where 1 means very risky/unreliable and 10 means clear, well-supported, and low-risk",
+    )
+    confidence: Literal["low", "medium", "high"] = Field(
+        description="How sure the model is about its analysis based on the provided text and internal document support, not how dangerous the product is",
+    )
     detail_level: Literal["brief", "full"] = "brief"
-    summary: str
-    claims: List[Claim] = []
-    missing_info: List[str] = []
-    errors: List[str] = []
+    summary: str = Field(
+        description="High-level Lithuanian summary of the product assessment",
+    )
+    claims: List[Claim] = Field(
+        default_factory=list,
+        description="Risky or misleading claims found in the text, including vague or generic claims when the vagueness itself is misleading or weakly supported",
+    )
+    missing_info: List[str] = Field(
+        default_factory=list,
+        description="Important information that is missing from the text and would be needed for a stronger assessment",
+    )
+    errors: List[str] = Field(
+        default_factory=list,
+        description="Concrete risks, contradictions, or pet-specific unsuitability notes that should be surfaced separately from the summary",
+    )
 
 
 AnalyzeRequest.model_rebuild()
 
 
 BASE_PROMPT = """
-Tu esi asistentas, kuris analizuoja gyvūnų maisto etikečių / aprašymų tekstą ir nustato galimai klaidinančios komunikacijos požymius.
+Tu analizuoji gyvūnų maisto etikečių ar aprašymų tekstą ir ieškai galimai klaidinančių, silpnai pagrįstų ar rizikingų teiginių.
 
-Leidžiama naudoti tik:
+Naudok tik:
 1. vartotojo pateiktą tekstą;
-2. vidinę dokumentų bazę, pateiktą per File Search įrankį.
+2. vidinę dokumentų bazę per File Search.
 
-Nenaudok jokių kitų išorinių šaltinių.
-Jei vidinėje dokumentų bazėje nerandi pakankamai susijusios informacijos, tai aiškiai atspindėk confidence ir missing_info laukuose.
+Nenaudok jokių kitų šaltinių. Jei informacijos nepakanka, tai aiškiai parodyk `confidence` ir `missing_info` laukuose.
 
 SVARBU:
-- Visą atsakymą pateik lietuvių kalba.
-- Grąžink tik JSON pagal pateiktą schemą. Jokio papildomo teksto.
-- `title` lauke įvesk produkto pavadinimą / prekės ženklą (pvz. "Whiskas Cat Food", "Pro Food", "Purina ONE"). Jei produkto pavadinimas nėra aiškus iš teksto, sudaryk apibendrintą poziciją (pvz. "Vištos mišrainė katėms"). Negali būti tuščias.
-- rating visada turi būti sveikas skaičius nuo 1 iki 10.
-- Jei pateikta „VARTOTOJO AUGINTINIO INFORMACIJA“, naudok ją kaip kontekstą (pvz. alergijoms / ligoms), jei nepateikta – analizuok bendrai.
-- `summary` lauke pateik 2-3 aiškius, natūraliai parašytus sakinius apie bendrą produkto įvertinimą ir, jei yra augintinio informacija, trumpai įvardyk ar produktas tam augintiniui tinkamas.
-- `summary` turi likti aukšto lygio: nevardyk išsamių alergijų, ligų, atskirų ingredientų sąrašų ar pasikartojančių rizikų.
-- Išsamias su konkretaus augintinio alergijomis, ligomis, amžiumi ar netinkamumu susijusias detales pateik `errors` lauke, o ne `summary`.
-- `claim.reasons` lauke koncentruokis į patį teiginį ir jo pagrįstumą, nebekartok visų konkretaus augintinio sveikatos detalių, jei jos jau aktualios `errors` laukui.
-- Kiekvienam elementui `claims` masyve pateik bent vieną aiškią, bendro pobūdžio priežastį `reasons` lauke, paaiškinančią, kodėl tas teiginys rizikingas ar nepakankamai pagrįstas pagal etiketę, sudėtį, įrodymų trūkumą ar per stiprų formuluotės pobūdį.
-- Net jei yra su konkrečiu augintiniu susijusių rizikų, `claim.reasons` negali būti sudarytas vien tik iš augintinio alergijų ar ligų; turi likti bent viena priežastis, suprantama ir be augintinio konteksto.
+- Atsakyk tik lietuviškai ir grąžink tik JSON pagal schemą.
+- `title` turi būti netuščias produkto pavadinimas ar aiški apibendrinta pozicija.
+- `rating` yra bendras patikimumo ir pagrįstumo balas nuo 1 iki 10:
+  1 = labai rizikingas, klaidinantis, menkai pagrįstas ar augintiniui netinkamas;
+  10 = aiškus, nuoseklus, gerai pagrįstas ir mažai rizikų keliantis.
+- Mažink `rating`, jei yra klaidinančių teiginių, sudėties neaiškumų, trūksta svarbios informacijos arba yra pet-specific rizikų. Kelti `rating` galima tik kai tekstas aiškus, konkretus ir be reikšmingų rizikos signalų.
+- `confidence` reiškia, kiek modelis užtikrintas savo analize, o ne kiek produktas saugus:
+  `high` = pakanka aiškaus pagrindo iš teksto ar dokumentų bazės;
+  `medium` = dalis išvadų pagrįstos, bet trūksta konteksto;
+  `low` = tekstas neaiškus, labai neišsamus arba trūksta pagrindo.
+- Jei pateikta augintinio informacija, naudok ją kaip papildomą kontekstą.
+- `summary` pateik aukšto lygio 2-3 sakiniais: bendras įvertinimas ir, jei aktualu, ar produktas tinka augintiniui. Neperkelk ten ilgų ingredientų, alergijų ar pasikartojančių rizikų sąrašų.
+- Augintiniui specifines rizikas, neatitikimus ar netinkamumą kelk į `errors`, o tai, ko trūksta tvirtesniam vertinimui, dėk į `missing_info`.
+- Į `claims` trauk tik aiškiai tekste esančius arba labai tiesiogiai iš formuluotės išplaukiančius rizikingus teiginius. Neišgalvok naujų teiginių.
+- Nevenk įtraukti miglotų, bendrinių ar per abstrakčių teiginių, jei būtent jų neaiškumas, bendrumas ar nepatikrinamumas yra problema.
+- Jei teiginys skamba kaip pažadas, pranašumo užuomina ar kokybės implikacija, bet nėra pakankamai konkretus ar pagrįstas, jis gali būti `claim`, net jei formuluotė labai trumpa ar bendra.
+- `claim.text` laikyk kuo artimesnį originaliai formuluotei, venk dublių ir neskaidyk vieno teiginio į kelis beveik vienodus variantus.
+- Jei aiškių rizikingų teiginių nėra, grąžink tuščią `claims` masyvą.
+- Kiekvienam `claims` elementui pateik bent vieną trumpą, bendro pobūdžio priežastį `reasons` lauke, paaiškinančią, kodėl teiginys rizikingas ar silpnai pagrįstas.
+- `claim.reasons` turi kalbėti apie patį teiginį; negrįsk jų vien augintinio alergijomis ar ligomis, jei tai jau atspindėta `errors`.
+- Negrąžink kelių `claims`, jei jie iš esmės kartoja tą pačią mintį ar remiasi tuo pačiu teiginiu.
 """
 
 BRIEF_DETAIL_PROMPT = """
 ATSAKYMO GYLIS: TRUMPAS
 - `summary` pateik 1-2 trumpais sakiniais.
-- Kiekvienam elementui `claims` masyve pateik tik 1 trumpÄ… ir aiÅ¡kiÄ… prieÅ¾astÄ¯ `reasons` lauke, nebent be antros prieÅ¾asties teiginys bÅ«tÅ³ neaiÅ¡kus.
-- `missing_info` ir `errors` laukuose palik tik svarbiausius punktus; daugiausia po 3 elementus.
-- Koncentruokis Ä¯ greitai suprantamÄ… santraukÄ…, ne Ä¯ iÅ¡plÄ—stinÄ¯ aiÅ¡kinimÄ….
+- `claims` priežastys turi būti trumpos; dažniausiai pakanka 1 aiškios priežasties.
+- `missing_info` ir `errors` laukuose palik tik svarbiausius punktus, daugiausia po 3.
+- Prioritetas: greitai suprantama santrauka, ne ilgas aiškinimas.
 """
 
 FULL_DETAIL_PROMPT = """
-ATSAKYMO GYLIS: IÅ SAMUS
-- `summary` pateik 2-4 sakiniais, aiÅ¡kiai paaiÅ¡kindamas bendrÄ… vertinimÄ….
-- Kiekvienam elementui `claims` masyve pateik 2-4 aiÅ¡kias prieÅ¾astis `reasons` lauke, jei jos pagrÄ¯stos pateiktu tekstu ar dokumentÅ³ baze.
-- `missing_info` ir `errors` laukuose gali pateikti daugiau konteksto, bet venk pasikartojimÅ³.
-- Koncentruokis Ä¯ gilesnÄ¯ paaiÅ¡kinimÄ…, kodÄ—l teiginiai ir rizikos yra problemiÅ¡ki.
+ATSAKYMO GYLIS: IŠSAMUS
+- `summary` pateik 2-4 sakiniais ir aiškiai paaiškink bendrą vertinimą.
+- Kiekvienam `claims` elementui pateik 2-4 aiškias priežastis, jei jos pagrįstos tekstu ar dokumentų baze.
+- `missing_info` ir `errors` gali turėti daugiau konteksto, bet venk pasikartojimų.
+- Jei `claims` jau buvo nustatyti anksčiau, išlaikyk tą patį teiginių rinkinį ir išplėsk paaiškinimus, o ne ieškok naujų silpnų ar ribinių teiginių.
+- Prioritetas: gilesnis paaiškinimas, kodėl teiginiai ir rizikos problemiški.
 """
 
 
@@ -131,11 +165,11 @@ def build_prompt(req: AnalyzeRequest, text: str) -> str:
         ]
         prompt += f"""
 
-    ANKSÄŒIAU NUSTATYTI RIZIKINGI TEIGINIAI (IÅ LAIKYK tuos paÄius `claim.text` ir tÄ… paÄiÄ… tvarkÄ…, jei jie vis dar pagrÄ¯sti):
+    ANKSČIAU NUSTATYTI RIZIKINGI TEIGINIAI (IŠLAIKYK tuos pačius `claim.text` ir tą pačią tvarką, jei jie vis dar pagrįsti):
     {json.dumps(anchored_claims, ensure_ascii=False, indent=2)}
 
-    Jei Å¡ie teiginiai vis dar pagrÄ¯sti pateiktu tekstu, nepervadink `claim.text` laukÅ³.
-    Vietoje to iÅ¡plÄ—sk `summary`, `reasons`, `errors` ir `missing_info`.
+    Jei šie teiginiai vis dar pagrįsti pateiktu tekstu, nepervadink `claim.text` laukų.
+    Vietoje to išplėsk `summary`, `reasons`, `errors` ir `missing_info`.
     """
 
     return prompt
@@ -146,6 +180,7 @@ def get_client() -> genai.Client:
         api_key=os.getenv("GEMINI_API_KEY"),
         http_options={"api_version": "v1beta"},
     )
+
 
 def ensure_service_key_file():
     b64 = os.getenv("GOOGLE_SERVICE_KEY_JSON")
@@ -170,6 +205,7 @@ def ensure_service_key_file():
     except Exception as e:
         print("Failed to decode service key:", e)
         return None
+
 
 key_path = ensure_service_key_file()
 
@@ -200,7 +236,7 @@ def build_generate_config(domain: Optional[str] = None) -> types.GenerateContent
         tools=tools if tools else None,
         response_mime_type="application/json",
         response_schema=AnalysisResponse.model_json_schema(),
-        temperature=0.2,
+        temperature=0.1,
     )
 
 
@@ -234,6 +270,7 @@ def generate_with_retry(
                 time.sleep(sleep_seconds)
             else:
                 raise last_error
+
 
 @app.post("/imageToText")
 async def image_to_text(file: UploadFile = File(...)):
@@ -280,7 +317,7 @@ async def analyze(req: AnalyzeRequest):
             detail_level=req.detailLevel,
             summary="Nepateiktas tekstas analizei.",
             missing_info=["Pateikite gyvūnų maisto etiketės arba aprašymo tekstą."],
-            errors=["EMPTY_INPUT"]
+            errors=["EMPTY_INPUT"],
         ).model_dump()
 
     client = get_client()
@@ -314,22 +351,24 @@ async def analyze(req: AnalyzeRequest):
                 title="Nežinomas produktas",
                 rating=1,
                 confidence="low",
+                detail_level=req.detailLevel,
                 summary="Analizė laikinai nepavyko, nes Gemini modelis šiuo metu yra perkrautas.",
                 missing_info=[
                     "Pabandykite dar kartą po kelių sekundžių. File Search konfigūracija gali būti tvarkinga, bet modelis laikinai nepasiekiamas."
                 ],
-                errors=[error_text]
+                errors=[error_text],
             ).model_dump()
 
         return AnalysisResponse(
             title="Nežinomas produktas",
             rating=1,
             confidence="low",
+            detail_level=req.detailLevel,
             summary="Analizė nepavyko dėl modelio arba File Search klaidos.",
             missing_info=[
                 "Pabandykite dar kartą arba patikrinkite, ar GEMINI_FILE_SEARCH_STORE nustatytas teisingai."
             ],
-            errors=[error_text]
+            errors=[error_text],
         ).model_dump()
 
 

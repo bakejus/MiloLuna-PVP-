@@ -9,6 +9,7 @@ export default function Chat() {
     const [imageFile, setImageFile] = useState(null);
     const [imageDataUrl, setImageDataUrl] = useState('');
     const [result, setResult] = useState(null);
+    const [highlightBaseline, setHighlightBaseline] = useState(null);
     const [loading, setLoading] = useState(false);
     const [detailLoading, setDetailLoading] = useState(false);
     const [detailError, setDetailError] = useState("");
@@ -32,6 +33,7 @@ export default function Chat() {
         setDetailLoading(false);
         setDetailError("");
         setActiveHighlight(null);
+        setHighlightBaseline(historyAnalysis.result || null);
 
         setSubmittedMessage(
             historyAnalysis.inputMode === "image"
@@ -93,6 +95,7 @@ export default function Chat() {
         setDetailLoading(false);
         setDetailError("");
         setResult(null);
+        setHighlightBaseline(null);
         setActiveHighlight(null);
 
         try {
@@ -156,6 +159,7 @@ export default function Chat() {
                         });
                     }
                     setResult(data);
+                    setHighlightBaseline(data);
                     window.dispatchEvent(new Event("analysis-created"));
                 }
             } catch (jsonErr) {
@@ -181,6 +185,7 @@ export default function Chat() {
         setDetailLoading(false);
         setDetailError("");
         setActiveHighlight(null);
+        setHighlightBaseline(null);
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
         }
@@ -280,6 +285,13 @@ export default function Chat() {
         return "⚪";
     }
 
+    function ltConfidenceMeaning(conf) {
+        if (conf === "high") return "Modelis gana užtikrintas savo analize.";
+        if (conf === "medium") return "Modelis vertinimą pateikia su vidutiniu užtikrintumu.";
+        if (conf === "low") return "Modelis nėra visiškai tikras dėl šio vertinimo.";
+        return "Tai rodo, kiek modelis pasitiki savo analize.";
+    }
+
     function petTypeLabel(type) {
         if (type === "suo") return "šuo";
         if (type === "kate") return "katė";
@@ -296,6 +308,119 @@ export default function Chat() {
 
     function escapeRegExp(value) {
         return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function normalizeHighlightText(value) {
+        return String(value || "")
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .trim();
+    }
+
+    function tokenizeHighlightText(value) {
+        return normalizeHighlightText(value)
+            .replace(/[^a-z0-9]+/g, " ")
+            .split(/\s+/)
+            .map((token) => token.trim())
+            .filter(Boolean);
+    }
+
+    function highlightTextsLooselyMatch(left, right) {
+        const normalizedLeft = normalizeHighlightText(left);
+        const normalizedRight = normalizeHighlightText(right);
+
+        if (!normalizedLeft || !normalizedRight) {
+            return false;
+        }
+
+        if (normalizedLeft === normalizedRight) {
+            return true;
+        }
+
+        if (normalizedLeft.includes(normalizedRight) || normalizedRight.includes(normalizedLeft)) {
+            return true;
+        }
+
+        const leftTokens = tokenizeHighlightText(left);
+        const rightTokens = tokenizeHighlightText(right);
+        const sharedTokenCount = leftTokens.filter((token) => rightTokens.includes(token)).length;
+
+        return sharedTokenCount >= Math.min(2, leftTokens.length, rightTokens.length);
+    }
+
+    function sharedPrefixLength(left, right) {
+        const maxLength = Math.min(left.length, right.length);
+        let index = 0;
+
+        while (index < maxLength && left[index] === right[index]) {
+            index += 1;
+        }
+
+        return index;
+    }
+
+    function allergenTokensLooselyMatch(sourceToken, allergenToken) {
+        if (!sourceToken || !allergenToken) {
+            return false;
+        }
+
+        if (sourceToken === allergenToken) {
+            return true;
+        }
+
+        if (
+            (sourceToken.includes(allergenToken) || allergenToken.includes(sourceToken)) &&
+            Math.min(sourceToken.length, allergenToken.length) >= 4
+        ) {
+            return true;
+        }
+
+        return (
+            sourceToken.length >= 4 &&
+            allergenToken.length >= 4 &&
+            sharedPrefixLength(sourceToken, allergenToken) >= 3
+        );
+    }
+
+    function isDistinctiveClaimToken(token) {
+        const normalized = String(token || "").trim().toLowerCase();
+        if (!normalized || normalized.length < 7) {
+            return false;
+        }
+
+        if (/^\d+$/.test(normalized)) {
+            return false;
+        }
+
+        const genericTokens = new Set([
+            "maistas",
+            "produktas",
+            "produkto",
+            "mityba",
+            "sudetis",
+            "sudėtis",
+            "ingredientai",
+            "ingredientas",
+            "visavertis",
+            "support",
+            "healthy",
+            "food",
+            "nutrition",
+            "complete",
+            "flavour",
+            "flavor",
+            "natural",
+            "product",
+            "formula",
+            "care",
+            "adult",
+            "senior",
+            "puppy",
+            "kitten",
+        ]);
+
+        return !genericTokens.has(normalized);
     }
 
     function buildAliases(label, kind = "claim") {
@@ -333,35 +458,56 @@ export default function Chat() {
                     aliases.add(suffix);
                 }
             }
+
+            tokens
+                .filter((token) => isDistinctiveClaimToken(token))
+                .forEach((token) => aliases.add(token));
         }
 
         return Array.from(aliases)
-            .filter((alias) => kind !== "claim" || (alias.match(/[A-Za-z0-9%]+/g) || []).length >= 2 || alias === rawLabel)
+            .filter((alias) => {
+                if (kind !== "claim") {
+                    return true;
+                }
+
+                const aliasTokens = alias.match(/[A-Za-z0-9%]+/g) || [];
+                return alias === rawLabel || aliasTokens.length >= 2 || (aliasTokens.length === 1 && isDistinctiveClaimToken(aliasTokens[0]));
+            })
             .sort((left, right) => right.length - left.length);
     }
 
     function buildHighlightItems() {
         const items = [];
+        const highlightResult = highlightBaseline || result;
+        const explanationClaims = Array.isArray(result?.claims) ? result.claims : [];
 
-        if (Array.isArray(result?.claims)) {
-            result.claims.forEach((claim, index) => {
+        if (Array.isArray(highlightResult?.claims)) {
+            highlightResult.claims.forEach((claim, index) => {
                 const label = String(claim?.text || "").trim();
                 if (!label) return;
+
+                const currentClaim = explanationClaims.find((candidate) =>
+                    highlightTextsLooselyMatch(label, candidate?.text)
+                ) || claim;
 
                 items.push({
                     id: `claim-${index}-${label.toLowerCase()}`,
                     kind: "claim",
                     label,
                     aliases: buildAliases(label, "claim"),
-                    riskLevel: claim.risk_level || "low",
-                    category: claim.category || "",
-                    reasons: Array.isArray(claim.reasons) ? claim.reasons.filter(Boolean) : [],
+                    riskLevel: currentClaim?.risk_level || claim?.risk_level || "low",
+                    category: currentClaim?.category || claim?.category || "",
+                    reasons: Array.isArray(currentClaim?.reasons)
+                        ? currentClaim.reasons.filter(Boolean)
+                        : Array.isArray(claim?.reasons)
+                            ? claim.reasons.filter(Boolean)
+                            : [],
                 });
             });
         }
 
         const allergenGroups = new Map();
-        const pets = Array.isArray(result?.allergen_check?.pets) ? result.allergen_check.pets : [];
+        const pets = Array.isArray(highlightResult?.allergen_check?.pets) ? highlightResult.allergen_check.pets : [];
 
         pets.forEach((pet, petIndex) => {
             const matchedAllergens = Array.isArray(pet?.matched_allergens) ? pet.matched_allergens : [];
@@ -468,6 +614,37 @@ export default function Chat() {
                     match = regex.exec(source);
                 }
             });
+
+            if (item?.kind === "allergen") {
+                const seenLooseMatches = new Set();
+                const aliasTokens = aliases.flatMap((alias) => tokenizeHighlightText(alias));
+                const sourceWordRegex = /[\p{L}\p{N}%]+/gu;
+                let sourceWordMatch = sourceWordRegex.exec(source);
+
+                while (sourceWordMatch) {
+                    const sourceToken = normalizeHighlightText(sourceWordMatch[0]);
+                    const hasLooseMatch = aliasTokens.some((aliasToken) =>
+                        allergenTokensLooselyMatch(sourceToken, aliasToken)
+                    );
+
+                    if (hasLooseMatch) {
+                        const looseKey = `${item.id}-${sourceWordMatch.index}-${sourceWordMatch[0].length}`;
+                        if (!seenLooseMatches.has(looseKey)) {
+                            seenLooseMatches.add(looseKey);
+                            matches.push({
+                                start: sourceWordMatch.index,
+                                end: sourceWordMatch.index + sourceWordMatch[0].length,
+                                text: source.slice(sourceWordMatch.index, sourceWordMatch.index + sourceWordMatch[0].length),
+                                item,
+                                length: sourceWordMatch[0].length,
+                                itemIndex,
+                            });
+                        }
+                    }
+
+                    sourceWordMatch = sourceWordRegex.exec(source);
+                }
+            }
         });
 
         matches.sort((left, right) =>
@@ -621,13 +798,21 @@ export default function Chat() {
                                             />
                                         )}
 
+                                        {submittedMessage.ocrText && (
+                                            <div className="aiExtractedTextCard">
+                                                <div className="aiExtractedTextLabel">Atpažintas tekstas iš nuotraukos</div>
+                                                <div className="aiExtractedTextValue">
+                                                    {renderHighlightedText(formatOcrPreview(submittedMessage.ocrText), highlightItems, "ocr-text")}
+                                                </div>
+                                            </div>
+                                        )}
                                         {submittedMessage.extraText && (
                                             <div className="aiUserTextBlock">
                                                 {renderHighlightedText(submittedMessage.extraText, highlightItems, "extra-text")}
                                             </div>
                                         )}
 
-                                        {submittedMessage.ocrText && (
+                                        {false && submittedMessage.ocrText && (
                                             <div className="aiExtractedTextCard">
                                                 <div className="aiExtractedTextLabel">Atpažintas tekstas iš nuotraukos</div>
                                                 <div className="aiExtractedTextValue">
@@ -720,10 +905,23 @@ export default function Chat() {
                         <div className="aiMessage aiMessageAssistant">
                             <div className="aiMessageBubble aiAnalysisBubble">
                                 <div className="aiAnalysisHeader">
-                                    <div className="aiAnalysisScore">
-                                        {typeof result.rating === "number" ? result.rating : "—"}
-                                        <span>/10</span>
+                                    <div className="aiAnalysisScoreWrap">
+                                        <div className="aiAnalysisHeaderLabel">Patikimumo įvertinimas</div>
+                                        <div className="aiAnalysisScore">
+                                            {typeof result.rating === "number" ? result.rating : "—"}
+                                            <span>/10</span>
+                                        </div>
+                                        <div className="aiAnalysisScoreHint">
+                                            Kuo mažesnis balas, tuo daugiau aptikta rizikų ir neaiškumų.
+                                        </div>
                                     </div>
+                                    {result.confidence && (
+                                        <div className="aiAnalysisConfidenceCard">
+                                            <div className="aiAnalysisHeaderLabel">Modelio užtikrintumas</div>
+                                            <div className="aiAnalysisConfidenceValue">{ltConfidence(result.confidence)}</div>
+                                            <div className="aiAnalysisConfidenceHint">{ltConfidenceMeaning(result.confidence)}</div>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="aiAnalysisContent">
@@ -731,13 +929,6 @@ export default function Chat() {
                                         <div className="aiAnalysisSection">
                                             <h3>Santrauka</h3>
                                             <p>{result.summary}</p>
-                                        </div>
-                                    )}
-
-                                    {result.confidence && (
-                                        <div className="aiAnalysisSection">
-                                            <h3>Pasitikėjimas</h3>
-                                            <p>{ltConfidence(result.confidence)}</p>
                                         </div>
                                     )}
 

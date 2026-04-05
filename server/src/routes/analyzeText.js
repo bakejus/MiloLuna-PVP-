@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const Analysis = require("../models/analysis");
 const { attachUserIfPresent } = require("../middleware/auth");
+const MAX_STABLE_CLAIMS = 4;
 
 function normalizeText(value) {
     return String(value || "")
@@ -398,12 +399,107 @@ function claimTextsLooselyMatch(left, right) {
     return sharedTokenCount >= Math.min(2, leftTokens.length, rightTokens.length);
 }
 
-function stabilizeClaims(generatedClaims, existingClaims) {
-    if (!Array.isArray(existingClaims) || existingClaims.length === 0) {
-        return Array.isArray(generatedClaims) ? generatedClaims : [];
+function claimRiskWeight(level) {
+    if (level === "high") return 3;
+    if (level === "medium") return 2;
+    if (level === "low") return 1;
+    return 0;
+}
+
+function findClaimPosition(sourceText, claimText) {
+    const normalizedSource = normalizeText(sourceText);
+    const normalizedClaim = normalizeText(claimText).trim();
+
+    if (!normalizedSource || !normalizedClaim) {
+        return Number.MAX_SAFE_INTEGER;
     }
 
-    const safeGeneratedClaims = Array.isArray(generatedClaims) ? generatedClaims : [];
+    const directIndex = normalizedSource.indexOf(normalizedClaim);
+    if (directIndex >= 0) {
+        return directIndex;
+    }
+
+    const claimTokens = tokenizeText(claimText);
+    if (claimTokens.length === 0) {
+        return Number.MAX_SAFE_INTEGER;
+    }
+
+    const sourceTokens = tokenizeText(sourceText);
+    const firstSharedToken = claimTokens.find((token) => sourceTokens.includes(token));
+    if (!firstSharedToken) {
+        return Number.MAX_SAFE_INTEGER;
+    }
+
+    return normalizedSource.indexOf(firstSharedToken);
+}
+
+function pickStrongerClaim(left, right) {
+    const leftReasons = Array.isArray(left?.reasons) ? left.reasons.filter(Boolean) : [];
+    const rightReasons = Array.isArray(right?.reasons) ? right.reasons.filter(Boolean) : [];
+    const leftWeight = claimRiskWeight(left?.risk_level);
+    const rightWeight = claimRiskWeight(right?.risk_level);
+
+    if (leftWeight !== rightWeight) {
+        return leftWeight > rightWeight ? left : right;
+    }
+
+    if (leftReasons.length !== rightReasons.length) {
+        return leftReasons.length > rightReasons.length ? left : right;
+    }
+
+    return String(left?.text || "").length >= String(right?.text || "").length ? left : right;
+}
+
+function normalizeClaims(claims, sourceText, maxClaims = Infinity) {
+    if (!Array.isArray(claims) || claims.length === 0) {
+        return [];
+    }
+
+    const normalizedClaims = [];
+
+    claims.forEach((claim) => {
+        const text = String(claim?.text || "").trim();
+        if (!text) {
+            return;
+        }
+
+        const reasons = Array.isArray(claim?.reasons)
+            ? claim.reasons.map((reason) => String(reason || "").trim()).filter(Boolean)
+            : [];
+
+        const cleanedClaim = {
+            text,
+            category: claim?.category || "other",
+            risk_level: claim?.risk_level || "low",
+            reasons,
+        };
+
+        const duplicateIndex = normalizedClaims.findIndex((existingClaim) =>
+            claimTextsLooselyMatch(existingClaim.text, cleanedClaim.text)
+        );
+
+        if (duplicateIndex >= 0) {
+            normalizedClaims[duplicateIndex] = pickStrongerClaim(normalizedClaims[duplicateIndex], cleanedClaim);
+            return;
+        }
+
+        normalizedClaims.push(cleanedClaim);
+    });
+
+    return normalizedClaims
+        .sort((left, right) =>
+            findClaimPosition(sourceText, left.text) - findClaimPosition(sourceText, right.text) ||
+            claimRiskWeight(right.risk_level) - claimRiskWeight(left.risk_level)
+        )
+        .slice(0, maxClaims);
+}
+
+function stabilizeClaims(generatedClaims, existingClaims, sourceText, maxClaims) {
+    if (!Array.isArray(existingClaims) || existingClaims.length === 0) {
+        return normalizeClaims(generatedClaims, sourceText, maxClaims);
+    }
+
+    const safeGeneratedClaims = normalizeClaims(generatedClaims, sourceText, maxClaims);
     const stableClaims = [];
     const usedGeneratedIndexes = new Set();
 
@@ -433,7 +529,7 @@ function stabilizeClaims(generatedClaims, existingClaims) {
         });
     });
 
-    return stableClaims;
+    return normalizeClaims(stableClaims, sourceText, maxClaims);
 }
 
 async function analyzeText(text, petInfo, options = {}) {
@@ -441,6 +537,7 @@ async function analyzeText(text, petInfo, options = {}) {
         detailLevel = "brief",
         existingClaims = [],
     } = options;
+    const maxClaims = MAX_STABLE_CLAIMS;
 
     const response = await fetch("http://model:8000/analyze", {
         method: "POST",
@@ -453,7 +550,7 @@ async function analyzeText(text, petInfo, options = {}) {
 
     const { generalErrors, petWarningsByIndex } = separatePetWarnings(data.errors, petInfo);
     const filteredSummary = filterPetSpecificSummary(data.summary, petInfo, petWarningsByIndex);
-    data.claims = stabilizeClaims(data.claims, existingClaims);
+    data.claims = stabilizeClaims(data.claims, existingClaims, text, maxClaims);
     data.claims = filterPetSpecificClaimReasons(data.claims, petInfo, petWarningsByIndex);
     const allergenCheck = buildAllergenCheck(text, petInfo, petWarningsByIndex);
 
