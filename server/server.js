@@ -22,6 +22,7 @@ app.use('/analyzeText', require('./src/routes/analyzeText'));
 app.use('/analyzeImage', require('./src/routes/analyzeImage'));
 app.use('/auth', require('./src/routes/handleLoginRegister'));
 app.use('/analysisHistory', require('./src/routes/analysisHistory'));
+app.use('/api/sources', require('./src/routes/sources'));
 
 app.get('/', (req, res) => {
     res.send('Hello, World from server!');

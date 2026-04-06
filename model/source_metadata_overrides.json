@@ -1,0 +1,104 @@
+{
+  "fediaf_labeling_code_2019_onlineoctober2019": {
+    "title": "Code of Good Labelling Practice for Pet Food",
+    "authors": ["FEDIAF"],
+    "published_at": "2019",
+    "source_link": "https://europeanpetfood.org/wp-content/uploads/2022/02/FEDIAF_labeling_code_2019_onlineOctober2019.pdf"
+  },
+  "layman_s_guide_fediaf_labelling_code_october_2018": {
+    "title": "Pet food labelling - A Guide for Customers",
+    "authors": ["FEDIAF"],
+    "published_at": "2018",
+    "source_link": "https://europeanpetfood.org/wp-content/uploads/2022/02/layman_s_guide_FEDIAF_Labelling_Code_October_2018.pdf"
+  },
+  "celex_32005l0029_lt_txt": {
+    "title": "EUROPOS PARLAMENTO IR TARYBOS DIREKTYVA 2005/29/EB",
+    "authors": ["Europos Parlamentas"],
+    "published_at": "2005",
+    "source_link": "https://eur-lex.europa.eu/legal-content/lt/TXT/?uri=CELEX:32005L0029"
+  },
+  "celex_32009r0767_lt_txt": {
+    "title": "EUROPOS PARLAMENTO IR TARYBOS REGLAMENTAS (EB) Nr. 767/2009",
+    "authors": ["Europos Parlamentas"],
+    "published_at": "2009",
+    "source_link": "https://eur-lex.europa.eu/legal-content/lt/ALL/?uri=CELEX%3A32009R0767"
+  },
+  "allergies_in_dogs": {
+    "title": "Allergies in Dogs - Merck Veterinary Manual",
+    "authors": ["Stephen D. White", "Karen A. Moriello"],
+    "published_at": "2024",
+    "source_link": "https://www.merckvetmanual.com/dog-owners/skin-disorders-of-dogs/allergies-in-dogs"
+  },
+  "allergies_of_cats": {
+    "title": "Allergies in Cats - Merck Veterinary Manual",
+    "authors": ["Stephen D. White", "Karen A. Moriello"],
+    "published_at": "2024",
+    "source_link": "https://www.merckvetmanual.com/cat-owners/skin-disorders-of-cats/allergies-of-cats"
+  },
+  "clark_hoenig_2021_feline_comorbidities_pathophysiology_and_management_of_the_obese_diabetic_cat": {
+    "title": "Feline Comorbidities: Pathophysiology and Management of the Obese Diabetic Cat",
+    "authors": ["Debra Clark", "Margaret Hoenig"],
+    "published_at": "2021",
+    "source_link": "https://pubmed.ncbi.nlm.nih.gov/34167340/"
+  },
+  "dietary_patterns_of_cats_with_cardiac_disease": {
+    "title": "Dietary patterns of cats with cardiac disease - JAVMA",
+    "authors": ["Danielle S. Torin", "Lisa M. Freeman", "John E. Rush"],
+    "published_at": "2007",
+    "source_link": "https://avmajournals.avma.org/view/journals/javma/230/6/javma.230.6.862.xml"
+  },
+  "dietos_keitimas_katems_gydant_letines_inkstu_ligas": {
+    "title": "Clinical evaluation of dietary modification for treatment of spontaneous chronic kidney disease in cats - JAVMA",
+    "authors": ["Sheri J. Ross", "Carl A. Osborne", "Claudia A. Kirk", "Stephen R. Lowry", "Lori A. Koehler", "David J. Polzin"],
+    "published_at": "2006",
+    "source_link": "https://avmajournals.avma.org/view/journals/javma/229/6/javma.229.6.949.xml"
+  },
+  "dog_and_cat_foods": {
+    "title": "Dog and Cat Foods - Merck Veterinary Manual",
+    "authors": ["Sherry Lynn Sanderson", "Elizabeth Prouty"],
+    "published_at": "2025",
+    "source_link": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-small-animals/dog-and-cat-foods"
+  },
+  "felv_ir_fiv_turincios_kates": {
+    "title": "Report of the American Association of Feline Practitioners and Academy of Feline Medicine Advisory Panel on Feline Retrovirus Testing and Management - JFMS",
+    "authors": ["Dr James Richards"],
+    "published_at": "2001",
+    "source_link": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10822656/"
+  },
+  "katems_sergancioms_letine_inkstu_liga": {
+    "title": "Treatment options for hyperphosphatemia in feline CKD - Journal of Feline Medicine and Surgery",
+    "authors": ["Aimee Kidder", "Dennis Chew"],
+    "published_at": "2009",
+    "source_link": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11383018/"
+  },
+  "mityba_be_grudu_sunims_ir_katems": {
+    "title": "Grain-Free Diets for Dogs and Cats: An Updated Review Focusing on Nutritional Effects and Health Considerations - MDPI",
+    "authors": ["Jing Zhang", "Yun Ji", "Ying Yang", "Zhenlong Wu"],
+    "published_at": "2025",
+    "source_link": "https://www.mdpi.com/2076-2615/15/14/2020"
+  },
+  "nutrition_in_hepatic_disease_in_small_animals": {
+    "title": "Nutrition in Hepatic Disease in Small Animals - MSD Veterinary Manual",
+    "authors": ["Sharon A. Center", "Angel Abuelo"],
+    "published_at": "2024",
+    "source_link": "https://www.msdvetmanual.com/digestive-system/hepatic-diseases-of-small-animals/nutrition-in-hepatic-disease-in-small-animals"
+  },
+  "overview_of_nutrition_small_animals": {
+    "title": "Overview of Nutrition: Small Animals - Merck Veterinary Manual",
+    "authors": ["Sherry Lynn Sanderson", "Elizabeth Prouty"],
+    "published_at": "2024",
+    "source_link": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-small-animals/nutritional-requirements-of-small-animals"
+  },
+  "proper_nutrition_for_cats": {
+    "title": "Proper Nutrition for Cats - Merck Veterinary Manual",
+    "authors": ["Nick Roman", "Manuals Staff"],
+    "published_at": "2025",
+    "source_link": "Proper Nutrition for Cats - Merck Veterinary Manual"
+  },
+  "sunu_ir_kaciu_mityba_sergant_kepenu_ligomis": {
+    "title": "NUTRITIONAL MANAGEMENT OF LIVER DISEASE - Department of Clinical Studies-Philadelphia",
+    "authors": ["Kathryn E. Michel"],
+    "published_at": "1995",
+    "source_link": "https://www.sciencedirect.com/science/article/pii/S0195561695500385?via%3Dihub"
+  }
+}

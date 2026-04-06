@@ -1,11 +1,27 @@
 const mongoose = require("mongoose");
 
+const SourceSchema = new mongoose.Schema(
+    {
+        id: { type: String, default: "" },
+        title: { type: String, default: "" },
+        uri: { type: String, default: "" },
+        source_link: { type: String, default: "" },
+        domain: { type: String, default: "" },
+        snippet: { type: String, default: "" },
+        authors: { type: [String], default: [] },
+        published_at: { type: String, default: "" },
+        source_type: { type: String, default: "unknown" },
+    },
+    { _id: false }
+);
+
 const ClaimSchema = new mongoose.Schema(
     {
         text: { type: String },
         category: { type: String },        // "ingredients" | "health" | "marketing" | "other"
         risk_level: { type: String },      // "low" | "medium" | "high"
         reasons: [{ type: String }],
+        source_refs: { type: [String], default: [] },
     },
     { _id: false }
 );
@@ -17,6 +33,7 @@ const ResultSchema = new mongoose.Schema(
         detail_level: { type: String, enum: ["brief", "full"], default: "brief" },
         summary: { type: String },
         claims: { type: [ClaimSchema], default: [] },
+        sources: { type: [SourceSchema], default: [] },
         missing_info: { type: [String], default: [] },
         model_errors: { type: [String], default: [] },
         allergen_check: {

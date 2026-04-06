@@ -19,6 +19,7 @@ export default function Chat() {
         typeof window !== "undefined" ? window.innerWidth <= 768 : false
     );
     const fileInputRef = useRef(null);
+    const floatingHighlightCardRef = useRef(null);
     const location = useLocation();
 
     const hasAnalysisError = !!result?.error;
@@ -79,14 +80,22 @@ export default function Chat() {
             return undefined;
         }
 
-        const closeHighlight = () => setActiveHighlight(null);
+        const closeHighlightOnScroll = (event) => {
+            const floatingCard = floatingHighlightCardRef.current;
+            if (floatingCard && event?.target instanceof Node && floatingCard.contains(event.target)) {
+                return;
+            }
 
-        window.addEventListener("scroll", closeHighlight, true);
-        window.addEventListener("resize", closeHighlight);
+            setActiveHighlight(null);
+        };
+        const closeHighlightOnResize = () => setActiveHighlight(null);
+
+        window.addEventListener("scroll", closeHighlightOnScroll, true);
+        window.addEventListener("resize", closeHighlightOnResize);
 
         return () => {
-            window.removeEventListener("scroll", closeHighlight, true);
-            window.removeEventListener("resize", closeHighlight);
+            window.removeEventListener("scroll", closeHighlightOnScroll, true);
+            window.removeEventListener("resize", closeHighlightOnResize);
         };
     }, [activeHighlight, isMobileHighlightMode]);
 
@@ -349,6 +358,137 @@ export default function Chat() {
         if (category === "other") return "kita";
         return category || "";
     }
+
+    function getAnalysisSources() {
+        if (Array.isArray(result?.sources) && result.sources.length > 0) {
+            return result.sources.filter(Boolean);
+        }
+
+        return Array.isArray(highlightBaseline?.sources)
+            ? highlightBaseline.sources.filter(Boolean)
+            : [];
+    }
+
+    function getSourceTitle(source, index = 0) {
+        return String(
+            source?.title ||
+            source?.domain ||
+            source?.uri ||
+            `Šaltinis ${index + 1}`
+        ).trim();
+    }
+
+    function getSourceDetails(source) {
+        const authors = Array.isArray(source?.authors)
+            ? source.authors.map((author) => String(author || "").trim()).filter(Boolean)
+            : [];
+        const publishedAt = String(source?.published_at || "").trim();
+        const detailParts = [];
+
+        if (authors.length > 0) {
+            detailParts.push(authors.join(", "));
+        }
+
+        if (publishedAt) {
+            detailParts.push(publishedAt);
+        }
+
+        return detailParts.join(" • ");
+    }
+
+    function resolveClaimSources(claim) {
+        const sourceRefs = Array.isArray(claim?.source_refs)
+            ? claim.source_refs.map((ref) => String(ref || "").trim()).filter(Boolean)
+            : [];
+
+        if (sourceRefs.length === 0) {
+            return [];
+        }
+
+        const sourceLookup = new Map(
+            getAnalysisSources()
+                .map((source) => [String(source?.id || "").trim(), source])
+                .filter(([id]) => id)
+        );
+        const seen = new Set();
+
+        return sourceRefs.reduce((items, sourceRef) => {
+            const source = sourceLookup.get(sourceRef);
+            if (!source || seen.has(sourceRef)) {
+                return items;
+            }
+
+            const dedupeKey = String(
+                source?.title ||
+                source?.uri ||
+                sourceRef
+            ).trim().toLowerCase();
+
+            if (seen.has(dedupeKey)) {
+                return items;
+            }
+
+            seen.add(dedupeKey);
+            items.push(source);
+            return items;
+        }, []);
+    }
+
+    function renderClaimSources(sources, keyPrefix = "source") {
+        if (!Array.isArray(sources) || sources.length === 0) {
+            return null;
+        }
+
+        return (
+            <details className="aiClaimSources">
+                <summary className="aiClaimSourcesSummary">
+                    <span className="aiClaimSourcesTitle">Šaltiniai</span>
+                    <span className="aiClaimSourcesCount">{sources.length}</span>
+                    <span className="aiClaimSourcesToggle" aria-hidden="true">+</span>
+                </summary>
+                <div className="aiClaimSourcesList">
+                    {sources.map((source, index) => {
+                        const title = getSourceTitle(source, index);
+                        const details = getSourceDetails(source);
+                        const sourceUri = String(source?.source_link || "").trim();
+                        const content = (
+                            <>
+                                <span className="aiClaimSourceTitle">{title}</span>
+                                {(details || sourceUri) && (
+                                    <span className="aiClaimSourceMeta">
+                                        {details}
+                                        {details && sourceUri ? <span className="aiClaimSourceMetaDivider">·</span> : null}
+                                        {sourceUri ? <span className="aiClaimSourceHint">Spauskite, kad atidarytumėte šaltinį</span> : null}
+                                    </span>
+                                )}
+                            </>
+                        );
+
+                        if (sourceUri) {
+                            return (
+                                <a
+                                    key={`${keyPrefix}-${index}-${title}`}
+                                    className="aiClaimSourceCard"
+                                    href={sourceUri}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    {content}
+                                </a>
+                            );
+                        }
+
+                        return (
+                            <div key={`${keyPrefix}-${index}-${title}`} className="aiClaimSourceCard aiClaimSourceCardStatic">
+                                {content}
+                            </div>
+                        );
+                    })}
+                </div>
+            </details>
+        );
+    }
+
     function formatOcrPreview(text) {
         return String(text || "")
             .replace(/\r\n/g, "\n")
@@ -552,6 +692,11 @@ export default function Chat() {
                         ? currentClaim.reasons.filter(Boolean)
                         : Array.isArray(claim?.reasons)
                             ? claim.reasons.filter(Boolean)
+                            : [],
+                    source_refs: Array.isArray(currentClaim?.source_refs)
+                        ? currentClaim.source_refs.filter(Boolean)
+                        : Array.isArray(claim?.source_refs)
+                            ? claim.source_refs.filter(Boolean)
                             : [],
                 });
             });
@@ -863,7 +1008,11 @@ export default function Chat() {
         }
 
         return (
-            <div className={`aiHighlightExplanationCard ${className}`.trim()} style={style}>
+            <div
+                ref={className.includes("Floating") ? floatingHighlightCardRef : null}
+                className={`aiHighlightExplanationCard ${className}`.trim()}
+                style={style}
+            >
                 <div className="aiHighlightExplanationHeader">
                     <div className="aiHighlightExplanationHeaderTop">
                         <div className="aiHighlightExplanationEyebrow">
@@ -906,6 +1055,7 @@ export default function Chat() {
                                             ))}
                                         </ul>
                                     )}
+                                    {renderClaimSources(resolveClaimSources(claim), `${claim.id}-floating`)}
                                 </div>
                             ))}
                         </div>
@@ -1041,6 +1191,7 @@ export default function Chat() {
                                                                     ))}
                                                                 </ul>
                                                             )}
+                                                            {renderClaimSources(resolveClaimSources(claim), `${claim.id}-inline`)}
                                                         </div>
                                                     ))}
                                                 </div>
@@ -1133,6 +1284,7 @@ export default function Chat() {
                                                                 ))}
                                                             </ul>
                                                         )}
+                                                        {renderClaimSources(resolveClaimSources(c), `claim-list-${idx}`)}
                                                     </li>
                                                 ))}
                                             </ul>

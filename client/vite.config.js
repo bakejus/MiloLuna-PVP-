@@ -25,10 +25,14 @@ export default defineConfig({
         target: `http://${SERVER_HOST}:${SERVER_PORT}`,
         changeOrigin: true,
       },
-        '/analysisHistory': {
+      '/analysisHistory': {
         target: `http://${SERVER_HOST}:${SERVER_PORT}`,
         changeOrigin: true,
-        }
+      },
+      '/api/sources': {
+        target: `http://${SERVER_HOST}:${SERVER_PORT}`,
+        changeOrigin: true,
+      }
     }
   }
 })

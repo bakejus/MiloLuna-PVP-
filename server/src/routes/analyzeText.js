@@ -406,6 +406,14 @@ function claimRiskWeight(level) {
     return 0;
 }
 
+function uniqueStringList(values) {
+    return [...new Set(
+        (Array.isArray(values) ? values : [])
+            .map((value) => String(value || "").trim())
+            .filter(Boolean)
+    )];
+}
+
 function findClaimPosition(sourceText, claimText) {
     const normalizedSource = normalizeText(sourceText);
     const normalizedClaim = normalizeText(claimText).trim();
@@ -438,16 +446,62 @@ function pickStrongerClaim(left, right) {
     const rightReasons = Array.isArray(right?.reasons) ? right.reasons.filter(Boolean) : [];
     const leftWeight = claimRiskWeight(left?.risk_level);
     const rightWeight = claimRiskWeight(right?.risk_level);
+    const mergedSourceRefs = uniqueStringList([
+        ...(Array.isArray(left?.source_refs) ? left.source_refs : []),
+        ...(Array.isArray(right?.source_refs) ? right.source_refs : []),
+    ]);
+
+    function withMergedSourceRefs(claim) {
+        return {
+            ...claim,
+            source_refs: mergedSourceRefs,
+        };
+    }
 
     if (leftWeight !== rightWeight) {
-        return leftWeight > rightWeight ? left : right;
+        return leftWeight > rightWeight ? withMergedSourceRefs(left) : withMergedSourceRefs(right);
     }
 
     if (leftReasons.length !== rightReasons.length) {
-        return leftReasons.length > rightReasons.length ? left : right;
+        return leftReasons.length > rightReasons.length ? withMergedSourceRefs(left) : withMergedSourceRefs(right);
     }
 
-    return String(left?.text || "").length >= String(right?.text || "").length ? left : right;
+    return String(left?.text || "").length >= String(right?.text || "").length
+        ? withMergedSourceRefs(left)
+        : withMergedSourceRefs(right);
+}
+
+function normalizeSources(sources) {
+    if (!Array.isArray(sources) || sources.length === 0) {
+        return [];
+    }
+
+    const normalizedSources = [];
+    const seenKeys = new Set();
+
+    sources.forEach((source, index) => {
+        const normalizedSource = {
+            id: String(source?.id || `src_${index + 1}`).trim(),
+            title: String(source?.title || "").trim(),
+            uri: String(source?.uri || "").trim(),
+            source_link: String(source?.source_link || "").trim(),
+            domain: String(source?.domain || "").trim(),
+            snippet: String(source?.snippet || "").trim(),
+            authors: uniqueStringList(source?.authors),
+            published_at: String(source?.published_at || "").trim(),
+            source_type: String(source?.source_type || "unknown").trim() || "unknown",
+        };
+        const dedupeKey = Object.values(normalizedSource).join("::").toLowerCase();
+
+        if (!normalizedSource.id || seenKeys.has(dedupeKey)) {
+            return;
+        }
+
+        seenKeys.add(dedupeKey);
+        normalizedSources.push(normalizedSource);
+    });
+
+    return normalizedSources;
 }
 
 function normalizeClaims(claims, sourceText, maxClaims = Infinity) {
@@ -466,12 +520,14 @@ function normalizeClaims(claims, sourceText, maxClaims = Infinity) {
         const reasons = Array.isArray(claim?.reasons)
             ? claim.reasons.map((reason) => String(reason || "").trim()).filter(Boolean)
             : [];
+        const source_refs = uniqueStringList(claim?.source_refs);
 
         const cleanedClaim = {
             text,
             category: claim?.category || "other",
             risk_level: claim?.risk_level || "low",
             reasons,
+            source_refs,
         };
 
         const duplicateIndex = normalizedClaims.findIndex((existingClaim) =>
@@ -517,6 +573,10 @@ function stabilizeClaims(generatedClaims, existingClaims, sourceText, maxClaims)
                 text: existingClaim?.text || matchedClaim?.text || "",
                 category: matchedClaim?.category || existingClaim?.category || "other",
                 risk_level: matchedClaim?.risk_level || existingClaim?.risk_level || "low",
+                source_refs: uniqueStringList([
+                    ...(Array.isArray(matchedClaim?.source_refs) ? matchedClaim.source_refs : []),
+                    ...(Array.isArray(existingClaim?.source_refs) ? existingClaim.source_refs : []),
+                ]),
             });
             return;
         }
@@ -526,6 +586,7 @@ function stabilizeClaims(generatedClaims, existingClaims, sourceText, maxClaims)
             category: existingClaim?.category || "other",
             risk_level: existingClaim?.risk_level || "low",
             reasons: Array.isArray(existingClaim?.reasons) ? existingClaim.reasons : [],
+            source_refs: uniqueStringList(existingClaim?.source_refs),
         });
     });
 
@@ -552,6 +613,7 @@ async function analyzeText(text, petInfo, options = {}) {
     const filteredSummary = filterPetSpecificSummary(data.summary, petInfo, petWarningsByIndex);
     data.claims = stabilizeClaims(data.claims, existingClaims, text, maxClaims);
     data.claims = filterPetSpecificClaimReasons(data.claims, petInfo, petWarningsByIndex);
+    data.sources = normalizeSources(data.sources);
     const allergenCheck = buildAllergenCheck(text, petInfo, petWarningsByIndex);
 
     allergenCheck.pets = allergenCheck.pets.map((pet, index) => ({

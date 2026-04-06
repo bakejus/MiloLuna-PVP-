@@ -266,6 +266,132 @@
     gap: 6px;
 }
 
+.aiClaimSources {
+    margin-top: 6px;
+}
+
+.aiClaimSourcesSummary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--highlight-explanation-border);
+    background: rgba(127, 127, 127, 0.08);
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+.aiClaimSourcesSummary::-webkit-details-marker {
+    display: none;
+}
+
+.aiClaimSourcesSummary:hover {
+    background: rgba(127, 127, 127, 0.12);
+    border-color: rgba(255, 255, 255, 0.18);
+    transform: translateY(-1px);
+}
+
+.aiClaimSourcesTitle {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.72;
+}
+
+.aiClaimSourcesCount {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(127, 127, 127, 0.12);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+    opacity: 0.82;
+    box-sizing: border-box;
+}
+
+.aiClaimSourcesToggle {
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    opacity: 0.78;
+    transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.aiClaimSources[open] .aiClaimSourcesToggle {
+    transform: rotate(45deg);
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.aiClaimSourcesList {
+    margin-top: 8px;
+    display: grid;
+    gap: 8px;
+}
+
+.aiClaimSourceCard {
+    display: block;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--highlight-explanation-border);
+    background: rgba(127, 127, 127, 0.08);
+    color: inherit;
+    text-decoration: none;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.aiClaimSourceCard:hover {
+    background: rgba(127, 127, 127, 0.14);
+    border-color: rgba(255, 255, 255, 0.18);
+    transform: translateY(-1px);
+}
+
+.aiClaimSourceCardStatic {
+    cursor: default;
+}
+
+.aiClaimSourceTitle {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.aiClaimSourceMeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: 0.72;
+}
+
+.aiClaimSourceMetaDivider {
+    opacity: 0.5;
+}
+
+.aiClaimSourceHint {
+    font-size: 11px;
+    line-height: 1.35;
+    opacity: 0.74;
+    white-space: nowrap;
+}
+
 .aiHighlightExplanationClaims,
 .aiHighlightExplanationPets {
     display: grid;

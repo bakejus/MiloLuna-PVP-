@@ -1,10 +1,14 @@
-from typing import List, Literal, Optional
+from typing import Any, List, Literal, Optional
 import json
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from pydantic import BaseModel, Field
 import uvicorn
 import os
+import re
 import time
+import unicodedata
+from pathlib import Path
+from urllib.parse import urlparse
 from dotenv import load_dotenv
 import base64
 
@@ -14,9 +18,14 @@ from google.cloud import vision
 
 load_dotenv()
 
+MODEL_DIR = Path(__file__).resolve().parent
 PORT = int(os.getenv("MODEL_PORT", 8000))
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite-preview")
 FILE_SEARCH_STORE = os.getenv("GEMINI_FILE_SEARCH_STORE", "").strip()
+RAG_DOCS_DIR = Path(os.getenv("RAG_DOCS_DIR", str(MODEL_DIR / "rag_docs")))
+SOURCE_METADATA_OVERRIDES_PATH = Path(
+    os.getenv("SOURCE_METADATA_OVERRIDES_PATH", str(MODEL_DIR / "source_metadata_overrides.json"))
+)
 
 app = FastAPI()
 
@@ -48,6 +57,25 @@ class Claim(BaseModel):
         default_factory=list,
         description="Short reasons explaining why the claim is risky or weakly supported",
     )
+    source_refs: list[str] = Field(
+        default_factory=list,
+        description="Identifiers of grounded sources that support this claim analysis",
+    )
+
+
+class Source(BaseModel):
+    id: str = Field(description="Stable source identifier within a single analysis response")
+    title: str = Field(description="Human-readable source title")
+    uri: str = Field(default="", description="Public or internal URI of the source when available")
+    source_link: str = Field(default="", description="Public link users can open when the source is publicly available")
+    domain: str = Field(default="", description="Source domain when a URI exists")
+    snippet: str = Field(default="", description="Short source excerpt or retrieved text preview")
+    authors: List[str] = Field(default_factory=list, description="Optional list of source authors")
+    published_at: str = Field(default="", description="Optional publication or release date")
+    source_type: Literal["file_search", "web", "unknown"] = Field(
+        default="unknown",
+        description="Where the source came from",
+    )
 
 
 class AnalyzeRequest(BaseModel):
@@ -75,6 +103,10 @@ class AnalysisResponse(BaseModel):
     claims: List[Claim] = Field(
         default_factory=list,
         description="Risky or misleading claims found in the text, including vague or generic claims when the vagueness itself is misleading or weakly supported",
+    )
+    sources: List[Source] = Field(
+        default_factory=list,
+        description="Grounded sources used during the analysis",
     )
     missing_info: List[str] = Field(
         default_factory=list,
@@ -240,6 +272,570 @@ def build_generate_config(domain: Optional[str] = None) -> types.GenerateContent
     )
 
 
+def compact_whitespace(value: Any) -> str:
+    return " ".join(str(value or "").split()).strip()
+
+
+def normalize_registry_key(value: Any) -> str:
+    text = compact_whitespace(value)
+    if not text:
+        return ""
+
+    normalized = unicodedata.normalize("NFKD", text)
+    ascii_text = normalized.encode("ascii", "ignore").decode("ascii").lower()
+    ascii_text = re.sub(r"[^a-z0-9]+", "_", ascii_text).strip("_")
+    return ascii_text
+
+
+def make_ascii_safe(value: str) -> str:
+    normalized = unicodedata.normalize("NFKD", value)
+    ascii_value = normalized.encode("ascii", "ignore").decode("ascii")
+    ascii_value = re.sub(r"[^A-Za-z0-9._-]+", "-", ascii_value).strip("-._")
+    return ascii_value or "document"
+
+
+def humanize_source_title(value: str) -> str:
+    text = compact_whitespace(str(value or "").replace("_", " ").replace("-", " "))
+    if not text:
+        return ""
+
+    text = re.sub(r"([a-z])([A-Z])", r"\1 \2", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def load_source_metadata_overrides() -> dict[str, dict[str, Any]]:
+    if not SOURCE_METADATA_OVERRIDES_PATH.exists():
+        return {}
+
+    try:
+        with SOURCE_METADATA_OVERRIDES_PATH.open("r", encoding="utf-8") as file:
+            raw_data = json.load(file)
+    except Exception as error:
+        print(f"Failed to load source metadata overrides: {error}")
+        return {}
+
+    normalized_overrides: dict[str, dict[str, Any]] = {}
+
+    if not isinstance(raw_data, dict):
+        return normalized_overrides
+
+    for key, value in raw_data.items():
+        normalized_key = normalize_registry_key(key)
+        if not normalized_key or not isinstance(value, dict):
+            continue
+
+        normalized_overrides[normalized_key] = {
+            "title": compact_whitespace(value.get("title", "")),
+            "authors": [
+                compact_whitespace(author)
+                for author in (value.get("authors") or [])
+                if compact_whitespace(author)
+            ],
+            "published_at": compact_whitespace(value.get("published_at", "")),
+            "source_link": compact_whitespace(value.get("source_link", "")),
+        }
+
+    return normalized_overrides
+
+
+def build_local_source_registry() -> dict[str, dict[str, Any]]:
+    registry: dict[str, dict[str, Any]] = {}
+    overrides = load_source_metadata_overrides()
+
+    if RAG_DOCS_DIR.exists():
+        for pdf_path in sorted(RAG_DOCS_DIR.rglob("*.pdf")):
+            if pdf_path.name.startswith("."):
+                continue
+
+            original_stem = pdf_path.stem
+            safe_stem = make_ascii_safe(original_stem)
+            display_title = humanize_source_title(original_stem) or original_stem
+            metadata = {
+                "title": display_title,
+                "authors": [],
+                "published_at": "",
+                "source_link": "",
+            }
+
+            for key_candidate in {
+                normalize_registry_key(original_stem),
+                normalize_registry_key(pdf_path.name),
+                normalize_registry_key(safe_stem),
+            }:
+                if key_candidate:
+                    registry[key_candidate] = metadata
+
+    for override_key, override_value in overrides.items():
+        base_metadata = registry.get(override_key, {"title": "", "authors": [], "published_at": ""})
+        registry[override_key] = {
+            "title": override_value.get("title") or base_metadata.get("title") or humanize_source_title(override_key),
+            "authors": override_value.get("authors") or base_metadata.get("authors") or [],
+            "published_at": override_value.get("published_at") or base_metadata.get("published_at") or "",
+            "source_link": override_value.get("source_link") or base_metadata.get("source_link") or "",
+        }
+
+    return registry
+
+
+LOCAL_SOURCE_REGISTRY = build_local_source_registry()
+
+
+def build_public_sources_list() -> list[dict[str, Any]]:
+    public_sources: list[dict[str, Any]] = []
+    matched_override_keys = set()
+
+    if RAG_DOCS_DIR.exists():
+        for pdf_path in sorted(RAG_DOCS_DIR.rglob("*.pdf")):
+            if pdf_path.name.startswith("."):
+                continue
+
+            original_stem = pdf_path.stem
+            safe_stem = make_ascii_safe(original_stem)
+            base_source = {
+                "title": humanize_source_title(original_stem) or original_stem,
+                "uri": "",
+                "source_link": "",
+                "domain": "",
+                "snippet": "",
+                "authors": [],
+                "published_at": "",
+                "source_type": "file_search",
+            }
+            enriched_source = enrich_source_metadata(
+                base_source,
+                title=original_stem,
+                document_name=pdf_path.name,
+            )
+
+            matched_candidates = source_registry_candidates(
+                title=original_stem,
+                document_name=pdf_path.name,
+                uri=safe_stem,
+            )
+            matched_override_keys.update(candidate for candidate in matched_candidates if candidate in LOCAL_SOURCE_REGISTRY)
+
+            public_sources.append({
+                "key": normalize_registry_key(pdf_path.name) or normalize_registry_key(original_stem),
+                "title": compact_whitespace(enriched_source.get("title", "")),
+                "authors": [
+                    compact_whitespace(author)
+                    for author in (enriched_source.get("authors") or [])
+                    if compact_whitespace(author)
+                ],
+                "published_at": compact_whitespace(enriched_source.get("published_at", "")),
+                "source_link": compact_whitespace(enriched_source.get("source_link", "")),
+            })
+
+    for key, metadata in LOCAL_SOURCE_REGISTRY.items():
+        if key in matched_override_keys:
+            continue
+
+        title = compact_whitespace(metadata.get("title", ""))
+        if not title:
+            continue
+
+        public_sources.append({
+            "key": key,
+            "title": title,
+            "authors": [
+                compact_whitespace(author)
+                for author in (metadata.get("authors") or [])
+                if compact_whitespace(author)
+            ],
+            "published_at": compact_whitespace(metadata.get("published_at", "")),
+            "source_link": compact_whitespace(metadata.get("source_link", "")),
+        })
+
+    public_sources_by_signature: dict[str, dict[str, Any]] = {}
+
+    for source in public_sources:
+        signature = "||".join(
+            [
+                source["title"].lower(),
+                "|".join(author.lower() for author in source["authors"]),
+                source["published_at"].lower(),
+                source["source_link"].lower(),
+            ]
+        )
+
+        existing = public_sources_by_signature.get(signature)
+        if existing is None or (source["source_link"] and not existing["source_link"]):
+            public_sources_by_signature[signature] = source
+
+    return sorted(public_sources_by_signature.values(), key=lambda item: item["title"].lower())
+
+
+def get_field(value: Any, *names: str, default=None):
+    for name in names:
+        if value is None:
+            break
+
+        if isinstance(value, dict) and name in value and value[name] is not None:
+            return value[name]
+
+        try:
+            attr_value = getattr(value, name)
+        except Exception:
+            attr_value = None
+
+        if attr_value is not None:
+            return attr_value
+
+    return default
+
+
+def to_list(value: Any) -> list[Any]:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    if isinstance(value, tuple):
+        return list(value)
+
+    try:
+        return list(value)
+    except TypeError:
+        return []
+
+
+def compact_text(value: Any, max_length: int = 220) -> str:
+    text = compact_whitespace(value)
+    if len(text) <= max_length:
+        return text
+    return text[: max_length - 1].rstrip() + "..."
+
+
+def normalize_match_text(value: Any) -> str:
+    return "".join(char.lower() if char.isalnum() or char.isspace() else " " for char in str(value or ""))
+
+
+def tokenize_match_text(value: Any) -> list[str]:
+    return [token for token in normalize_match_text(value).split() if token]
+
+
+def extract_domain(uri: str) -> str:
+    parsed = urlparse(str(uri or "").strip())
+    return parsed.netloc.lower().removeprefix("www.")
+
+
+def source_registry_candidates(
+    *,
+    title: str = "",
+    uri: str = "",
+    document_name: str = "",
+) -> list[str]:
+    candidates = []
+
+    def add_candidate(value: str):
+        normalized = normalize_registry_key(value)
+        if normalized and normalized not in candidates:
+            candidates.append(normalized)
+
+    title_text = compact_whitespace(title)
+    uri_text = compact_whitespace(uri)
+    document_name_text = compact_whitespace(document_name)
+
+    if title_text:
+        add_candidate(title_text)
+
+    if uri_text:
+        parsed_uri = urlparse(uri_text)
+        uri_name = Path(parsed_uri.path).name
+        if uri_name:
+            add_candidate(Path(uri_name).stem)
+            add_candidate(uri_name)
+
+    if document_name_text:
+        document_tail = document_name_text.split("/")[-1]
+        add_candidate(document_tail)
+
+    return candidates
+
+
+def enrich_source_metadata(
+    source: dict[str, Any],
+    *,
+    title: str = "",
+    uri: str = "",
+    document_name: str = "",
+) -> dict[str, Any]:
+    for candidate in source_registry_candidates(title=title, uri=uri, document_name=document_name):
+        metadata = LOCAL_SOURCE_REGISTRY.get(candidate)
+        if not metadata:
+            continue
+
+        enriched_source = {
+            **source,
+            "title": metadata.get("title") or source.get("title") or title or source.get("uri") or "Šaltinis",
+            "authors": metadata.get("authors") or source.get("authors") or [],
+            "published_at": metadata.get("published_at") or source.get("published_at") or "",
+            "source_link": metadata.get("source_link") or source.get("source_link") or "",
+        }
+        return enriched_source
+
+    enriched_source = {
+        **source,
+        "title": source.get("title") or humanize_source_title(title) or source.get("uri") or "Šaltinis",
+        "authors": source.get("authors") or [],
+        "published_at": source.get("published_at") or "",
+        "source_link": source.get("source_link") or "",
+    }
+    return enriched_source
+
+
+def normalize_grounding_chunk(chunk: Any) -> dict[str, Any] | None:
+    retrieved_context = get_field(chunk, "retrieved_context", "retrievedContext")
+    web_chunk = get_field(chunk, "web")
+
+    if retrieved_context is not None:
+        uri = compact_text(get_field(retrieved_context, "uri", default=""), 500)
+        raw_title = compact_text(
+            get_field(retrieved_context, "title", "document_name", "documentName", default=""),
+            140,
+        )
+        document_name = compact_text(get_field(retrieved_context, "document_name", "documentName", default=""), 300)
+        title = compact_text(
+            raw_title,
+            140,
+        ) or "Vidinis dokumentas"
+        snippet = compact_text(get_field(retrieved_context, "text", default=""))
+        source = {
+            "title": title,
+            "uri": uri,
+            "source_link": "",
+            "domain": extract_domain(uri),
+            "snippet": snippet,
+            "authors": [],
+            "published_at": "",
+            "source_type": "file_search",
+        }
+        return enrich_source_metadata(source, title=raw_title, uri=uri, document_name=document_name)
+
+    if web_chunk is not None:
+        uri = compact_text(get_field(web_chunk, "uri", default=""), 500)
+        raw_title = compact_text(get_field(web_chunk, "title", default=""), 140)
+        title = raw_title or uri or "Saltinis"
+        domain = compact_text(get_field(web_chunk, "domain", default=""), 120) or extract_domain(uri)
+        source = {
+            "title": title,
+            "uri": uri,
+            "source_link": "",
+            "domain": domain,
+            "snippet": "",
+            "authors": [],
+            "published_at": "",
+            "source_type": "web",
+        }
+        return enrich_source_metadata(source, title=raw_title, uri=uri)
+
+    return None
+
+
+def build_source_key(source: dict[str, Any]) -> str:
+    return "||".join(
+        [
+            str(source.get("source_type") or "").strip().lower(),
+            str(source.get("uri") or "").strip().lower(),
+            str(source.get("domain") or "").strip().lower(),
+            str(source.get("title") or "").strip().lower(),
+        ]
+    )
+
+
+def claim_match_candidates(claim: dict[str, Any]) -> list[tuple[str, int]]:
+    claim_text = str(claim.get("text") or "").strip()
+    reasons = [
+        str(reason or "").strip()
+        for reason in (claim.get("reasons") or [])
+        if str(reason or "").strip()
+    ]
+
+    candidates: list[tuple[str, int]] = []
+    if claim_text:
+        candidates.append((claim_text, 0))
+    candidates.extend((reason, index + 1) for index, reason in enumerate(reasons))
+    return candidates
+
+
+def candidate_overlap_score(reference_text: str, candidate_text: str) -> int:
+    normalized_reference = normalize_match_text(reference_text)
+    normalized_candidate = normalize_match_text(candidate_text)
+
+    if not normalized_reference.strip() or not normalized_candidate.strip():
+        return 0
+
+    if normalized_candidate in normalized_reference or normalized_reference in normalized_candidate:
+        return 100
+
+    reference_tokens = set(tokenize_match_text(reference_text))
+    candidate_tokens = set(tokenize_match_text(candidate_text))
+    if not reference_tokens or not candidate_tokens:
+        return 0
+
+    overlap = len(reference_tokens & candidate_tokens)
+    if overlap == 0:
+        return 0
+
+    coverage = overlap / max(len(candidate_tokens), 1)
+    density = overlap / max(len(reference_tokens), 1)
+
+    if overlap >= 3 and coverage >= 0.4:
+        return int((coverage * 80) + (density * 20))
+
+    if overlap >= 2 and coverage >= 0.34:
+        return int((coverage * 70) + (density * 15))
+
+    if overlap >= 1 and coverage >= 0.6 and len(candidate_tokens) <= 2:
+        return int((coverage * 60) + (density * 10))
+
+    return 0
+
+
+def support_match_score(segment_text: str, claim: dict[str, Any]) -> int:
+    best_score = 0
+
+    for candidate, penalty_index in claim_match_candidates(claim):
+        score = candidate_overlap_score(segment_text, candidate) - (penalty_index * 8)
+        best_score = max(best_score, score)
+
+    return best_score
+
+
+def source_match_score(source: dict[str, str], claim: dict[str, Any]) -> int:
+    source_title = str(source.get("title") or "").strip()
+    source_snippet = str(source.get("snippet") or "").strip()
+    source_domain = str(source.get("domain") or "").strip()
+    source_text = " ".join(part for part in [source_title, source_snippet, source_domain] if part).strip()
+
+    if not source_text:
+        return 0
+
+    best_score = 0
+
+    for candidate, penalty_index in claim_match_candidates(claim):
+        score = candidate_overlap_score(source_text, candidate) - (penalty_index * 6)
+        best_score = max(best_score, score)
+
+    return best_score
+
+
+def enrich_analysis_with_sources(analysis: dict[str, Any], response: Any) -> dict[str, Any]:
+    candidates = to_list(get_field(response, "candidates", default=[]))
+    first_candidate = candidates[0] if candidates else None
+    grounding_metadata = get_field(first_candidate, "grounding_metadata", "groundingMetadata")
+
+    if grounding_metadata is None:
+        analysis["sources"] = []
+        for claim in analysis.get("claims", []):
+            claim["source_refs"] = []
+        return analysis
+
+    grounding_chunks = to_list(
+        get_field(grounding_metadata, "grounding_chunks", "groundingChunks", default=[])
+    )
+    grounding_supports = to_list(
+        get_field(grounding_metadata, "grounding_supports", "groundingSupports", default=[])
+    )
+
+    sources: list[dict[str, str]] = []
+    source_id_by_key: dict[str, str] = {}
+    source_id_by_chunk_index: dict[int, str] = {}
+
+    for chunk_index, chunk in enumerate(grounding_chunks):
+        normalized_source = normalize_grounding_chunk(chunk)
+        if normalized_source is None:
+            continue
+
+        source_key = build_source_key(normalized_source) or f"chunk::{chunk_index}"
+        source_id = source_id_by_key.get(source_key)
+
+        if not source_id:
+            source_id = f"src_{len(sources) + 1}"
+            source_id_by_key[source_key] = source_id
+            sources.append({
+                "id": source_id,
+                **normalized_source,
+            })
+
+        source_id_by_chunk_index[chunk_index] = source_id
+
+    support_entries = []
+
+    for support in grounding_supports:
+        segment = get_field(support, "segment")
+        segment_text = compact_text(get_field(segment, "text", default=""), 500)
+        chunk_indices = to_list(
+            get_field(support, "grounding_chunk_indices", "groundingChunkIndices", default=[])
+        )
+
+        source_refs = []
+        for chunk_index in chunk_indices:
+            try:
+                source_id = source_id_by_chunk_index.get(int(chunk_index))
+            except (TypeError, ValueError):
+                source_id = None
+
+            if source_id and source_id not in source_refs:
+                source_refs.append(source_id)
+
+        if segment_text and source_refs:
+            support_entries.append({
+                "segment_text": segment_text,
+                "source_refs": source_refs,
+            })
+
+    enriched_claims = []
+    source_lookup = {source["id"]: source for source in sources}
+
+    for claim in analysis.get("claims", []):
+        claim_scores: dict[str, int] = {}
+
+        for support in support_entries:
+            support_score = support_match_score(support["segment_text"], claim)
+            if support_score < 18:
+                continue
+
+            for source_ref in support["source_refs"]:
+                boosted_score = support_score + 18
+                claim_scores[source_ref] = max(claim_scores.get(source_ref, 0), boosted_score)
+
+        for source_id, source in source_lookup.items():
+            fallback_score = source_match_score(source, claim)
+            if fallback_score <= 0:
+                continue
+            claim_scores[source_id] = max(claim_scores.get(source_id, 0), fallback_score)
+
+        ranked_source_refs = [
+            source_id
+            for source_id, _ in sorted(
+                claim_scores.items(),
+                key=lambda item: (-item[1], item[0]),
+            )
+        ]
+        matched_source_refs = [
+            source_id
+            for source_id in ranked_source_refs
+            if claim_scores[source_id] >= 34
+        ][:3]
+
+        if not matched_source_refs and ranked_source_refs:
+            top_source_id = ranked_source_refs[0]
+            top_score = claim_scores[top_source_id]
+            top_source = source_lookup.get(top_source_id, {})
+            if top_score >= 24 and str(top_source.get("snippet") or "").strip():
+                matched_source_refs = [top_source_id]
+
+        enriched_claims.append({
+            **claim,
+            "source_refs": matched_source_refs,
+        })
+
+    analysis["claims"] = enriched_claims
+    analysis["sources"] = sources
+    return analysis
+
+
 def generate_with_retry(
     client: genai.Client,
     prompt: str,
@@ -306,6 +902,13 @@ async def health():
     }
 
 
+@app.get("/sources")
+async def sources():
+    return {
+        "sources": build_public_sources_list(),
+    }
+
+
 @app.post("/analyze")
 async def analyze(req: AnalyzeRequest):
     text = (req.text or "").strip()
@@ -333,6 +936,8 @@ async def analyze(req: AnalyzeRequest):
         parsed = AnalysisResponse.model_validate_json(response.text).model_copy(
             update={"detail_level": req.detailLevel}
         )
+        parsed_dict = parsed.model_dump()
+        parsed_dict = enrich_analysis_with_sources(parsed_dict, response)
 
         try:
             grounding = response.candidates[0].grounding_metadata
@@ -340,7 +945,7 @@ async def analyze(req: AnalyzeRequest):
         except Exception:
             pass
 
-        return parsed.model_dump()
+        return parsed_dict
 
     except Exception as e:
         error_text = repr(e)
