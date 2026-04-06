@@ -335,6 +335,20 @@ export default function Chat() {
         return type || "augintinis";
     }
 
+    function ltRiskLevel(level) {
+        if (level === "high") return "aukštas";
+        if (level === "medium") return "vidutinis";
+        if (level === "low") return "žemas";
+        return level || "—";
+    }
+
+    function ltRiskCategory(category) {
+        if (category === "health") return "sveikata";
+        if (category === "ingredients") return "ingredientai";
+        if (category === "marketing") return "rinkodara";
+        if (category === "other") return "kita";
+        return category || "";
+    }
     function formatOcrPreview(text) {
         return String(text || "")
             .replace(/\r\n/g, "\n")
@@ -882,8 +896,8 @@ export default function Chat() {
                                         <strong>{claim.label}</strong>
                                     </p>
                                     <p className="aiHighlightExplanationMeta">
-                                        {riskIcon(claim.riskLevel)} Rizika: {claim.riskLevel}
-                                        {claim.category ? ` • ${claim.category}` : ""}
+                                        {riskIcon(claim.riskLevel)} Rizika: {ltRiskLevel(claim.riskLevel)}
+                                        {claim.category ? ` • ${ltRiskCategory(claim.category)}` : ""}
                                     </p>
                                     {Array.isArray(claim.reasons) && claim.reasons.length > 0 && (
                                         <ul className="aiHighlightExplanationList">
@@ -1017,8 +1031,8 @@ export default function Chat() {
                                                                 <strong>{claim.label}</strong>
                                                             </p>
                                                             <p className="aiHighlightExplanationMeta">
-                                                                {riskIcon(claim.riskLevel)} Rizika: {claim.riskLevel}
-                                                                {claim.category ? ` • ${claim.category}` : ""}
+                                                                {riskIcon(claim.riskLevel)} Rizika: {ltRiskLevel(claim.riskLevel)}
+                                                                {claim.category ? ` • ${ltRiskCategory(claim.category)}` : ""}
                                                             </p>
                                                             {Array.isArray(claim.reasons) && claim.reasons.length > 0 && (
                                                                 <ul className="aiHighlightExplanationList">
@@ -1111,7 +1125,7 @@ export default function Chat() {
                                                 {result.claims.map((c, idx) => (
                                                     <li key={idx}>
                                                         <strong>{riskIcon(c.risk_level)} {c.text}</strong>
-                                                        {c.category ? ` (${c.category})` : ""}
+                                                        {c.category ? ` (${ltRiskCategory(c.category)})` : ""}
                                                         {Array.isArray(c.reasons) && c.reasons.length > 0 && (
                                                             <ul>
                                                                 {c.reasons.map((r, i) => (

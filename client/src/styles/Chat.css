@@ -181,6 +181,7 @@
     z-index: 60;
     max-height: min(70vh, 560px);
     overflow: auto;
+    background: var(--highlight-explanation-floating-bg);
     box-shadow: 0 22px 48px rgba(0, 0, 0, 0.22);
     backdrop-filter: blur(12px);
 }

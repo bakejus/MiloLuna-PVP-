@@ -49,6 +49,7 @@
     --assistant-section-title: #E0A95F;
     --assistant-list-text: #FBE8CC;
     --highlight-explanation-bg: rgba(10, 10, 10, 0.28);
+    --highlight-explanation-floating-bg: rgba(10, 10, 10, 0.62);
     --highlight-explanation-border: rgba(255, 255, 255, 0.12);
     --highlight-explanation-text: #FFF3E0;
     --theme-switcher-bg: rgba(43, 25, 12, 0.92);
@@ -115,6 +116,7 @@
     --assistant-section-title: #B06A4F;
     --assistant-list-text: #6B4A3A;
     --highlight-explanation-bg: rgba(255, 249, 245, 0.88);
+    --highlight-explanation-floating-bg: rgba(255, 249, 245, 0.96);
     --highlight-explanation-border: rgba(156, 107, 79, 0.16);
     --highlight-explanation-text: #4E3426;
     --theme-switcher-bg: rgba(255, 247, 251, .96);
@@ -181,6 +183,7 @@
     --assistant-section-title: #c7c7c7;
     --assistant-list-text: #e6e7eb;
     --highlight-explanation-bg: rgba(20, 20, 20, 0.36);
+    --highlight-explanation-floating-bg: rgba(20, 20, 20, 0.7);
     --highlight-explanation-border: rgba(236, 236, 241, 0.12);
     --highlight-explanation-text: #f3f4f6;
     --theme-switcher-bg: rgba(21, 21, 21, 0.96);
