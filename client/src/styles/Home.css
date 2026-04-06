@@ -1,0 +1,161 @@
+/* =========================
+   HOME PAGE
+   Home.jsx styles
+========================= */
+
+.homeContent {
+    padding: 36px 28px 48px;
+    background: linear-gradient(
+        180deg,
+        var(--color-background-wash) 0%,
+        rgba(234, 214, 182, 0.02) 45%,
+        transparent 100%
+    );
+}
+
+.homeContainer {
+    max-width: 1450px;
+    margin: 0 auto;
+}
+
+.homeHero {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 42px;
+    align-items: center;
+    min-height: 520px;
+    margin-top: 24px;
+}
+
+.homeVisual {
+    display: flex;
+    justify-content: center;
+}
+
+.visualPlaceholder {
+    width: 100%;
+    max-width: 560px;
+    min-height: 370px;
+    background: var(--color-visual-bg);
+    border: 2px solid var(--color-visual-border);
+    border-radius: 18px;
+    padding: 28px;
+    box-sizing: border-box;
+    color: var(--color-visual-text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 20px;
+}
+
+.visualCircle {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: var(--color-visual-circle-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: var(--color-visual-text);
+    border: 2px solid var(--color-start-btn);
+}
+
+.homeInstructions {
+    color: var(--color-text-light);
+    max-width: 520px;
+    background: var(--color-panel-overlay);
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 22px;
+    padding: 24px 26px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.12);
+}
+
+.homeInstructions h2 {
+    margin: 0 0 18px;
+    font-size: 22px;
+    color: var(--color-text-light);
+}
+
+.homeInstructions p {
+    margin: 0 0 16px;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--color-text-light);
+}
+
+.startButtonWrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 24px;
+}
+
+.startBtn {
+    border: none;
+    background: var(--color-start-btn);
+    color: var(--color-text-dark);
+    padding: 16px 54px;
+    border-radius: 14px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.startBtn:hover {
+    background: var(--color-start-btn-hover);
+    transform: translateY(-1px);
+}
+
+/* =========================
+   HOME RESPONSIVE
+========================= */
+
+@media (max-width: 1100px) {
+    .homeHero {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .homeInstructions {
+        max-width: 100%;
+    }
+
+    .homeInstructions h2 {
+        font-size: 28px;
+    }
+
+    .homeInstructions p {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 760px) {
+    .homeContent {
+        padding: 24px 16px 32px;
+    }
+
+    .visualPlaceholder {
+        min-height: 300px;
+    }
+
+    .homeInstructions h2 {
+        font-size: 24px;
+    }
+
+    .homeInstructions p {
+        font-size: 16px;
+    }
+
+    .startBtn {
+        width: 100%;
+        max-width: 320px;
+    }
+}
+
+@media (max-width: 760px) {
+    .homeContent { padding-bottom: 72px; }
+}

@@ -1,0 +1,47 @@
+/* =========================
+   SUBPAGES
+   FAQ.jsx, Sources.jsx, About.jsx
+========================= */
+
+.subPageContent {
+    padding: 36px 28px 48px;
+}
+
+.subPageContainer {
+    max-width: 1450px;
+    margin: 0 auto;
+}
+
+.subPagePanel {
+    min-height: 280px;
+}
+
+.subPagePanel h1 {
+    margin: 0 0 16px;
+    font-size: 34px;
+    color: var(--color-text-light);
+}
+
+.subPagePanel p {
+    font-size: 20px;
+    line-height: 1.7;
+    color: var(--color-text-light);
+}
+
+/* =========================
+   SUBPAGES RESPONSIVE
+========================= */
+
+@media (max-width: 760px) {
+    .subPageContent {
+        padding: 24px 16px 32px;
+    }
+
+    .subPagePanel h1 {
+        font-size: 24px;
+    }
+
+    .subPagePanel p {
+        font-size: 16px;
+    }
+}
