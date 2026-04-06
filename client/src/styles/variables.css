@@ -1,9 +1,3 @@
-/* =========================
-   CSS VARIABLES & THEMING
-   All color tokens live here.
-   Import this file everywhere.
-========================= */
-
 :root {
     --color-theme-1: #F2B15C;
     --color-theme-2: #CF974E;

@@ -1,19 +1,8 @@
-/* =========================
-   App.css — barrel import
-   Pulls in every module in
-   dependency order.
-
-   To change the color scheme,
-   edit variables.css only.
-   To change a specific page,
-   edit its dedicated file.
-========================= */
-
-@import "./variables.css";  /* all CSS custom properties / themes */
-@import "./base.css";        /* html, body, #root, .panel, .pageBlurred */
-@import "./layout.css";      /* sidebar, navbar, history panel, theme switcher */
-@import "./Home.css";        /* Home.jsx */
-@import "./SubPages.css";    /* FAQ.jsx, Sources.jsx, About.jsx */
-@import "./Auth.css";        /* Login.jsx, Register.jsx */
-@import "./PetProfile.css";  /* PetProfile.jsx */
-@import "./Chat.css";        /* Chat.jsx */
+@import "./variables.css";
+@import "./base.css";
+@import "./layout.css";
+@import "./Home.css";
+@import "./SubPages.css";
+@import "./Auth.css";
+@import "./PetProfile.css";
+@import "./Chat.css";

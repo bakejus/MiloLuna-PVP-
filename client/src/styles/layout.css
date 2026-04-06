@@ -1,16 +1,7 @@
-/* =========================
-   LAYOUT
-   MainLayout.jsx styles
-========================= */
-
-/* --- Site shell --- */
-
 .homeSite {
     min-height: 100vh;
     position: relative;
 }
-
-/* --- Navbar --- */
 
 .navbar {
     position: sticky;
@@ -54,8 +45,6 @@
     transform: translateX(320px);
 }
 
-/* --- Logo button --- */
-
 .navLogo {
     border: none;
     background: transparent;
@@ -78,16 +67,12 @@
     object-fit: contain;
 }
 
-/* --- Nav right side --- */
-
 .navRight {
     display: flex;
     align-items: center;
     gap: 18px;
     margin-left: auto;
 }
-
-/* --- Nav tabs --- */
 
 .tabs {
     display: flex;
@@ -175,8 +160,6 @@
 .loginBtn:hover {
     background: var(--color-accent-hover);
 }
-
-/* --- History panel --- */
 
 .historyPanel {
     position: fixed;
@@ -291,8 +274,6 @@
     border-color: var(--color-accent);
 }
 
-/* --- Main content wrapper --- */
-
 .homeMain {
     margin-left: 0;
     min-height: 100vh;
@@ -301,8 +282,6 @@
 .homeMain.shifted {
     margin-left: 0;
 }
-
-/* --- Theme cycle button (desktop: floating; mobile: in navbar) --- */
 
 .themeToggleBtn {
     border: 1px solid transparent;
@@ -333,7 +312,6 @@
     outline: none;
 }
 
-/* Desktop: floating bottom-right */
 .themeSwitcher {
     position: fixed;
     right: 24px;
@@ -341,16 +319,11 @@
     z-index: 120;
 }
 
-/* =========================
-   RESPONSIVE — mobile
-========================= */
-
 @media (max-width: 768px) {
     .navLeft.shifted {
         transform: none;
     }
 
-    /* History panel slides from left edge */
     .historyPanel {
         top: 0;
         left: 0;
@@ -364,7 +337,6 @@
         box-shadow: none;
     }
 
-    /* Content fills full width */
     .homeMain {
         margin-left: 0;
     }
@@ -373,7 +345,6 @@
         margin-left: 0;
     }
 
-    /* Tighter navbar */
     .navbarInner,
     .homeNavbarInner {
         padding: 10px 14px;
@@ -388,7 +359,6 @@
         gap: 10px;
     }
 
-    /* Smaller theme button in navbar on mobile */
     .themeToggleBtn {
         padding: 7px 12px;
         font-size: 13px;
