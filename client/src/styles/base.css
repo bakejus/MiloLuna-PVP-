@@ -11,12 +11,31 @@ html,
 body {
     margin: 0;
     padding: 0;
-    background: radial-gradient(
-        circle at top,
+    background: var(--color-background-bottom);
+}
+
+body {
+    position: relative;
+}
+
+body::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 420px;
+    background: linear-gradient(
+        180deg,
         var(--color-background-top) 0%,
-        var(--color-background) 45%,
+        var(--color-background) 54%,
         var(--color-background-bottom) 100%
     );
+    pointer-events: none;
+    z-index: 0;
+}
+
+#root {
+    position: relative;
+    z-index: 1;
 }
 
 .panel {

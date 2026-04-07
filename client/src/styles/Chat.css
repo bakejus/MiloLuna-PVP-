@@ -65,7 +65,7 @@
 }
 
 .aiMessageUser .aiMessageBubble {
-    background: var(--color-surface-strong);
+    background: var(--color-surface-muted);
     color: var(--color-text-light);
     border-bottom-right-radius: 8px;
 }
@@ -84,6 +84,9 @@
 
 .aiUserTextBlock {
     white-space: pre-wrap;
+    /* background: var(--color-surface-muted);
+    border: 2px solid var(--color-accent);
+    border-radius: 14px; */
 }
 
 .aiExtractedTextCard {

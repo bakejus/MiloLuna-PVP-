@@ -108,6 +108,11 @@ export default function MainLayout() {
     useEffect(() => { fetchHistory(); }, [user?.email]);
 
     useEffect(() => {
+        if (!isMobile) {
+            setIsNavbarHidden(false);
+            return undefined;
+        }
+
         function handleScroll() {
             const currentScrollY = window.scrollY;
             if (currentScrollY > lastScrollY && currentScrollY > 60) {
@@ -119,7 +124,7 @@ export default function MainLayout() {
         }
         window.addEventListener("scroll", handleScroll);
         return () => window.removeEventListener("scroll", handleScroll);
-    }, [lastScrollY]);
+    }, [isMobile, lastScrollY]);
 
     const isBlurred = showLoginModal || showRegisterModal || showPetProfileModal;
 

@@ -1,5 +1,5 @@
 .homeSite {
-    min-height: 100vh;
+    min-height: 100%;
     position: relative;
 }
 
@@ -14,7 +14,7 @@
 }
 
 .navbar.hidden {
-    transform: translateY(-100%);
+    transform: none;
 }
 
 .navbarInner {
@@ -320,6 +320,10 @@
 }
 
 @media (max-width: 768px) {
+    .navbar.hidden {
+        transform: translateY(-100%);
+    }
+
     .navLeft.shifted {
         transform: none;
     }
