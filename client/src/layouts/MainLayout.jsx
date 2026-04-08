@@ -38,6 +38,7 @@ export default function MainLayout() {
     );
     const [isNavbarHidden, setIsNavbarHidden] = useState(false);
     const [lastScrollY, setLastScrollY] = useState(0);
+    const [historySearch, setHistorySearch] = useState("");
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -64,10 +65,10 @@ export default function MainLayout() {
     }, [user]);
 
     useEffect(() => {
-        const modalOpen = showPetProfileModal || showLoginModal || showRegisterModal;
-        document.body.style.overflow = modalOpen ? "hidden" : "auto";
+        const lockScroll = showPetProfileModal || showLoginModal || showRegisterModal || historyOpen;
+        document.body.style.overflow = lockScroll ? "hidden" : "auto";
         return () => { document.body.style.overflow = "auto"; };
-    }, [showPetProfileModal, showLoginModal, showRegisterModal]);
+    }, [showPetProfileModal, showLoginModal, showRegisterModal, historyOpen]);
 
     useEffect(() => {
         const mq = window.matchMedia("(max-width: 768px)");
@@ -92,7 +93,7 @@ export default function MainLayout() {
             const data = await res.json();
             if (!res.ok || data.error) { setChatHistory([]); return; }
             setChatHistory(data.analyses || []);
-        } catch (err) {
+        } catch {
             setChatHistory([]);
         } finally {
             setHistoryLoading(false);
@@ -126,7 +127,32 @@ export default function MainLayout() {
         return () => window.removeEventListener("scroll", handleScroll);
     }, [isMobile, lastScrollY]);
 
+    useEffect(() => {
+        if (historyOpen) {
+            document.body.classList.add("history-open");
+            document.documentElement.classList.add("history-open");
+        } else {
+            document.body.classList.remove("history-open");
+            document.documentElement.classList.remove("history-open");
+        }
+
+        return () => {
+            document.body.classList.remove("history-open");
+            document.documentElement.classList.remove("history-open");
+        };
+    }, [historyOpen]);
+
     const isBlurred = showLoginModal || showRegisterModal || showPetProfileModal;
+
+    const filteredHistory = chatHistory.filter((chat) => {
+        const query = historySearch.trim().toLowerCase();
+        if (!query) return true;
+
+        const title = String(chat.title || "").toLowerCase();
+        const ocrText = String(chat.ocrText || "").toLowerCase();
+
+        return title.includes(query) || ocrText.includes(query);
+    });
 
     return (
         <div className="site homeSite">
@@ -134,11 +160,39 @@ export default function MainLayout() {
             <div className={`historyPanel ${historyOpen ? "open" : ""}`}>
                 <div className="historyPanelHeader">
                     <h3>Senesni pokalbiai</h3>
-                    <button type="button" className="closeHistoryBtn" onClick={() => setHistoryOpen(false)}>
-                        ✕
+
+                    <button
+                        type="button"
+                        className="menuToggle historyPanelToggle"
+                        onClick={() => setHistoryOpen(false)}
+                        aria-label="Uždaryti istoriją"
+                    >
+                        <span className="menuIcon">☰</span>
                     </button>
                 </div>
                 <div className="historyPanelContent">
+                    {user && !historyLoading && chatHistory.length > 0 && (
+                        <div className="historySearchWrap">
+                            <input
+                                type="text"
+                                className="historySearchInput"
+                                placeholder="Ieškoti..."
+                                value={historySearch}
+                                onChange={(e) => setHistorySearch(e.target.value)}
+                            />
+
+                            {(
+                                <button
+                                    type="button"
+                                    className="historySearchClear"
+                                    onClick={() => setHistorySearch("")}
+                                    aria-label="Išvalyti paiešką"
+                                >
+                                    ✕
+                                </button>
+                            )}
+                        </div>
+                    )}
                     <div className="historyList">
                         {!user && (
                             <div className="historyItem" style={{ cursor: "default" }}>
@@ -151,7 +205,12 @@ export default function MainLayout() {
                         {user && !historyLoading && chatHistory.length === 0 && (
                             <div className="historyItem" style={{ cursor: "default" }}>Analizių dar nėra</div>
                         )}
-                        {user && !historyLoading && chatHistory.map((chat) => (
+                        {user && !historyLoading && filteredHistory.length === 0 && chatHistory.length > 0 && (
+                            <div className="historyItem" style={{ cursor: "default" }}>
+                                Nieko nerasta
+                            </div>
+                        )}
+                        {user && !historyLoading && filteredHistory.map((chat) => (
                             <button
                                 key={chat._id}
                                 className="historyItem"
@@ -213,20 +272,29 @@ export default function MainLayout() {
                 </div>
             </div>
 
+            {historyOpen && (
+                <div
+                    className="historyOverlay"
+                    onClick={() => setHistoryOpen(false)}
+                />
+            )}
+
             <div className={`homeMain ${historyOpen ? "shifted" : ""}`}>
                 <div className={isBlurred ? "pageBlurred" : ""}>
 
                     <header className={`navbar homeNavbar ${isNavbarHidden ? "hidden" : ""}`}>
                         <div className="navbarInner homeNavbarInner">
                             <div className={`navLeft ${historyOpen && !isMobile ? "shifted" : ""}`}>
-                                <button
-                                    className="menuToggle navMenuToggle"
-                                    type="button"
-                                    onClick={() => setHistoryOpen(!historyOpen)}
-                                    aria-label="Atidaryti istoriją"
-                                >
-                                    <span className="menuIcon">☰</span>
-                                </button>
+                                {!historyOpen && (
+                                    <button
+                                        className={`menuToggle navMenuToggle ${historyOpen ? "isHidden" : ""}`}
+                                        type="button"
+                                        onClick={() => setHistoryOpen((prev) => !prev)}
+                                        aria-label="Atidaryti istoriją"
+                                    >
+                                        <span className="menuIcon">☰</span>
+                                    </button>
+                                )}
 
                                 <button
                                     className="navLogo"

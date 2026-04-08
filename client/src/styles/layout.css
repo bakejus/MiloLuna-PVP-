@@ -139,6 +139,14 @@
     flex-shrink: 0;
 }
 
+.navMenuToggle.active {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.navMenuToggle.isHidden {
+    visibility: hidden;
+}
+
 .menuIcon {
     display: block;
 }
@@ -172,7 +180,7 @@
     transform: translateX(-100%);
     transition: transform 0.25s ease;
     z-index: 70;
-    padding: 22px 18px;
+    padding: 16px 14px;
     box-sizing: border-box;
     overflow: hidden;
     display: flex;
@@ -187,22 +195,14 @@
 .historyPanelHeader {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: 18px;
+    margin-bottom: 10px;
     color: var(--color-text-light);
+    justify-content: space-between;
 }
 
 .historyPanelHeader h3 {
     margin: 0;
     font-size: 18px;
-}
-
-.closeHistoryBtn {
-    border: none;
-    background: transparent;
-    color: var(--color-text-light);
-    font-size: 20px;
-    cursor: pointer;
 }
 
 .historyPanelContent {
@@ -212,6 +212,15 @@
     min-height: 0;
     overflow: hidden;
     padding-right: 2px;
+}
+
+.historyPanelToggle {
+    flex-shrink: 0;
+    background: transparent;
+}
+
+.historyPanelToggle:hover {
+    color: var(--color-accent);
 }
 
 .historyList {
@@ -319,7 +328,72 @@
     z-index: 120;
 }
 
+.historySearchWrap {
+    position: relative;
+    margin-bottom: 24px;
+    flex-shrink: 0;
+}
+
+.historySearchInput {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 40px 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--history-item-border);
+    background: var(--history-item-bg);
+    color: var(--color-text-light);
+    font-size: 14px;
+    outline: none;
+}
+
+.historySearchInput::placeholder {
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.historySearchInput:focus {
+    border-color: var(--color-accent);
+}
+
+.historySearchClear {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.historySearchClear:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.historyOverlay {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background-color: rgba(0, 0, 0, 0.35);
+    z-index: 65;
+}
+
 @media (max-width: 768px) {
+    .historyOverlay {
+        touch-action: none;
+        z-index: 65
+    }
+
     .navbar.hidden {
         transform: translateY(-100%);
     }
@@ -334,11 +408,14 @@
         width: 85vw;
         max-width: 320px;
         height: 100dvh;
-        z-index: 60;
+        z-index: 70;
+        padding: 8px 10px;
         border-right: 2px solid var(--color-accent);
         transform: translateX(-100%);
         transition: transform 0.25s ease;
         box-shadow: none;
+        padding-bottom: calc(22px + env(safe-area-inset-bottom));
+        background: var(--color-surface-muted);
     }
 
     .homeMain {
@@ -353,6 +430,8 @@
     .homeNavbarInner {
         padding: 10px 14px;
         gap: 10px;
+        min-height: 62px;
+        box-sizing: border-box;
     }
 
     .navLogoImg {
