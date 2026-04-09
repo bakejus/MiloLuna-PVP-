@@ -23,4 +23,25 @@ router.get("/", requireAuth, async (req, res) => {
     }
 });
 
+router.delete("/:id", requireAuth, async (req, res) => {
+    try {
+        const userEmail = req.user?.email?.trim().toLowerCase();
+        const analysisId = req.params.id;
+
+        const deletedAnalysis = await Analysis.findOneAndDelete({
+            _id: analysisId,
+            userEmail,
+        });
+
+        if (!deletedAnalysis) {
+            return res.status(404).json({ error: "Analizė nerasta." });
+        }
+
+        return res.json({ success: true });
+    } catch (err) {
+        console.error("Delete analysis error:", err);
+        return res.status(500).json({ error: "Nepavyko ištrinti analizės." });
+    }
+});
+
 module.exports = router;

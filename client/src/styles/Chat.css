@@ -418,11 +418,6 @@
     }
 }
 
-@media (max-width: 760px) {
-    .aiChatPage { padding-bottom: 72px; }
-    .aiChatComposerWrap { padding-bottom: 12px; }
-}
-
 .aiAnalysisBubble {
     width: 100%;
 }
@@ -590,26 +585,26 @@
     background: var(--color-chat-composer-bg);
     border: 1.5px solid var(--color-chat-composer-border);
     border-radius: 28px;
-    padding: 16px 16px 12px;
+    padding: 16px 14px 10px;
     box-sizing: border-box;
     backdrop-filter: blur(10px);
 }
 
 .aiComposerMain {
-    margin-bottom: 12px;
+    margin-bottom: 8px;
 }
 
 .aiChatTextarea {
     width: 100%;
-    min-height: 92px;
+    min-height: 30px;
     border: none;
     outline: none;
     resize: none;
     background: transparent;
     color: var(--color-chat-input);
-    font-size: 18px;
+    font-size: 16px;
     font-family: inherit;
-    line-height: 1.55;
+    line-height: 1;
     box-sizing: border-box;
 }
 
@@ -762,7 +757,7 @@
     }
 
     .aiChatTextarea {
-        min-height: 84px;
+        min-height: 30px;
         font-size: 16px;
     }
 
@@ -778,5 +773,9 @@
 
     .aiAnalyzeBtn {
         width: 100%;
+    }
+
+    .aiChatComposerWrap {
+        padding-bottom: 12px;
     }
 }

@@ -39,6 +39,7 @@ export default function MainLayout() {
     const [isNavbarHidden, setIsNavbarHidden] = useState(false);
     const [lastScrollY, setLastScrollY] = useState(0);
     const [historySearch, setHistorySearch] = useState("");
+    const [openMenuId, setOpenMenuId] = useState(null);
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -99,6 +100,41 @@ export default function MainLayout() {
             setHistoryLoading(false);
         }
     }
+
+    async function handleDeleteAnalysis(id) {
+        const confirmed = window.confirm("Ar tikrai norite ištrinti šią analizę?");
+        if (!confirmed) return;
+
+        try {
+            const token = localStorage.getItem("token");
+
+            const res = await fetch(`/analysisHistory/${id}`, {
+                method: "DELETE",
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+            });
+
+            const data = await res.json();
+
+            if (!res.ok || data.error) {
+                alert(data.error || "Nepavyko ištrinti analizės.");
+                return;
+            }
+
+            setChatHistory((prev) => prev.filter((item) => item._id !== id));
+            setOpenMenuId(null);
+        } catch {
+            alert("Nepavyko ištrinti analizės.");
+        }
+    }
+
+    useEffect(() => {
+        function handleClickOutside() {
+            setOpenMenuId(null);
+        }
+
+        window.addEventListener("click", handleClickOutside);
+        return () => window.removeEventListener("click", handleClickOutside);
+    }, []);
 
     useEffect(() => {
         function handleAnalysisCreated() { fetchHistory(); }
@@ -211,17 +247,49 @@ export default function MainLayout() {
                             </div>
                         )}
                         {user && !historyLoading && filteredHistory.map((chat) => (
-                            <button
-                                key={chat._id}
-                                className="historyItem"
-                                type="button"
-                                onClick={() => {
-                                    setHistoryOpen(false);
-                                    navigate("/chat", { state: { historyAnalysis: chat } });
-                                }}
-                            >
-                                {chat.title || getChatTitle(chat.inputText)}
-                            </button>
+                            <div key={chat._id} className="historyItem historyItemRow">
+                                <button
+                                    className="historyItemText"
+                                    type="button"
+                                    onClick={() => {
+                                        setHistoryOpen(false);
+                                        setOpenMenuId(null);
+                                        navigate("/chat", { state: { historyAnalysis: chat } });
+                                    }}
+                                    title={chat.title || getChatTitle(chat.inputText)}
+                                >
+                                    {chat.title || getChatTitle(chat.inputText)}
+                                </button>
+
+                                <div className="historyItemMenuWrap">
+                                    <button
+                                        className="historyItemMenuBtn"
+                                        type="button"
+                                        aria-label="Daugiau veiksmų"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setOpenMenuId((prev) => (prev === chat._id ? null : chat._id));
+                                        }}
+                                    >
+                                        ⋯
+                                    </button>
+
+                                    {openMenuId === chat._id && (
+                                        <div
+                                            className="historyItemDropdown"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            <button
+                                                type="button"
+                                                className="historyItemDropdownBtn danger"
+                                                onClick={() => handleDeleteAnalysis(chat._id)}
+                                            >
+                                                Ištrinti
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
                         ))}
                     </div>
 
