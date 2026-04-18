@@ -15,10 +15,10 @@ function validatePassword(password) {
 
 router.post("/register", async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { name, email, password } = req.body;
 
-        if (!email || !password) {
-            return res.status(400).json({ error: "Email ir slaptažodis yra privalomi." });
+        if (!name || !name.trim() || !email || !password) {
+            return res.status(400).json({ error: "Vardas, email ir slaptažodis yra privalomi." });
         }
 
         if (!validatePassword(password)) {
@@ -35,6 +35,7 @@ router.post("/register", async (req, res) => {
         const passwordHash = await bcrypt.hash(password, 10);
 
         const user = await User.create({
+            name: name.trim(),
             email: email.toLowerCase(),
             passwordHash,
         });
@@ -43,6 +44,7 @@ router.post("/register", async (req, res) => {
             message: "Registracija sėkminga.",
             user: {
                 id: user._id,
+                name: user.name,
                 email: user.email,
                 profileCompleted: user.profileCompleted,
                 hasPets: user.hasPets,
@@ -84,6 +86,7 @@ router.post("/login", async (req, res) => {
             token,
             user: {
                 id: user._id,
+                name: user.name,
                 email: user.email,
                 profileCompleted: user.profileCompleted,
                 hasPets: user.hasPets,
@@ -130,6 +133,7 @@ router.post("/complete-profile", async (req, res) => {
             message: "Profilio informacija išsaugota.",
             user: {
                 id: user._id,
+                name: user.name,
                 email: user.email,
                 profileCompleted: user.profileCompleted,
                 hasPets: user.hasPets,
@@ -139,6 +143,106 @@ router.post("/complete-profile", async (req, res) => {
     } catch (err) {
         console.error("Complete profile error:", err);
         return res.status(500).json({ error: "Serverio klaida išsaugant profilio informaciją." });
+    }
+});
+
+const { requireAuth } = require("../middleware/auth");
+
+router.put("/profile", requireAuth, async (req, res) => {
+    try {
+        const { name, hasPets, pets } = req.body;
+
+        const user = await User.findById(req.user.userId || req.user._id);
+        if (!user) {
+            return res.status(404).json({ error: "Vartotojas nerastas." });
+        }
+
+        if (!name || !name.trim()) {
+            return res.status(400).json({ error: "Vardas yra privalomas." });
+        }
+
+        if (typeof hasPets !== "boolean") {
+            return res.status(400).json({ error: "Reikia nurodyti, ar vartotojas turi augintinių." });
+        }
+
+        if (hasPets && (!Array.isArray(pets) || pets.length === 0)) {
+            return res.status(400).json({ error: "Reikia pateikti bent vieną augintinį." });
+        }
+
+        user.name = name.trim();
+        user.hasPets = hasPets;
+        user.pets = hasPets ? pets : [];
+        user.profileCompleted = true;
+
+        await user.save();
+
+        return res.json({
+            message: "Profilis atnaujintas.",
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                profileCompleted: user.profileCompleted,
+                hasPets: user.hasPets,
+                pets: user.pets,
+            },
+        });
+    } catch (err) {
+        console.error("Update profile error:", err);
+        return res.status(500).json({ error: "Serverio klaida atnaujinant profilį." });
+    }
+});
+
+router.put("/change-password", requireAuth, async (req, res) => {
+    try {
+        const { oldPassword, newPassword } = req.body;
+        const userId = req.user.userId || req.user._id;
+
+        if (!oldPassword || !newPassword) {
+            return res.status(400).json({ error: "Trūksta slaptažodžio laukų." });
+        }
+
+        const user = await User.findById(userId);
+        if (!user) {
+            return res.status(404).json({ error: "Vartotojas nerastas." });
+        }
+
+        const isValid = await bcrypt.compare(oldPassword, user.passwordHash);
+        if (!isValid) {
+            return res.status(400).json({ error: "Neteisingas senas slaptažodis." });
+        }
+
+        if (!validatePassword(newPassword)) {
+            return res.status(400).json({
+                error: "Naujas slaptažodis turi būti bent 6 simbolių, turėti bent vieną didžiąją raidę ir vieną skaičių."
+            });
+        }
+
+        user.passwordHash = await bcrypt.hash(newPassword, 10);
+        await user.save();
+
+        return res.json({ message: "Slaptažodis pakeistas." });
+    } catch (err) {
+        console.error("Change password error:", err);
+        return res.status(500).json({ error: "Serverio klaida." });
+    }
+});
+
+router.delete("/delete-account", requireAuth, async (req, res) => {
+    try {
+        const userId = req.user.userId || req.user._id;
+
+        const user = await User.findById(userId);
+        if (!user) {
+            return res.status(404).json({ error: "Vartotojas nerastas." });
+        }
+
+        await User.findByIdAndDelete(userId);
+
+        return res.json({ message: "Paskyra ištrinta." });
+    } catch (err) {
+        console.error("Delete account error:", err);
+        return res.status(500).json({ error: "Serverio klaida." });
     }
 });
 

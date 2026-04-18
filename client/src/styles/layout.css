@@ -9,7 +9,7 @@
     z-index: 20;
     background: var(--color-surface-strong);
     border-bottom: 2px solid var(--color-accent);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 10px 24px var(--theme-switcher-shadow);
     transition: transform 0.3s ease;
 }
 
@@ -39,10 +39,6 @@
     gap: 12px;
     flex-shrink: 0;
     transition: transform 0.25s ease;
-}
-
-.navLeft.shifted {
-    transform: translateX(320px);
 }
 
 .navLogo {
@@ -131,7 +127,7 @@
 }
 
 .menuToggle:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--theme-option-hover);
     transform: translateY(-1px);
 }
 
@@ -140,7 +136,7 @@
 }
 
 .navMenuToggle.active {
-    background: rgba(255, 255, 255, 0.12);
+    background: var(--theme-option-hover);
 }
 
 .navMenuToggle.isHidden {
@@ -185,7 +181,7 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    box-shadow: 10px 0 30px rgba(0, 0, 0, 0.2);
+    box-shadow: 10px 0 30px var(--theme-switcher-shadow);
 }
 
 .historyPanel.open {
@@ -286,10 +282,11 @@
 .homeMain {
     margin-left: 0;
     min-height: 100vh;
+    transition: margin-left 0.25s ease;
 }
 
 .homeMain.shifted {
-    margin-left: 0;
+    margin-left: 320px;
 }
 
 .themeToggleBtn {
@@ -347,7 +344,7 @@
 }
 
 .historySearchInput::placeholder {
-    color: rgba(255, 255, 255, 0.55);
+    color: var(--color-chat-input-placeholder);
 }
 
 .historySearchInput:focus {
@@ -364,7 +361,7 @@
     border-radius: 50%;
     border: none;
     background: transparent;
-    color: rgba(255, 255, 255, 0.55);
+    color: var(--color-chat-input-placeholder);
     font-size: 16px;
     cursor: pointer;
     display: flex;
@@ -374,8 +371,8 @@
 }
 
 .historySearchClear:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: rgba(255, 255, 255, 0.9);
+    background: var(--theme-option-hover);
+    color: var(--color-text-light);
 }
 
 .historyOverlay {
@@ -384,7 +381,7 @@
     bottom: 0;
     left: 0;
     right: 0;
-    background-color: rgba(0, 0, 0, 0.35);
+    background-color: var(--color-modal-overlay);
     z-index: 65;
 }
 
@@ -434,7 +431,7 @@
 }
 
 .historyItemMenuBtn:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--theme-option-hover);
 }
 
 .historyItemDropdown {
@@ -445,7 +442,7 @@
     background: var(--color-surface-strong);
     border: 1px solid var(--history-item-border);
     border-radius: 12px;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+    box-shadow: 0 10px 24px var(--theme-switcher-shadow);
     padding: 6px;
     z-index: 100;
 }
@@ -463,15 +460,120 @@
 }
 
 .historyItemDropdownBtn:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--theme-option-hover);
 }
 
 .historyItemDropdownBtn.danger:hover {
-    background: rgba(220, 80, 80, 0.18);
-    color: #ffb3b3;
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+}
+
+.sidebarAccountRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sidebarProfileCard {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    border: 1px solid var(--history-item-border);
+    background: var(--history-item-bg);
+    color: var(--color-text-light);
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.sidebarProfileCard:hover {
+    background: var(--history-item-hover);
+    border-color: var(--color-accent);
+}
+
+.sidebarProfileAvatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    background: var(--color-surface-strong);
+    color: var(--color-text-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.sidebarProfileInfo {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sidebarProfileName {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--color-text-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sidebarProfileEmail {
+    font-size: 11px;
+    color: var(--login-subheader-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sidebarLogoutBtn {
+    max-width: 90px;
+    min-width: 96px;
+    height: 38px;
+    border-radius: 16px;
+    font-size: 13px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 @media (max-width: 768px) {
+    .sidebarAccountRow {
+        gap: 8px;
+    }
+
+    .sidebarProfileCard {
+        padding: 9px 10px;
+    }
+
+    .sidebarProfileAvatar{
+        width: 38px;
+        height: 38px;
+        font-size: 16px;
+    }
+
+    .sidebarProfileName{
+        font-size: 13px;
+    }
+
+    .sidebarProfileEmail{
+        font-size: 10px;
+    }
+
+    .sidebarLogoutBtn {
+        min-width: 90px;
+        font-size: 12px;
+        padding: 9px 10px;
+    }
+
     .historyOverlay {
         touch-action: none;
         z-index: 65
@@ -479,10 +581,6 @@
 
     .navbar.hidden {
         transform: translateY(-100%);
-    }
-
-    .navLeft.shifted {
-        transform: none;
     }
 
     .historyPanel {

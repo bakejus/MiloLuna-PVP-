@@ -7,6 +7,7 @@ export default function Register({ onClose, onOpenLogin }) {
     const [password, setPassword] = useState("");
     const [message, setMessage] = useState("");
     const [repeatPassword, setRepeatPassword] = useState("");
+    const [name, setName] = useState("");
 
     function validatePassword(password) {
         const hasMinLength = password.length >= 6;
@@ -20,7 +21,7 @@ export default function Register({ onClose, onOpenLogin }) {
         e.preventDefault();
         setMessage("");
 
-        if (!email || !password || !repeatPassword) {
+        if (!name || !email || !password || !repeatPassword) {
             setMessage("Užpildykite visus laukus.");
             return;
         }
@@ -40,7 +41,7 @@ export default function Register({ onClose, onOpenLogin }) {
         try {
             const res = await apiFetch("/auth/register", {
                 method: "POST",
-                body: JSON.stringify({ email, password })
+                body: JSON.stringify({ name, email, password })
             });
 
             const data = await res.json();
@@ -54,7 +55,7 @@ export default function Register({ onClose, onOpenLogin }) {
 
             if (onClose) onClose();
             if (onOpenLogin) onOpenLogin();
-        } catch (err) {
+        } catch {
             setMessage("Serverio klaida.");
         }
     }
@@ -71,6 +72,17 @@ export default function Register({ onClose, onOpenLogin }) {
             </div>
 
             <form onSubmit={handleRegister} className="loginForm">
+                <div className="loginField">
+                    <label htmlFor="register-name">Vardas</label>
+                    <input
+                        id="register-name"
+                        type="text"
+                        placeholder="Įveskite vardą"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                    />
+                </div>
+
                 <div className="loginField">
                     <label htmlFor="register-email">El. paštas</label>
                     <input

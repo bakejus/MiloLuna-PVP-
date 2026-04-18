@@ -63,6 +63,12 @@
     --history-item-hover: rgba(234, 214, 182, 0.18);
     --login-subheader-text: rgba(234, 214, 182, 0.82);
     --chat-welcome-text: rgba(255, 244, 229, 0.85);
+    --color-success-bg: rgba(70, 170, 100, 0.18);
+    --color-success-text: #b7f0c4;
+    --color-error-bg: rgba(220, 80, 80, 0.18);
+    --color-error-text: #ffb3b3;
+    --color-danger-bg: rgba(220, 80, 80, 0.18);
+    --color-danger-text: #ffb3b3;
 }
 
 :root[data-theme="pastel"] {
@@ -130,6 +136,12 @@
     --history-item-hover: rgb(198 122 91 / 25%);
     --login-subheader-text: rgb(78 52 38 / 80%);
     --chat-welcome-text: rgb(78 52 38 / 85%);
+    --color-success-bg: rgba(70, 170, 100, 0.14);
+    --color-success-text: #4f8a61;
+    --color-error-bg: rgba(220, 80, 80, 0.14);
+    --color-error-text: #b35f5f;
+    --color-danger-bg: rgba(220, 80, 80, 0.14);
+    --color-danger-text: #b35f5f;
 }
 
 :root[data-theme="gray"] {
@@ -197,4 +209,10 @@
     --history-item-hover: rgba(255, 255, 255, 0.08);
     --login-subheader-text: rgba(236, 236, 241, 0.74);
     --chat-welcome-text: rgba(236, 236, 241, 0.78);
+    --color-success-bg: rgba(70, 170, 100, 0.18);
+    --color-success-text: #b7f0c4;
+    --color-error-bg: rgba(220, 80, 80, 0.18);
+    --color-error-text: #ffb3b3;
+    --color-danger-bg: rgba(220, 80, 80, 0.18);
+    --color-danger-text: #ffb3b3;
 }

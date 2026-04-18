@@ -31,6 +31,11 @@ const PetSchema = new mongoose.Schema(
 
 const UserSchema = new mongoose.Schema(
     {
+        name:{
+            type: String,
+            required: true,
+            trim: true,
+        },
         email: {
             type: String,
             required: true,
@@ -62,4 +67,4 @@ const User = mongoose.model("User", UserSchema);
 const Pet = mongoose.model("Pet", PetSchema);
 
 module.exports = { User, Pet };
- 
+

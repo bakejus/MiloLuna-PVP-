@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../../services/api";
 
 export default function Login({ onClose, onOpenRegister }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [message, setMessage] = useState("");
-    const navigate = useNavigate();
 
     async function handleLogin(e) {
         e.preventDefault();
@@ -31,7 +29,7 @@ export default function Login({ onClose, onOpenRegister }) {
             setMessage("Prisijungimas sėkmingas.");
             if (onClose) onClose();
             window.location.reload();
-        } catch (err) {
+        } catch {
             setMessage("Serverio klaida.");
         }
     }

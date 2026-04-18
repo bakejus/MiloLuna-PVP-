@@ -10,6 +10,7 @@ import About from './pages/About/About.jsx'
 import Chat from './pages/Chat/Chat.jsx'
 import Login from './pages/Login/Login.jsx'
 import Register from './pages/Register/Register.jsx'
+import Profile from './pages/Profile/Profile.jsx'
 
 function App() {
     return (
@@ -22,6 +23,7 @@ function App() {
                 <Route path="/chat" element={<Chat />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
+                <Route path="/profile" element={<Profile />} />
             </Route>
         </Routes>
     )

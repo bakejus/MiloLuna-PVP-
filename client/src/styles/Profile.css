@@ -1,0 +1,471 @@
+.profilePage {
+    min-height: calc(100vh - 90px);
+    padding: 20px 22px;
+    box-sizing: border-box;
+}
+
+.profileContainer {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    color: var(--color-text-light);
+}
+
+.profileHeader {
+    margin-bottom: 20px;
+}
+
+.profileHeader h1 {
+    margin: 0;
+    font-size: 32px;
+    color: var(--color-text-light);
+}
+
+.profileHeader p {
+    margin: 0;
+    font-size: 16px;
+    color: var(--login-subheader-text);
+}
+
+.profileSection {
+    margin-bottom: 20px;
+}
+
+.profileGridTwo {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 18px;
+}
+
+.profileFieldGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.profileFieldGroupFull {
+    grid-column: 1 / -1;
+}
+
+.profileLabel {
+    font-size: 12px;
+    color: var(--color-chat-secondary-text);
+}
+
+.profileNameRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.profileAvatarLarge {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--color-avatar-bg);
+    border: 1px solid var(--color-avatar-ring);
+    color: var(--color-avatar-icon);
+    font-size: 22px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.profileInput,
+.profileSelect {
+    width: 100%;
+    min-height: 48px;
+    box-sizing: border-box;
+    border-radius: 14px;
+    border: 1px solid var(--color-panel-border-soft);
+    background: var(--color-input-bg);
+    color: var(--color-text-light);
+    padding: 12px 16px;
+    font-size: 14px;
+    line-height: 1.4;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.profileSelect {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    padding-right: 42px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23F5F5F7' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+}
+
+.profileInput:focus,
+.profileSelect:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-avatar-ring);
+}
+
+.profileInput:disabled {
+    opacity: 0.75;
+    cursor: not-allowed;
+}
+
+.profilePetsHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.profilePetsHeader h2 {
+    margin: 0;
+    font-size: 24px;
+}
+
+.profilePetsHeader p {
+    margin: 0;
+    color: var(--login-subheader-text);
+}
+
+.profilePetToggleRow {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.profileToggleBtn {
+    border: 1px solid var(--color-panel-border-soft);
+    background: transparent;
+    color: var(--color-text-light);
+    border-radius: 999px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.profileToggleBtn:hover:not(:disabled) {
+    background: var(--history-item-hover);
+    border-color: var(--color-accent);
+    color: var(--color-text-light);
+    transform: translateY(-1px);
+}
+
+.profileToggleBtn.active {
+    background: var(--color-accent);
+    color: var(--color-text-dark);
+    border-color: var(--color-accent);
+}
+
+.profileToggleBtn.active:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+    color: var(--color-text-dark);
+}
+
+.profilePetsList {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.profilePetCard {
+    border: 1px solid var(--color-panel-border-soft);
+    background: var(--color-panel-overlay);
+    border-radius: 18px;
+    padding: 14px;
+}
+
+.profilePetCardHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.profilePetCardHeader h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.profileRemovePetBtn {
+    background: var(--color-surface-muted);
+    color: var(--color-text-light);
+    padding: 8px 12px;
+    font-size: 13px;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 14px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.profileRemovePetBtn:hover:not(:disabled) {
+    background: var(--history-item-hover);
+    border-color: var(--color-accent);
+    color: var(--color-text-light);
+    transform: translateY(-1px);
+}
+
+.profileAddPetBtn {
+    align-self: flex-start;
+    background: var(--color-accent);
+    color: var(--color-text-dark);
+    padding: 10px 14px;
+    font-size: 13px;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.profileAddPetBtn:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+    color: var(--color-text-dark);
+    transform: translateY(-1px);
+}
+
+.profileStatus {
+    margin-top: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.profileStatus.success {
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+
+.profileStatus.error {
+    background: var(--color-error-bg);
+    color: var(--color-error-text);
+}
+
+.profileActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.profileSecondaryBtn,
+.profilePrimaryBtn,
+.profileDangerBtn {
+    min-width: 70px;
+    height: 42px;
+    box-sizing: border-box;
+    border-radius: 14px;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+
+.profileSecondaryBtn {
+    border: 1px solid var(--color-panel-border-soft);
+    background: transparent;
+    color: var(--color-text-light);
+}
+
+.profileSecondaryBtn:hover:not(:disabled) {
+    background: var(--history-item-hover);
+    border-color: var(--color-accent);
+    color: var(--color-text-light);
+    transform: translateY(-1px);
+}
+
+.profilePrimaryBtn {
+    border: none;
+    background: var(--color-theme-1);
+    color: var(--color-text-dark);
+}
+
+.profilePrimaryBtn:hover:not(:disabled) {
+    background: var(--color-theme-2);
+    color: var(--color-text-dark);
+    transform: translateY(-1px);
+}
+
+.profileActionRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-radius: 16px;
+    margin-bottom: 12px;
+}
+
+.profileActionText h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.profileActionText p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--login-subheader-text);
+}
+
+.profileDangerBtn {
+    border: 1px solid var(--color-danger-bg);
+    background: transparent;
+    color: var(--color-danger-text);
+}
+
+.profileDangerBtn:hover {
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+    transform: translateY(-1px);
+}
+
+.profileModalOverlay {
+    position: fixed;
+    inset: 0;
+    background: var(--color-modal-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+}
+
+.profileModal {
+    background: var(--color-surface);
+    padding: 20px;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border: 1px solid var(--color-panel-border-soft);
+}
+
+.profileModal h3 {
+    margin: 0 0 4px;
+    color: var(--color-text-light);
+    font-size: 20px;
+}
+
+.profileModalActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.profilePasswordInput {
+    padding-right: 52px;
+}
+
+.profilePasswordInputWrap {
+    position: relative;
+}
+
+.profilePasswordInput {
+    padding-right: 52px;
+}
+
+.profilePasswordEyeBtn {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: background 0.2s ease;
+}
+
+.profilePasswordEyeBtn:hover:not(:disabled) {
+    background: var(--theme-option-hover);
+}
+
+.profilePasswordEyeIcon {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    display: block;
+}
+
+@media (max-width: 900px) {
+    .profileGridTwo {
+        grid-template-columns: 1fr;
+    }
+
+    .profilePetsHeader {
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 760px) {
+    .profileActionRow {
+        align-items: center;
+        gap: 10px;
+    }
+
+    .profileDangerBtn,
+    .profileSecondaryBtn,
+    .profilePrimaryBtn{
+        width: auto;
+        min-width: 84px;
+        height: 36px;
+        font-size: 11px;
+        padding: 0 12px;
+    }
+
+    .profilePasswordRow {
+        flex-direction: column;
+    }
+
+    .profilePasswordToggleBtn {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .profilePage {
+        padding: 18px 14px 24px;
+    }
+
+    .profileHeader h1 {
+        font-size: 32px;
+    }
+
+    .profileInput,
+    .profileSelect {
+        padding: 16px;
+        font-size: 16px;
+    }
+
+    .profileAvatarLarge {
+        width: 58px;
+        height: 58px;
+        font-size: 22px;
+        border-radius: 16px;
+    }
+
+    .profileNameRow {
+        align-items: stretch;
+    }
+
+    .profileActions {
+        position: static;
+        justify-content: stretch;
+        flex-direction: column;
+    }
+}

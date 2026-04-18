@@ -180,6 +180,9 @@ export default function MainLayout() {
 
     const isBlurred = showLoginModal || showRegisterModal || showPetProfileModal;
 
+    const displayName = user?.name?.trim() || user?.email?.split("@")[0] || "Naudotojas";
+    const userInitials = displayName.charAt(0).toUpperCase();
+
     const filteredHistory = chatHistory.filter((chat) => {
         const query = historySearch.trim().toLowerCase();
         if (!query) return true;
@@ -312,19 +315,39 @@ export default function MainLayout() {
 
                 <div className="historyPanelFooter">
                     {user ? (
-                        <button
-                            className="loginBtn panelLoginBtn"
-                            type="button"
-                            onClick={() => {
-                                localStorage.removeItem("token");
-                                localStorage.removeItem("user");
-                                setHistoryOpen(false);
-                                navigate("/");
-                                window.location.reload();
-                            }}
-                        >
-                            Atsijungti
-                        </button>
+                        <div className="sidebarAccountRow">
+                            <button
+                                type="button"
+                                className="sidebarProfileCard"
+                                onClick={() => {
+                                    setHistoryOpen(false);
+                                    navigate("/profile");
+                                }}
+                            >
+                                <div className="sidebarProfileAvatar">
+                                    {userInitials}
+                                </div>
+
+                                <div className="sidebarProfileInfo">
+                                    <div className="sidebarProfileName">{displayName}</div>
+                                    <div className="sidebarProfileEmail">{user.email}</div>
+                                </div>
+                            </button>
+
+                            <button
+                                className="loginBtn sidebarLogoutBtn"
+                                type="button"
+                                onClick={() => {
+                                    localStorage.removeItem("token");
+                                    localStorage.removeItem("user");
+                                    setHistoryOpen(false);
+                                    navigate("/");
+                                    window.location.reload();
+                                }}
+                            >
+                                Atsijungti
+                            </button>
+                        </div>
                     ) : (
                         <button
                             className="loginBtn panelLoginBtn"
