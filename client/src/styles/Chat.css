@@ -424,16 +424,25 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 14px;
-    font-weight: 700;
-    line-height: 1;
     opacity: 0.78;
     transition: transform 0.18s ease, background 0.18s ease;
 }
 
+.aiClaimSourcesChevron {
+    width: 6px;
+    height: 6px;
+    border-right: 1.8px solid currentColor;
+    border-bottom: 1.8px solid currentColor;
+    transform: translateY(-1px) rotate(45deg);
+    transition: transform 0.18s ease;
+}
+
 .aiClaimSources[open] .aiClaimSourcesToggle {
-    transform: rotate(45deg);
     background: rgba(255, 255, 255, 0.14);
+}
+
+.aiClaimSources[open] .aiClaimSourcesChevron {
+    transform: translateY(1px) rotate(-135deg);
 }
 
 .aiClaimSourcesList {

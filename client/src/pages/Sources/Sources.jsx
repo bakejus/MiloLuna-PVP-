@@ -45,11 +45,14 @@ export default function Sources() {
         <main className="subPageContent">
             <div className="subPageContainer">
                 <section className="panel subPagePanel">
-                    <h1>Šaltiniai</h1>
-                    <p className="sourcesIntro">
-                        Čia pateikiamas bendras visų šiuo metu sistemoje naudojamų šaltinių sąrašas.
-                        Metodologija ir kita svarbi informacija apie vertinimo logiką dar bus papildyta.
-                    </p>
+                    <div className="sourcesHeader">
+                        <h1>Šaltiniai</h1>
+                        <p className="sourcesIntro">
+                            Čia pateikiamas bendras visų šiuo metu sistemoje naudojamų šaltinių
+                            sąrašas. Metodologija ir kita svarbi informacija apie vertinimo
+                            logiką dar bus papildyta.
+                        </p>
+                    </div>
 
                     {loading && <p className="sourcesState">Kraunama...</p>}
                     {!loading && error && <p className="sourcesState">{error}</p>}
@@ -65,19 +68,25 @@ export default function Sources() {
                                 return (
                                     <article key={source.key} className="sourcesCard">
                                         <h2>{source.title || "Neįvardytas šaltinis"}</h2>
-                                        {details && <p className="sourcesDetails">{details}</p>}
-                                        {source.source_link ? (
-                                            <a
-                                                className="sourcesLink"
-                                                href={source.source_link}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                            >
-                                                Atidaryti viešą šaltinį
-                                            </a>
-                                        ) : (
-                                            <p className="sourcesNote">Vieša nuoroda šiam šaltiniui dar nepridėta.</p>
-                                        )}
+
+                                        <div className="sourcesCardFooter">
+                                            {details ? <p className="sourcesDetails">{details}</p> : null}
+
+                                            {source.source_link ? (
+                                                <a
+                                                    className="sourcesLink"
+                                                    href={source.source_link}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                >
+                                                    Atidaryti viešą šaltinį
+                                                </a>
+                                            ) : (
+                                                <p className="sourcesNote">
+                                                    Vieša nuoroda šiam šaltiniui dar nepridėta.
+                                                </p>
+                                            )}
+                                        </div>
                                     </article>
                                 );
                             })}
