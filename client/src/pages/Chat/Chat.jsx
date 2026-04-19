@@ -1,10 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import murkaAvatar from "../../assets/murka.png";
+import reksisAvatar from "../../assets/reksis.png";
 import "../../styles/App.css";
 
+function getStoredUser() {
+    if (typeof window === "undefined") {
+        return null;
+    }
+
+    try {
+        return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+        return null;
+    }
+}
+
+function normalizePetType(value) {
+    return String(value || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z]/g, "");
+}
+
 export default function Chat() {
-    const [mode, setMode] = useState('text'); // 'text' | 'image'
-    const [modelVersion, setModelVersion] = useState('current');
+    const [modelVersion, setModelVersion] = useState('v1');
     const [inputText, setInputText] = useState('');
     const [imageFile, setImageFile] = useState(null);
     const [imageDataUrl, setImageDataUrl] = useState('');
@@ -15,6 +36,7 @@ export default function Chat() {
     const [detailError, setDetailError] = useState("");
     const [submittedMessage, setSubmittedMessage] = useState(null);
     const [activeHighlight, setActiveHighlight] = useState(null);
+    const [previewImageUrl, setPreviewImageUrl] = useState("");
     const [isMobileHighlightMode, setIsMobileHighlightMode] = useState(
         typeof window !== "undefined" ? window.innerWidth <= 768 : false
     );
@@ -23,14 +45,21 @@ export default function Chat() {
     const location = useLocation();
 
     const hasAnalysisError = !!result?.error;
+    const storedUser = getStoredUser();
+    const userPets = Array.isArray(storedUser?.pets) ? storedUser.pets : [];
+    const hasCat = userPets.some((pet) => {
+        const normalizedType = normalizePetType(pet?.type);
+        return normalizedType === "kate" || normalizedType === "cat";
+    });
+    const assistantAvatarSrc = hasCat ? murkaAvatar : reksisAvatar;
+    const assistantAvatarAlt = hasCat ? "Murka" : "Reksis";
 
     useEffect(() => {
         const historyAnalysis = location.state?.historyAnalysis;
         if (!historyAnalysis) return;
 
         setLoading(false);
-        setMode(historyAnalysis.inputMode || 'text');
-        setModelVersion('current');
+        setModelVersion('v1');
         setImageFile(null);
         setImageDataUrl(historyAnalysis.imageDataUrl || "");
         setInputText('');
@@ -99,6 +128,31 @@ export default function Chat() {
         };
     }, [activeHighlight, isMobileHighlightMode]);
 
+    useEffect(() => {
+        if (typeof window === "undefined") {
+            return undefined;
+        }
+
+        if (!previewImageUrl) {
+            document.body.style.overflow = "";
+            return undefined;
+        }
+
+        const closeOnEscape = (event) => {
+            if (event.key === "Escape") {
+                setPreviewImageUrl("");
+            }
+        };
+
+        document.body.style.overflow = "hidden";
+        window.addEventListener("keydown", closeOnEscape);
+
+        return () => {
+            document.body.style.overflow = "";
+            window.removeEventListener("keydown", closeOnEscape);
+        };
+    }, [previewImageUrl]);
+
     function handleImageChange(e) {
         const file = e.target.files[0];
         if (!file) return;
@@ -122,19 +176,17 @@ export default function Chat() {
     }
 
     async function handleAnalyze() {
-        if (mode === 'text' && !inputText.trim()) return;
-        if (mode === 'image' && !imageFile) return;
+        if (!inputText.trim() && !imageFile) return;
 
-        const currentMessage =
-            mode === 'text'
-                ? { type: 'text', content: inputText.trim() }
-                : {
-                    type: 'image',
-                    content: imageFile?.name || "failas",
-                    extraText: inputText.trim(),
-                    ocrText: "",
-                    imageDataUrl,
-                };
+        const currentMessage = imageFile
+            ? {
+                type: 'image',
+                content: imageFile?.name || "failas",
+                extraText: inputText.trim(),
+                ocrText: "",
+                imageDataUrl,
+            }
+            : { type: 'text', content: inputText.trim() };
 
         setSubmittedMessage(currentMessage);
         setLoading(true);
@@ -149,7 +201,7 @@ export default function Chat() {
 
             let res;
 
-            if (mode === "text") {
+            if (!imageFile) {
                 const headers = {
                     "Content-Type": "application/json",
                 };
@@ -226,15 +278,27 @@ export default function Chat() {
         setInputText('');
         setImageFile(null);
         setImageDataUrl('');
-        setMode('text');
-        setModelVersion('current');
+        setModelVersion('v1');
         setDetailLoading(false);
         setDetailError("");
         setActiveHighlight(null);
+        setPreviewImageUrl("");
         setHighlightBaseline(null);
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
         }
+    }
+
+    function openImagePreview(imageUrl) {
+        if (!imageUrl) {
+            return;
+        }
+
+        setPreviewImageUrl(imageUrl);
+    }
+
+    function closeImagePreview() {
+        setPreviewImageUrl("");
     }
 
     function buildDetailedAnalysisPayload() {
@@ -977,7 +1041,7 @@ export default function Chat() {
         : [];
     const detailLevel = result?.detail_level || "brief";
     const isDetailedAnalysis = detailLevel === "full";
-    const canSubmit = mode === 'text' ? !!inputText.trim() : !!imageFile;
+    const canSubmit = !!inputText.trim() || !!imageFile;
 
     function getDesktopHighlightCardStyle() {
         if (isMobileHighlightMode || !activeHighlight?.anchorRect || typeof window === "undefined") {
@@ -1110,7 +1174,7 @@ export default function Chat() {
                         <div className="aiChatWelcome">
                             <h1>Produkto analizė</h1>
                             <p>
-                                Pasirinkite įvesties tipą, įrašykite tekstą arba įkelkite nuotrauką
+                                Įrašykite produkto sudėtį, jei reikia pridėkite nuotrauką
                                 ir paspauskite „Analizuoti“.
                             </p>
                         </div>
@@ -1124,17 +1188,25 @@ export default function Chat() {
                                 ) : (
                                     <>
                                         {submittedMessage.imageDataUrl && (
-                                            <img
-                                                src={submittedMessage.imageDataUrl}
-                                                alt="Įkelta produkto nuotrauka"
-                                                style={{
-                                                    width: "100%",
-                                                    maxWidth: "100%",
-                                                    borderRadius: 14,
-                                                    display: "block",
-                                                    marginBottom: submittedMessage.extraText || submittedMessage.ocrText ? 12 : 0,
-                                                }}
-                                            />
+                                            <button
+                                                type="button"
+                                                className="aiUploadedImagePreviewTrigger"
+                                                onClick={() => openImagePreview(submittedMessage.imageDataUrl)}
+                                                aria-label="Atidaryti įkeltą nuotrauką per visą ekraną"
+                                                title="Spauskite, kad padidintumėte"
+                                            >
+                                                <img
+                                                    src={submittedMessage.imageDataUrl}
+                                                    alt="Įkelta produkto nuotrauka"
+                                                    style={{
+                                                        width: "100%",
+                                                        maxWidth: "100%",
+                                                        borderRadius: 14,
+                                                        display: "block",
+                                                        marginBottom: submittedMessage.extraText || submittedMessage.ocrText ? 12 : 0,
+                                                    }}
+                                                />
+                                            </button>
                                         )}
 
                                         {submittedMessage.ocrText && (
@@ -1232,153 +1304,168 @@ export default function Chat() {
 
                     {loading && submittedMessage && (
                         <div className="aiMessage aiMessageAssistant">
-                            <div className="aiMessageBubble">
-                                Analizuojama...
+                            <div className="aiAssistantResponseWrap">
+                                <div className="aiAssistantAvatarBubble" aria-hidden="true">
+                                    <img src={assistantAvatarSrc} alt={assistantAvatarAlt} className="aiAssistantAvatarImage" />
+                                </div>
+                                <div className="aiMessageBubble">
+                                    Analizuojama...
+                                </div>
                             </div>
                         </div>
                     )}
 
                     {result && !hasAnalysisError && (
                         <div className="aiMessage aiMessageAssistant">
-                            <div className="aiMessageBubble aiAnalysisBubble">
-                                <div className="aiAnalysisHeader">
-                                    <div className="aiAnalysisScoreWrap">
-                                        <div className="aiAnalysisHeaderLabel">Patikimumo įvertinimas</div>
-                                        <div className="aiAnalysisScore">
-                                            {typeof result.rating === "number" ? result.rating : "—"}
-                                            <span>/10</span>
+                            <div className="aiAssistantResponseWrap">
+                                <div className="aiAssistantAvatarBubble" aria-hidden="true">
+                                    <img src={assistantAvatarSrc} alt={assistantAvatarAlt} className="aiAssistantAvatarImage" />
+                                </div>
+                                <div className="aiMessageBubble aiAnalysisBubble">
+                                    <div className="aiAnalysisHeader">
+                                        <div className="aiAnalysisScoreWrap">
+                                            <div className="aiAnalysisHeaderLabel">Patikimumo įvertinimas</div>
+                                            <div className="aiAnalysisScore">
+                                                {typeof result.rating === "number" ? result.rating : "—"}
+                                                <span>/10</span>
+                                            </div>
+                                            <div className="aiAnalysisScoreHint">
+                                                Kuo mažesnis balas, tuo daugiau aptikta rizikų ir neaiškumų.
+                                            </div>
                                         </div>
-                                        <div className="aiAnalysisScoreHint">
-                                            Kuo mažesnis balas, tuo daugiau aptikta rizikų ir neaiškumų.
-                                        </div>
+                                        {result.confidence && (
+                                            <div className="aiAnalysisConfidenceCard">
+                                                <div className="aiAnalysisHeaderLabel">Modelio užtikrintumas</div>
+                                                <div className="aiAnalysisConfidenceValue">{ltConfidence(result.confidence)}</div>
+                                                <div className="aiAnalysisConfidenceHint">{ltConfidenceMeaning(result.confidence)}</div>
+                                            </div>
+                                        )}
                                     </div>
-                                    {result.confidence && (
-                                        <div className="aiAnalysisConfidenceCard">
-                                            <div className="aiAnalysisHeaderLabel">Modelio užtikrintumas</div>
-                                            <div className="aiAnalysisConfidenceValue">{ltConfidence(result.confidence)}</div>
-                                            <div className="aiAnalysisConfidenceHint">{ltConfidenceMeaning(result.confidence)}</div>
-                                        </div>
-                                    )}
-                                </div>
 
-                                <div className="aiAnalysisContent">
-                                    {result.summary && (
-                                        <div className="aiAnalysisSection">
-                                            <h3>Santrauka</h3>
-                                            <p>{result.summary}</p>
-                                        </div>
+                                    <div className="aiAnalysisContent">
+                                        {result.summary && (
+                                            <div className="aiAnalysisSection">
+                                                <h3>Santrauka</h3>
+                                                <p>{result.summary}</p>
+                                            </div>
+                                        )}
+
+                                        {Array.isArray(result.claims) && result.claims.length > 0 && (
+                                            <div className="aiAnalysisSection">
+                                                <h3>Rizikingi teiginiai</h3>
+                                                <ul>
+                                                    {result.claims.map((c, idx) => (
+                                                        <li key={idx}>
+                                                            <strong>{riskIcon(c.risk_level)} {c.text}</strong>
+                                                            {c.category ? ` (${ltRiskCategory(c.category)})` : ""}
+                                                            {Array.isArray(c.reasons) && c.reasons.length > 0 && (
+                                                                <ul>
+                                                                    {c.reasons.map((r, i) => (
+                                                                        <li key={i}>{r}</li>
+                                                                    ))}
+                                                                </ul>
+                                                            )}
+                                                            {renderClaimSources(resolveClaimSources(c), `claim-list-${idx}`)}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+
+                                        {isDetailedAnalysis && Array.isArray(result.missing_info) && result.missing_info.length > 0 && (
+                                            <div className="aiAnalysisSection">
+                                                <h3>Ko trūksta aiškesniam įvertinimui</h3>
+                                                <ul>
+                                                    {result.missing_info.map((m, idx) => (
+                                                        <li key={idx}>{m}</li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+
+                                        {isDetailedAnalysis && Array.isArray(result.errors) && result.errors.length > 0 && (
+                                            <div className="aiAnalysisSection">
+                                                <h3>Pastebėti neatitikimai</h3>
+                                                <ul>
+                                                    {result.errors.map((e, idx) => (
+                                                        <li key={idx}>{e}</li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+
+                                        {showAllergenBlock && (
+                                            <div className="aiAnalysisSection">
+                                                <h3>Alergenų patikra pagal jūsų augintinį</h3>
+                                                <ul>
+                                                    {allergenCheck.pets.map((pet, idx) => (
+                                                        <li key={idx}>
+                                                            <strong>{pet.name} ({petTypeLabel(pet.type)})</strong>
+                                                            {Array.isArray(pet.matched_allergens) && pet.matched_allergens.length > 0 ? (
+                                                                <p>Rasti galimi alergenai: {pet.matched_allergens.join(", ")}</p>
+                                                            ) : Array.isArray(pet.warnings) && pet.warnings.length > 0 ? (
+                                                                <p>Aiškūs sutampantys alergenai nerasti, bet aptiktos su sudėtimi susijusios rizikos.</p>
+                                                            ) : (
+                                                                <p>Nurodytų alergenų šioje sudėtyje nerasta.</p>
+                                                            )}
+                                                            {Array.isArray(pet.warnings) && pet.warnings.length > 0 && (
+                                                                <ul>
+                                                                    {pet.warnings.map((warning, warningIdx) => (
+                                                                        <li key={warningIdx}>{warning}</li>
+                                                                    ))}
+                                                                </ul>
+                                                            )}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {!isDetailedAnalysis && (
+                                        <button
+                                            type="button"
+                                            className="secondaryAnalysisBtn"
+                                            onClick={handleGenerateDetailedAnalysis}
+                                            disabled={detailLoading}
+                                        >
+                                            {detailLoading ? "Generuojama..." : "Sugeneruoti išsamesnę analizę"}
+                                        </button>
                                     )}
 
-                                    {Array.isArray(result.claims) && result.claims.length > 0 && (
-                                        <div className="aiAnalysisSection">
-                                            <h3>Rizikingi teiginiai</h3>
-                                            <ul>
-                                                {result.claims.map((c, idx) => (
-                                                    <li key={idx}>
-                                                        <strong>{riskIcon(c.risk_level)} {c.text}</strong>
-                                                        {c.category ? ` (${ltRiskCategory(c.category)})` : ""}
-                                                        {Array.isArray(c.reasons) && c.reasons.length > 0 && (
-                                                            <ul>
-                                                                {c.reasons.map((r, i) => (
-                                                                    <li key={i}>{r}</li>
-                                                                ))}
-                                                            </ul>
-                                                        )}
-                                                        {renderClaimSources(resolveClaimSources(c), `claim-list-${idx}`)}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
+                                    {detailError && (
+                                        <p className="aiDetailErrorText">{detailError}</p>
                                     )}
 
-                                    {isDetailedAnalysis && Array.isArray(result.missing_info) && result.missing_info.length > 0 && (
-                                        <div className="aiAnalysisSection">
-                                            <h3>Ko trūksta aiškesniam įvertinimui</h3>
-                                            <ul>
-                                                {result.missing_info.map((m, idx) => (
-                                                    <li key={idx}>{m}</li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    )}
-
-                                    {isDetailedAnalysis && Array.isArray(result.errors) && result.errors.length > 0 && (
-                                        <div className="aiAnalysisSection">
-                                            <h3>Pastebėti neatitikimai</h3>
-                                            <ul>
-                                                {result.errors.map((e, idx) => (
-                                                    <li key={idx}>{e}</li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    )}
-
-                                    {showAllergenBlock && (
-                                        <div className="aiAnalysisSection">
-                                            <h3>Alergenų patikra pagal jūsų augintinį</h3>
-                                            <ul>
-                                                {allergenCheck.pets.map((pet, idx) => (
-                                                    <li key={idx}>
-                                                        <strong>{pet.name} ({petTypeLabel(pet.type)})</strong>
-                                                        {Array.isArray(pet.matched_allergens) && pet.matched_allergens.length > 0 ? (
-                                                            <p>Rasti galimi alergenai: {pet.matched_allergens.join(", ")}</p>
-                                                        ) : Array.isArray(pet.warnings) && pet.warnings.length > 0 ? (
-                                                            <p>Aiškūs sutampantys alergenai nerasti, bet aptiktos su sudėtimi susijusios rizikos.</p>
-                                                        ) : (
-                                                            <p>Nurodytų alergenų šioje sudėtyje nerasta.</p>
-                                                        )}
-                                                        {Array.isArray(pet.warnings) && pet.warnings.length > 0 && (
-                                                            <ul>
-                                                                {pet.warnings.map((warning, warningIdx) => (
-                                                                    <li key={warningIdx}>{warning}</li>
-                                                                ))}
-                                                            </ul>
-                                                        )}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {!isDetailedAnalysis && (
                                     <button
                                         type="button"
-                                        className="secondaryAnalysisBtn"
-                                        onClick={handleGenerateDetailedAnalysis}
-                                        disabled={detailLoading}
+                                        className="newAnalysisBtn"
+                                        onClick={startNewAnalysis}
                                     >
-                                        {detailLoading ? "Generuojama..." : "Sugeneruoti išsamesnę analizę"}
+                                        Nauja analizė
                                     </button>
-                                )}
-
-                                {detailError && (
-                                    <p className="aiDetailErrorText">{detailError}</p>
-                                )}
-
-                                <button
-                                    type="button"
-                                    className="newAnalysisBtn"
-                                    onClick={startNewAnalysis}
-                                >
-                                    Nauja analizė
-                                </button>
+                                </div>
                             </div>
                         </div>
                     )}
 
                     {result && hasAnalysisError && (
                         <div className="aiMessage aiMessageAssistant">
-                            <div className="aiMessageBubble aiErrorBubble">
-                                <strong>Klaida:</strong>{" "}
-                                {result.error || result.summary || "Analizės metu įvyko klaida."}
-                                <button
-                                    type="button"
-                                    className="newAnalysisBtn"
-                                    onClick={startNewAnalysis}
-                                >
-                                    Nauja analizė
-                                </button>
+                            <div className="aiAssistantResponseWrap">
+                                <div className="aiAssistantAvatarBubble" aria-hidden="true">
+                                    <img src={assistantAvatarSrc} alt={assistantAvatarAlt} className="aiAssistantAvatarImage" />
+                                </div>
+                                <div className="aiMessageBubble aiErrorBubble">
+                                    <strong>Klaida:</strong>{" "}
+                                    {result.error || result.summary || "Analizės metu įvyko klaida."}
+                                    <button
+                                        type="button"
+                                        className="newAnalysisBtn"
+                                        onClick={startNewAnalysis}
+                                    >
+                                        Nauja analizė
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     )}
@@ -1388,20 +1475,46 @@ export default function Chat() {
                     <section className="aiChatComposerWrap">
                         <div className="aiChatComposer">
                             <div className="aiComposerMain">
-                <textarea
-                    className="aiChatTextarea"
-                    placeholder={
-                        mode === 'text'
-                            ? "Įrašykite produkto sudėtį..."
-                            : imageFile
-                                ? `Pasirinkta nuotrauka: ${imageFile.name}. Jei norite, pridėkite papildomą tekstą...`
-                                : "Pasirinkite nuotrauką naudodami + mygtuką ir, jei reikia, pridėkite papildomą tekstą..."
-                    }
-                    value={inputText}
-                    onChange={(e) => setInputText(e.target.value)}
-                    onKeyDown={handleTextareaKey}
-                    rows={3}
-                />
+                                <textarea
+                                    className="aiChatTextarea"
+                                    placeholder="Įrašykite produkto sudėtį arba papildomą informaciją..."
+                                    value={inputText}
+                                    onChange={(e) => setInputText(e.target.value)}
+                                    onKeyDown={handleTextareaKey}
+                                    rows={3}
+                                />
+
+                                {imageDataUrl && (
+                                    <div className="aiComposerImagePreview">
+                                        <button
+                                            type="button"
+                                            className="aiComposerImagePreviewThumb"
+                                            onClick={() => openImagePreview(imageDataUrl)}
+                                            aria-label="Atidaryti pasirinktos nuotraukos peržiūrą"
+                                            title="Spauskite, kad padidintumėte"
+                                        >
+                                            <img src={imageDataUrl} alt="Pasirinkta nuotrauka" />
+                                        </button>
+                                        <div className="aiComposerImagePreviewMeta">
+                                            <strong>{imageFile?.name || "Pasirinkta nuotrauka"}</strong>
+                                            <span>Nuotrauka bus pridėta prie analizės</span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            className="aiComposerImagePreviewRemove"
+                                            onClick={() => {
+                                                setImageFile(null);
+                                                setImageDataUrl("");
+                                                if (fileInputRef.current) {
+                                                    fileInputRef.current.value = "";
+                                                }
+                                            }}
+                                            aria-label="Pašalinti pasirinktą nuotrauką"
+                                        >
+                                            ×
+                                        </button>
+                                    </div>
+                                )}
 
                                 <input
                                     ref={fileInputRef}
@@ -1414,32 +1527,14 @@ export default function Chat() {
 
                             <div className="aiComposerFooter">
                                 <div className="aiComposerLeft">
-                                    <select
-                                        className="aiMiniSelect"
-                                        value={mode}
-                                        onChange={(e) => {
-                                            const newMode = e.target.value;
-                                            setMode(newMode);
-                                            setInputText('');
-                                            setImageFile(null);
-                                            if (fileInputRef.current) {
-                                                fileInputRef.current.value = '';
-                                            }
-                                        }}
+                                    <button
+                                        type="button"
+                                        className="aiAddImageBtn"
+                                        onClick={() => fileInputRef.current?.click()}
                                     >
-                                        <option value="text">Tekstas</option>
-                                        <option value="image">Nuotrauka</option>
-                                    </select>
-
-                                    {mode === 'image' && (
-                                        <button
-                                            type="button"
-                                            className="aiAddImageBtn aiAddImageInline"
-                                            onClick={() => fileInputRef.current?.click()}
-                                        >
-                                            +
-                                        </button>
-                                    )}
+                                        <span className="aiAddImageBtnIcon" aria-hidden="true">+</span>
+                                        <span className="aiAddImageBtnText">Pridėti nuotrauką</span>
+                                    </button>
                                 </div>
 
                                 <div className="aiComposerRight">
@@ -1465,6 +1560,33 @@ export default function Chat() {
                     </section>
                 )}
             </div>
+
+            {previewImageUrl && (
+                <div
+                    className="aiImageLightbox"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Įkeltos nuotraukos peržiūra"
+                    onClick={closeImagePreview}
+                >
+                    <button
+                        type="button"
+                        className="aiImageLightboxClose"
+                        onClick={closeImagePreview}
+                        aria-label="Uždaryti nuotraukos peržiūrą"
+                        title="Uždaryti"
+                    >
+                        ×
+                    </button>
+                    <div className="aiImageLightboxContent" onClick={(event) => event.stopPropagation()}>
+                        <img
+                            src={previewImageUrl}
+                            alt="Padidinta įkelta produkto nuotrauka"
+                            className="aiImageLightboxImage"
+                        />
+                    </div>
+                </div>
+            )}
         </main>
     );
 }

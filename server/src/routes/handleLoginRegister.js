@@ -5,6 +5,62 @@ const {User} = require("../models/user");
 
 const router = express.Router();
 
+function normalizeStringList(values) {
+    if (!Array.isArray(values)) {
+        return [];
+    }
+
+    return values
+        .map((value) => String(value || "").trim())
+        .filter(Boolean);
+}
+
+function sanitizePets(pets) {
+    if (!Array.isArray(pets)) {
+        return [];
+    }
+
+    return pets.map((pet) => {
+        const parsedAge = Number(pet?.age);
+        const parsedWeightRaw = pet?.weight;
+        const hasWeight = parsedWeightRaw !== "" && parsedWeightRaw !== null && typeof parsedWeightRaw !== "undefined";
+        const parsedWeight = hasWeight ? Number(parsedWeightRaw) : null;
+
+        return {
+            type: pet?.type === "kate" ? "kate" : "suo",
+            name: String(pet?.name || "").trim(),
+            age: Number.isFinite(parsedAge) ? parsedAge : -1,
+            breed: String(pet?.breed || "").trim(),
+            weight: hasWeight && Number.isFinite(parsedWeight) ? parsedWeight : null,
+            allergies: normalizeStringList(pet?.allergies),
+            intolerances: normalizeStringList(pet?.intolerances),
+            diseases: normalizeStringList(pet?.diseases),
+        };
+    });
+}
+
+function validatePets(pets) {
+    if (!Array.isArray(pets) || pets.length === 0) {
+        return "Reikia pateikti bent vieno augintinio informaciją.";
+    }
+
+    for (const pet of pets) {
+        if (!pet.name) {
+            return "Kiekvienas augintinis turi turėti vardą.";
+        }
+
+        if (!Number.isFinite(pet.age) || pet.age < 0) {
+            return "Kiekvienam augintiniui nurodykite teisingą amžių.";
+        }
+
+        if (pet.weight !== null && (!Number.isFinite(pet.weight) || pet.weight < 0)) {
+            return "Jei nurodomas svoris, jis turi būti teigiamas skaičius.";
+        }
+    }
+
+    return null;
+}
+
 function validatePassword(password) {
     const hasMinLength = password.length >= 6;
     const hasUppercase = /[A-Z]/.test(password);
@@ -117,14 +173,17 @@ router.post("/complete-profile", async (req, res) => {
             return res.status(400).json({ error: "Reikia nurodyti, ar vartotojas turi gyvūną." });
         }
 
+        const normalizedPets = sanitizePets(pets);
+
         if (hasPets) {
-            if (!Array.isArray(pets) || pets.length === 0) {
-                return res.status(400).json({ error: "Reikia pateikti bent vieno augintinio informaciją." });
+            const petsValidationError = validatePets(normalizedPets);
+            if (petsValidationError) {
+                return res.status(400).json({ error: petsValidationError });
             }
         }
 
         user.hasPets = hasPets;
-        user.pets = hasPets ? pets : [];
+        user.pets = hasPets ? normalizedPets : [];
         user.profileCompleted = true;
 
         await user.save();
@@ -165,13 +224,18 @@ router.put("/profile", requireAuth, async (req, res) => {
             return res.status(400).json({ error: "Reikia nurodyti, ar vartotojas turi augintinių." });
         }
 
-        if (hasPets && (!Array.isArray(pets) || pets.length === 0)) {
-            return res.status(400).json({ error: "Reikia pateikti bent vieną augintinį." });
+        const normalizedPets = sanitizePets(pets);
+
+        if (hasPets) {
+            const petsValidationError = validatePets(normalizedPets);
+            if (petsValidationError) {
+                return res.status(400).json({ error: petsValidationError });
+            }
         }
 
         user.name = name.trim();
         user.hasPets = hasPets;
-        user.pets = hasPets ? pets : [];
+        user.pets = hasPets ? normalizedPets : [];
         user.profileCompleted = true;
 
         await user.save();
