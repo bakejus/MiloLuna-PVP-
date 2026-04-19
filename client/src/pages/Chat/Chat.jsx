@@ -508,7 +508,9 @@ export default function Chat() {
                 <summary className="aiClaimSourcesSummary">
                     <span className="aiClaimSourcesTitle">Šaltiniai</span>
                     <span className="aiClaimSourcesCount">{sources.length}</span>
-                    <span className="aiClaimSourcesToggle" aria-hidden="true">+</span>
+                    <span className="aiClaimSourcesToggle" aria-hidden="true">
+                        <span className="aiClaimSourcesChevron" />
+                    </span>
                 </summary>
                 <div className="aiClaimSourcesList">
                     {sources.map((source, index) => {

@@ -4,14 +4,6 @@ function TargetIcon() {
             <circle cx="40" cy="52" r="28" fill="none" stroke="currentColor" strokeWidth="4" />
             <circle cx="40" cy="52" r="18" fill="none" stroke="currentColor" strokeWidth="4" />
             <circle cx="40" cy="52" r="7" fill="currentColor" />
-            <path
-                d="M46 46 70 22m0 0-3 14m3-14-14 3m-10 21 10 10"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="4"
-            />
         </svg>
     );
 }

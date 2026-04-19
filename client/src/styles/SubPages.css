@@ -193,6 +193,96 @@
     color: var(--color-text-light);
 }
 
+.faqSection {
+    padding: 56px 32px 64px;
+}
+
+.faqIntro {
+    max-width: 920px;
+    margin: 0 auto 36px;
+    text-align: center;
+}
+
+.faqIntro h1 {
+    margin-bottom: 20px;
+}
+
+.faqList {
+    display: grid;
+    gap: 18px;
+    max-width: 980px;
+    margin: 0 auto;
+}
+
+.faqItem {
+    border-radius: 18px;
+    border: 1px solid var(--color-panel-border-soft);
+    background: var(--color-panel-overlay);
+    overflow: hidden;
+}
+
+.faqLabel {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.72;
+}
+
+.faqTrigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 24px 26px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-light);
+    text-align: left;
+    cursor: pointer;
+}
+
+.faqQuestion {
+    display: block;
+    margin-top: 10px;
+    font-size: 28px;
+    color: var(--color-text-light);
+}
+
+.faqIcon {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 1px solid var(--color-panel-border-soft);
+}
+
+.faqChevron {
+    width: 10px;
+    height: 10px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.18s ease;
+}
+
+.faqItem.open .faqChevron {
+    transform: translateY(2px) rotate(-135deg);
+}
+
+.faqAnswer {
+    margin: 0;
+    padding: 0 26px 24px;
+}
+
+.faqItem.open .faqTrigger {
+    padding-bottom: 14px;
+}
+
 .sourcesIntro {
     max-width: 860px;
     font-size: 17px;
@@ -327,6 +417,40 @@
 
     .aboutContactEmail {
         font-size: 18px;
+    }
+
+    .faqSection {
+        padding: 32px 20px 40px;
+    }
+
+    .faqIntro {
+        margin-bottom: 24px;
+    }
+
+    .faqItem {
+        padding: 0;
+    }
+
+    .faqTrigger {
+        padding: 20px 18px;
+    }
+
+    .faqQuestion {
+        font-size: 22px;
+    }
+
+    .faqIcon {
+        width: 34px;
+        height: 34px;
+    }
+
+    .faqChevron {
+        width: 9px;
+        height: 9px;
+    }
+
+    .faqAnswer {
+        padding: 0 18px 20px;
     }
 
     .sourcesCard h2 {
