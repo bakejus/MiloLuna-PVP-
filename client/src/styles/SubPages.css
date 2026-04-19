@@ -283,8 +283,19 @@
     padding-bottom: 14px;
 }
 
+.sourcesHeader {
+    max-width: 860px;
+    margin: 0 auto 24px;
+    text-align: center;
+}
+
+.sourcesHeader h1 {
+    margin-bottom: 16px;
+}
+
 .sourcesIntro {
     max-width: 860px;
+    margin: 0 auto;
     font-size: 17px;
     line-height: 1.65;
 }
@@ -301,6 +312,8 @@
 }
 
 .sourcesCard {
+    display: flex;
+    flex-direction: column;
     padding: 18px 18px 16px;
     border-radius: 16px;
     border: 1px solid var(--color-surface-muted);
@@ -312,6 +325,11 @@
     font-size: 17px;
     line-height: 1.4;
     color: var(--color-text-light);
+}
+
+.sourcesCardFooter {
+    margin-top: auto;
+    padding-top: 10px;
 }
 
 .sourcesCard .sourcesDetails,
@@ -455,6 +473,10 @@
 
     .sourcesCard h2 {
         font-size: 16px;
+    }
+
+    .sourcesHeader {
+        margin-bottom: 20px;
     }
 
     .sourcesIntro {
