@@ -59,8 +59,8 @@ const AnalysisSchema = new mongoose.Schema(
 
         inputMode: { type: String, enum: ["text", "image"], default: "text" },
         ocrText: { type: String, default: "" },
-        imageFileName: { type: String, default: "" },
-        imageDataUrl: { type: String, default: "" },
+        imageFileName: { type: [String], default: [] },
+        imageDataUrl: { type: [String], default: [] },
 
         title: { type: String, default: "" },
         userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: false },
