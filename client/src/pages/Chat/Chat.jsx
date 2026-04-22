@@ -27,8 +27,8 @@ function normalizePetType(value) {
 export default function Chat() {
     const [modelVersion, setModelVersion] = useState('v1');
     const [inputText, setInputText] = useState('');
-    const [imageFile, setImageFile] = useState(null);
-    const [imageDataUrl, setImageDataUrl] = useState('');
+    const [imageFiles, setImageFiles] = useState([]);
+    const [imageDataUrls, setImageDataUrls] = useState([]);
     const [result, setResult] = useState(null);
     const [highlightBaseline, setHighlightBaseline] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -60,8 +60,10 @@ export default function Chat() {
 
         setLoading(false);
         setModelVersion('v1');
-        setImageFile(null);
-        setImageDataUrl(historyAnalysis.imageDataUrl || "");
+        setImageFiles([]);
+        const historyUrls = Array.isArray(historyAnalysis.imageDataUrl)
+                ? historyAnalysis.imageDataUrl
+                : (historyAnalysis.imageDataUrl ? [historyAnalysis.imageDataUrl] : []);
         setInputText('');
         setDetailLoading(false);
         setDetailError("");
@@ -72,10 +74,12 @@ export default function Chat() {
             historyAnalysis.inputMode === "image"
                 ? {
                     type: "image",
-                    content: historyAnalysis.imageFileName || "failas",
+                    content: Array.isArray(historyAnalysis.imageFileName)
+                                        ? `${historyAnalysis.imageFileName.length} nuotraukos`
+                                        : (historyAnalysis.imageFileName || "failas"),
                     extraText: historyAnalysis.inputText || "",
                     ocrText: historyAnalysis.ocrText || "",
-                    imageDataUrl: historyAnalysis.imageDataUrl || "",
+                   imageDataUrls: historyUrls,
                 }
                 : {
                     type: "text",
@@ -154,16 +158,26 @@ export default function Chat() {
     }, [previewImageUrl]);
 
     function handleImageChange(e) {
-        const file = e.target.files[0];
-        if (!file) return;
+        const files = Array.from(e.target.files);
+        if (files.length === 0) return;
 
-        setImageFile(file);
+        // Check if adding these new files exceeds the limit of 4
+        if (imageFiles.length + files.length > 4) {
+            alert("Galite įkelti ne daugiau kaip 4 nuotraukas."); // Lithuanian alert
+            // Clear the input so the same files can be re-selected if corrected
+            if (fileInputRef.current) fileInputRef.current.value = "";
+            return;
+        }
 
-        const reader = new FileReader();
-        reader.onloadend = () => {
-            setImageDataUrl(reader.result || "");
-        };
-        reader.readAsDataURL(file);
+        setImageFiles((prev) => [...prev, ...files]);
+
+        files.forEach((file) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setImageDataUrls((prev) => [...prev, reader.result]);
+            };
+            reader.readAsDataURL(file);
+        });
     }
 
     function handleTextareaKey(e) {
@@ -176,15 +190,15 @@ export default function Chat() {
     }
 
     async function handleAnalyze() {
-        if (!inputText.trim() && !imageFile) return;
+        if (!inputText.trim() && imageFiles.length === 0) return;
 
-        const currentMessage = imageFile
+        const currentMessage = imageFiles.length > 0
             ? {
                 type: 'image',
-                content: imageFile?.name || "failas",
+                content: `${imageFiles.length} nuotraukos`,
                 extraText: inputText.trim(),
                 ocrText: "",
-                imageDataUrl,
+                imageDataUrls,
             }
             : { type: 'text', content: inputText.trim() };
 
@@ -198,41 +212,37 @@ export default function Chat() {
 
         try {
             const token = localStorage.getItem("token");
-
             let res;
 
-            if (!imageFile) {
-                const headers = {
-                    "Content-Type": "application/json",
-                };
-
-                if (token) {
-                    headers["Authorization"] = `Bearer ${token}`;
-                }
-
+            if (imageFiles.length === 0) {
+                // TEXT MODE (Stays the same)
                 res = await fetch("/analyzeText", {
                     method: "POST",
-                    headers,
+                    headers: {
+                        "Content-Type": "application/json",
+                        ...(token && { "Authorization": `Bearer ${token}` })
+                    },
                     body: JSON.stringify({
                         text: inputText.trim(),
                         inputText: inputText.trim(),
                         modelVersion,
                         inputMode: "text",
-                        ocrText: "",
-                        imageFileName: "",
-                        imageDataUrl: "",
                         detailLevel: "brief",
-                        existingClaims: [],
                         saveAnalysis: true,
                     }),
                 });
             } else {
+                // BATCH IMAGE MODE
                 const formData = new FormData();
-                formData.append("image", imageFile);
+
+                // Fix: Append all files to the 'images' key
+                imageFiles.forEach(file => {
+                    formData.append("images", file);
+                });
+
                 formData.append("inputText", inputText.trim());
                 formData.append("modelVersion", modelVersion);
                 formData.append("detailLevel", "brief");
-                formData.append("existingClaims", JSON.stringify([]));
                 formData.append("saveAnalysis", "true");
 
                 res = await fetch("/analyzeImage", {
@@ -243,13 +253,13 @@ export default function Chat() {
             }
 
             const rawText = await res.text();
-
             try {
                 const data = JSON.parse(rawText);
 
                 if (!res.ok || data.error) {
                     setResult({ error: data.error || `Server error: ${res.status}` });
                 } else {
+                    // Update the UI with the combined OCR text returned by the server
                     if (currentMessage.type === "image") {
                         setSubmittedMessage({
                             ...currentMessage,
@@ -276,8 +286,8 @@ export default function Chat() {
         setResult(null);
         setSubmittedMessage(null);
         setInputText('');
-        setImageFile(null);
-        setImageDataUrl('');
+        setImageFiles([]);
+        setImageDataUrls([]);
         setModelVersion('v1');
         setDetailLoading(false);
         setDetailError("");
@@ -1043,7 +1053,7 @@ export default function Chat() {
         : [];
     const detailLevel = result?.detail_level || "brief";
     const isDetailedAnalysis = detailLevel === "full";
-    const canSubmit = !!inputText.trim() || !!imageFile;
+    const canSubmit = !!inputText.trim() || imageFiles.length > 0;
 
     function getDesktopHighlightCardStyle() {
         if (isMobileHighlightMode || !activeHighlight?.anchorRect || typeof window === "undefined") {
@@ -1185,51 +1195,61 @@ export default function Chat() {
                     {submittedMessage && (
                         <div className="aiMessage aiMessageUser">
                             <div className={submittedMessage.type === 'image' ? "aiMessageBubble aiMessageBubbleImage" : "aiMessageBubble"}>
-                                {submittedMessage.type === 'text' ? (
-                                    renderHighlightedBlock(submittedMessage.content, highlightItems, "input-text", "aiUserTextBlock")
-                                ) : (
-                                    <>
-                                        {submittedMessage.imageDataUrl && (
-                                            <button
-                                                type="button"
-                                                className="aiUploadedImagePreviewTrigger"
-                                                onClick={() => openImagePreview(submittedMessage.imageDataUrl)}
-                                                aria-label="Atidaryti įkeltą nuotrauką per visą ekraną"
-                                                title="Spauskite, kad padidintumėte"
-                                            >
-                                                <img
-                                                    src={submittedMessage.imageDataUrl}
-                                                    alt="Įkelta produkto nuotrauka"
-                                                    style={{
-                                                        width: "100%",
-                                                        maxWidth: "100%",
-                                                        borderRadius: 14,
-                                                        display: "block",
-                                                        marginBottom: submittedMessage.extraText || submittedMessage.ocrText ? 12 : 0,
-                                                    }}
-                                                />
-                                            </button>
-                                        )}
-
-                                        {submittedMessage.ocrText && (
-                                            <div className="aiExtractedTextCard">
-                                                <div className="aiExtractedTextLabel">Atpažintas tekstas iš nuotraukos</div>
-                                                {renderHighlightedBlock(formatOcrPreview(submittedMessage.ocrText), highlightItems, "ocr-text", "aiExtractedTextValue")}
+                                {submittedMessage.type === 'image' && (
+                                    <div className="aiMessage aiMessageUser">
+                                        <div className="aiMessageBubble aiMessageBubbleImage" style={{ overflow: 'visible' }}>
+                                            <div className="aiStackWrapper" style={{
+                                                position: 'relative',
+                                                height: '220px',
+                                                marginBottom: '20px',
+                                                width: '100%',
+                                                display: 'block'
+                                            }}>
+                                                {submittedMessage.imageDataUrls && submittedMessage.imageDataUrls.map((url, idx) => (
+                                                    <button
+                                                        key={idx}
+                                                        type="button"
+                                                        className="aiStackItem"
+                                                        onClick={() => openImagePreview(url)}
+                                                        style={{
+                                                            position: 'absolute',
+                                                            top: 0,
+                                                            left: 0,
+                                                            zIndex: 10 + idx,
+                                                            transform: `translate(${idx * 35}px, ${idx * 8}px)`,
+                                                            width: '180px',
+                                                            height: '180px',
+                                                            padding: 0,
+                                                            border: '3px solid white',
+                                                            borderRadius: '16px',
+                                                            overflow: 'hidden',
+                                                            boxShadow: '0 6px 15px rgba(0,0,0,0.2)',
+                                                            cursor: 'pointer'
+                                                        }}
+                                                    >
+                                                        <img
+                                                            src={url}
+                                                            alt=""
+                                                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                                                        />
+                                                    </button>
+                                                ))}
                                             </div>
-                                        )}
-                                        {submittedMessage.extraText && (
-                                            renderHighlightedBlock(submittedMessage.extraText, highlightItems, "extra-text", "aiUserTextBlock")
-                                        )}
-
-                                        {false && submittedMessage.ocrText && (
-                                            <div className="aiExtractedTextCard">
-                                                <div className="aiExtractedTextLabel">Atpažintas tekstas iš nuotraukos</div>
-                                                <div className="aiExtractedTextValue">
-                                                    {renderHighlightedText(formatOcrPreview(submittedMessage.ocrText), highlightItems, "ocr-text")}
-                                                </div>
+                                            <div className="aiImageMessageTextContent" style={{ position: 'relative', clear: 'both' }}>
+                                                {submittedMessage.ocrText && (
+                                                    <div className="aiExtractedTextCard">
+                                                        <div className="aiExtractedTextLabel">Atpažintas tekstas</div>
+                                                        {renderHighlightedBlock(formatOcrPreview(submittedMessage.ocrText), highlightItems, "ocr-text", "aiExtractedTextValue")}
+                                                    </div>
+                                                )}
+                                                {submittedMessage.extraText && (
+                                                    <div className="aiUserExtraText">
+                                                        {renderHighlightedBlock(submittedMessage.extraText, highlightItems, "extra-text", "aiUserTextBlock")}
+                                                    </div>
+                                                )}
                                             </div>
-                                        )}
-                                    </>
+                                        </div>
+                                    </div>
                                 )}
 
                                 {false && activeHighlight && (
@@ -1486,35 +1506,29 @@ export default function Chat() {
                                     rows={3}
                                 />
 
-                                {imageDataUrl && (
-                                    <div className="aiComposerImagePreview">
-                                        <button
-                                            type="button"
-                                            className="aiComposerImagePreviewThumb"
-                                            onClick={() => openImagePreview(imageDataUrl)}
-                                            aria-label="Atidaryti pasirinktos nuotraukos peržiūrą"
-                                            title="Spauskite, kad padidintumėte"
-                                        >
-                                            <img src={imageDataUrl} alt="Pasirinkta nuotrauka" />
-                                        </button>
-                                        <div className="aiComposerImagePreviewMeta">
-                                            <strong>{imageFile?.name || "Pasirinkta nuotrauka"}</strong>
-                                            <span>Nuotrauka bus pridėta prie analizės</span>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            className="aiComposerImagePreviewRemove"
-                                            onClick={() => {
-                                                setImageFile(null);
-                                                setImageDataUrl("");
-                                                if (fileInputRef.current) {
-                                                    fileInputRef.current.value = "";
-                                                }
-                                            }}
-                                            aria-label="Pašalinti pasirinktą nuotrauką"
-                                        >
-                                            ×
-                                        </button>
+                                {imageDataUrls.length > 0 && (
+                                    <div className="aiComposerImagesList">
+                                        {imageDataUrls.map((url, idx) => (
+                                            <div key={idx} className="aiComposerImagePreview">
+                                                <button
+                                                    type="button"
+                                                    className="aiComposerImagePreviewThumb"
+                                                    onClick={() => openImagePreview(url)}
+                                                >
+                                                    <img src={url} alt={`Preview ${idx}`} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="aiComposerImagePreviewRemove"
+                                                    onClick={() => {
+                                                        setImageFiles(imageFiles.filter((_, i) => i !== idx));
+                                                        setImageDataUrls(imageDataUrls.filter((_, i) => i !== idx));
+                                                    }}
+                                                >
+                                                    ×
+                                                </button>
+                                            </div>
+                                        ))}
                                     </div>
                                 )}
 
@@ -1522,6 +1536,7 @@ export default function Chat() {
                                     ref={fileInputRef}
                                     type="file"
                                     accept="image/*"
+                                    multiple
                                     onChange={handleImageChange}
                                     style={{ display: 'none' }}
                                 />
@@ -1533,9 +1548,13 @@ export default function Chat() {
                                         type="button"
                                         className="aiAddImageBtn"
                                         onClick={() => fileInputRef.current?.click()}
+                                        disabled={imageFiles.length >= 4}
+                                        style={{ opacity: imageFiles.length >= 4 ? 0.5 : 1, cursor: imageFiles.length >= 4 ? 'not-allowed' : 'pointer' }}
                                     >
                                         <span className="aiAddImageBtnIcon" aria-hidden="true">+</span>
-                                        <span className="aiAddImageBtnText">Pridėti nuotrauką</span>
+                                            <span className="aiAddImageBtnText">
+                                                {imageFiles.length >= 4 ? "Limit pasiektas (4/4)" : "Pridėti nuotrauką"}
+                                            </span>
                                     </button>
                                 </div>
 
