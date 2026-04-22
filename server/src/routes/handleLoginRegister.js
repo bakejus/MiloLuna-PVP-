@@ -157,10 +157,6 @@ router.put("/profile", requireAuth, async (req, res) => {
             return res.status(404).json({ error: "Vartotojas nerastas." });
         }
 
-        if (!name || !name.trim()) {
-            return res.status(400).json({ error: "Vardas yra privalomas." });
-        }
-
         if (typeof hasPets !== "boolean") {
             return res.status(400).json({ error: "Reikia nurodyti, ar vartotojas turi augintinių." });
         }
@@ -169,7 +165,7 @@ router.put("/profile", requireAuth, async (req, res) => {
             return res.status(400).json({ error: "Reikia pateikti bent vieną augintinį." });
         }
 
-        user.name = name.trim();
+        user.name = (name || "").trim();
         user.hasPets = hasPets;
         user.pets = hasPets ? pets : [];
         user.profileCompleted = true;

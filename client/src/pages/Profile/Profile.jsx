@@ -140,11 +140,6 @@ export default function Profile() {
         setMessage("");
         setError("");
 
-        if (!form.name.trim()) {
-            setError("Įveskite vardą.");
-            return;
-        }
-
         if (form.hasPets) {
             for (const pet of form.pets) {
                 if (!pet.name.trim()) {
