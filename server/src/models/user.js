@@ -17,7 +17,21 @@ const PetSchema = new mongoose.Schema(
             required: true,
             min: 0,
         },
+        breed: {
+            type: String,
+            default: "",
+            trim: true,
+        },
+        weight: {
+            type: Number,
+            default: null,
+            min: 0,
+        },
         allergies: {
+            type: [String],
+            default: [],
+        },
+        intolerances: {
             type: [String],
             default: [],
         },

@@ -8,8 +8,11 @@ export default function PetProfileModal({ user, onComplete }) {
             type: "suo",
             name: "",
             age: "",
+            breed: "",
+            weight: "",
             allergies: "",
             diseases: "",
+            intolerances: "",
         },
     ]);
     const [message, setMessage] = useState("");
@@ -24,6 +27,7 @@ export default function PetProfileModal({ user, onComplete }) {
             ...prev,
             [`name-${index}`]: false,
             [`age-${index}`]: false,
+            [`weight-${index}`]: false,
         }));
     }
 
@@ -34,8 +38,11 @@ export default function PetProfileModal({ user, onComplete }) {
                 type: "suo",
                 name: "",
                 age: "",
+                breed: "",
+                weight: "",
                 allergies: "",
                 diseases: "",
+                intolerances: "",
             },
         ]);
     }
@@ -50,6 +57,7 @@ export default function PetProfileModal({ user, onComplete }) {
             const newErrors = { ...prev };
             delete newErrors[`name-${indexToRemove}`];
             delete newErrors[`age-${indexToRemove}`];
+            delete newErrors[`weight-${indexToRemove}`];
             return newErrors;
         });
     }
@@ -70,6 +78,7 @@ export default function PetProfileModal({ user, onComplete }) {
             pets.forEach((pet, index) => {
                 if (!pet.name.trim()) newErrors[`name-${index}`] = true;
                 if (!pet.age) newErrors[`age-${index}`] = true;
+                if (pet.weight && Number(pet.weight) < 0) newErrors[`weight-${index}`] = true;
             });
 
             if (Object.keys(newErrors).length > 0) {
@@ -91,6 +100,8 @@ export default function PetProfileModal({ user, onComplete }) {
                     type: pet.type,
                     name: pet.name.trim(),
                     age: Number(pet.age),
+                    breed: String(pet.breed || "").trim(),
+                    weight: pet.weight === "" ? null : Number(pet.weight),
                     allergies: pet.allergies
                         .split(",")
                         .map((a) => a.trim())
@@ -98,6 +109,10 @@ export default function PetProfileModal({ user, onComplete }) {
                     diseases: pet.diseases
                         .split(",")
                         .map((d) => d.trim())
+                        .filter(Boolean),
+                    intolerances: pet.intolerances
+                        .split(",")
+                        .map((v) => v.trim())
                         .filter(Boolean),
                 }));
             }
@@ -204,10 +219,33 @@ export default function PetProfileModal({ user, onComplete }) {
                                 </div>
 
                                 <div className="loginField">
+                                    <label>Svoris (kg)</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="0.1"
+                                        placeholder="Įveskite svorį"
+                                        className={errors[`weight-${index}`] ? "inputError" : ""}
+                                        value={pet.weight}
+                                        onChange={(e) => updatePet(index, "weight", e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="loginField">
+                                    <label>Veislė</label>
+                                    <input
+                                        type="text"
+                                        placeholder="Įveskite veislę"
+                                        value={pet.breed}
+                                        onChange={(e) => updatePet(index, "breed", e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="loginField">
                                     <label>Alergenai</label>
                                     <input
                                         type="text"
-                                        placeholder="Pvz.: vištiena, kviečiai"
+                                        placeholder="Įveskite alergijas"
                                         value={pet.allergies}
                                         onChange={(e) => updatePet(index, "allergies", e.target.value)}
                                     />
@@ -217,9 +255,19 @@ export default function PetProfileModal({ user, onComplete }) {
                                     <label>Ligos</label>
                                     <input
                                         type="text"
-                                        placeholder="Pvz.: diabetas, inkstų ligos"
+                                        placeholder="Įveskite ligas"
                                         value={pet.diseases}
                                         onChange={(e) => updatePet(index, "diseases", e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="loginField">
+                                    <label>Netoleruojamas maistas / blogos reakcijos</label>
+                                    <input
+                                        type="text"
+                                        placeholder="Įveskite netoleruojamą maistą ar blogas reakcijas"
+                                        value={pet.intolerances}
+                                        onChange={(e) => updatePet(index, "intolerances", e.target.value)}
                                     />
                                 </div>
                             </div>

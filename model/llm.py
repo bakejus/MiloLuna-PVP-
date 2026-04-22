@@ -34,7 +34,10 @@ class Pet(BaseModel):
     type: Literal["suo", "kate"]
     name: str
     age: int
+    breed: str = ""
+    weight: Optional[float] = None
     allergies: List[str] = []
+    intolerances: List[str] = []
     diseases: List[str] = []
 
 

@@ -6,10 +6,14 @@ function createEmptyPet(type = "suo") {
         type,
         name: "",
         age: "",
+        breed: "",
+        weight: "",
         allergies: [],
         diseases: [],
+        intolerances: [],
         allergiesInput: "",
         diseasesInput: "",
+        intolerancesInput: "",
     };
 }
 
@@ -22,10 +26,14 @@ function mapUserToForm(user) {
                 type: pet.type || "suo",
                 name: pet.name || "",
                 age: pet.age ?? "",
+                breed: pet.breed || "",
+                weight: pet.weight ?? "",
                 allergies: Array.isArray(pet.allergies) ? pet.allergies : [],
                 diseases: Array.isArray(pet.diseases) ? pet.diseases : [],
+                intolerances: Array.isArray(pet.intolerances) ? pet.intolerances : [],
                 allergiesInput: Array.isArray(pet.allergies) ? pet.allergies.join(", ") : "",
                 diseasesInput: Array.isArray(pet.diseases) ? pet.diseases.join(", ") : "",
+                intolerancesInput: Array.isArray(pet.intolerances) ? pet.intolerances.join(", ") : "",
             }))
             : [],
     };
@@ -40,11 +48,19 @@ function normalizeFormForCompare(form) {
                 type: pet.type,
                 name: pet.name.trim(),
                 age: Number(pet.age),
+                breed: String(pet.breed || "").trim(),
+                weight: pet.weight === "" || pet.weight === null || typeof pet.weight === "undefined"
+                    ? null
+                    : Number(pet.weight),
                 allergies: pet.allergiesInput
                     .split(",")
                     .map((x) => x.trim())
                     .filter(Boolean),
                 diseases: pet.diseasesInput
+                    .split(",")
+                    .map((x) => x.trim())
+                    .filter(Boolean),
+                intolerances: pet.intolerancesInput
                     .split(",")
                     .map((x) => x.trim())
                     .filter(Boolean),
@@ -150,6 +166,10 @@ export default function Profile() {
                     setError("Kiekvienam augintiniui nurodykite teisingą amžių.");
                     return;
                 }
+                if (pet.weight !== "" && Number(pet.weight) < 0) {
+                    setError("Augintinio svoris negali būti neigiamas.");
+                    return;
+                }
             }
         }
 
@@ -166,11 +186,19 @@ export default function Profile() {
                         type: pet.type,
                         name: pet.name.trim(),
                         age: Number(pet.age),
+                        breed: String(pet.breed || "").trim(),
+                        weight: pet.weight === "" || pet.weight === null || typeof pet.weight === "undefined"
+                            ? null
+                            : Number(pet.weight),
                         allergies: pet.allergiesInput
                             .split(",")
                             .map((x) => x.trim())
                             .filter(Boolean),
                         diseases: pet.diseasesInput
+                            .split(",")
+                            .map((x) => x.trim())
+                            .filter(Boolean),
+                        intolerances: pet.intolerancesInput
                             .split(",")
                             .map((x) => x.trim())
                             .filter(Boolean),
@@ -452,13 +480,37 @@ export default function Profile() {
                                         </div>
 
                                         <div className="profileFieldGroup">
+                                            <label className="profileLabel">Svoris (kg)</label>
+                                            <input
+                                                className="profileInput"
+                                                type="number"
+                                                min="0"
+                                                step="0.1"
+                                                value={pet.weight}
+                                                onChange={(e) => updatePet(index, "weight", e.target.value)}
+                                                placeholder="Įveskite svorį"
+                                            />
+                                        </div>
+
+                                        <div className="profileFieldGroup profileFieldGroupFull">
+                                            <label className="profileLabel">Veislė</label>
+                                            <input
+                                                className="profileInput"
+                                                type="text"
+                                                value={pet.breed}
+                                                onChange={(e) => updatePet(index, "breed", e.target.value)}
+                                                placeholder="Įveskite veislę"
+                                            />
+                                        </div>
+
+                                        <div className="profileFieldGroup">
                                             <label className="profileLabel">Alergijos</label>
                                             <input
                                                 className="profileInput"
                                                 type="text"
                                                 value={pet.allergiesInput}
                                                 onChange={(e) => updatePet(index, "allergiesInput", e.target.value)}
-                                                placeholder="Pvz. vištiena, kviečiai"
+                                                placeholder="Įveskite alergijas"
                                             />
                                         </div>
 
@@ -469,7 +521,18 @@ export default function Profile() {
                                                 type="text"
                                                 value={pet.diseasesInput}
                                                 onChange={(e) => updatePet(index, "diseasesInput", e.target.value)}
-                                                placeholder="Pvz. diabetas, inkstų sutrikimai"
+                                                placeholder="Įveskite ligas"
+                                            />
+                                        </div>
+
+                                        <div className="profileFieldGroup profileFieldGroupFull">
+                                            <label className="profileLabel">Netoleruojamas maistas / blogos reakcijos</label>
+                                            <input
+                                                className="profileInput"
+                                                type="text"
+                                                value={pet.intolerancesInput}
+                                                onChange={(e) => updatePet(index, "intolerancesInput", e.target.value)}
+                                                placeholder="Įveskite netoleruojamą maistą ar blogas reakcijas"
                                             />
                                         </div>
                                     </div>

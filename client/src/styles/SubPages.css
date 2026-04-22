@@ -23,8 +23,279 @@
     color: var(--color-text-light);
 }
 
+.aboutSection {
+    padding: 56px 32px 64px;
+}
+
+.aboutIntro {
+    max-width: 1120px;
+    margin: 0 auto;
+}
+
+.aboutIntro h1 {
+    margin-bottom: 40px;
+    text-align: center;
+}
+
+.aboutCopy {
+    margin: 0 auto;
+    max-width: 1080px;
+    text-wrap: pretty;
+}
+
+.aboutMissionLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(420px, 560px);
+    gap: 20px;
+    align-items: center;
+}
+
+.aboutMissionList {
+    display: grid;
+    gap: 36px;
+    padding-left: 68px;
+}
+
+.aboutFeature {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+}
+
+.aboutFeatureIcon,
+.aboutValueIcon {
+    color: var(--color-text-light);
+}
+
+.aboutFeatureIcon svg,
+.aboutValueIcon svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.aboutFeatureIcon {
+    width: 96px;
+}
+
+.aboutFeature h2,
+.aboutSectionTitle,
+.aboutValueCard h3 {
+    margin: 0;
+    color: var(--color-text-light);
+}
+
+.aboutFeature h2 {
+    margin-bottom: 10px;
+    font-size: 38px;
+}
+
+.aboutFeature p,
+.aboutValueCard p {
+    margin: 0;
+    max-width: 460px;
+}
+
+.aboutVisualCard {
+    display: grid;
+    gap: 16px;
+    margin-left: -14px;
+}
+
+.aboutVisualNote {
+    margin: 0;
+    max-width: 360px;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--color-text-light);
+    opacity: 0.82;
+}
+
+.aboutVisualFrame {
+    position: relative;
+    min-height: 340px;
+    border: 14px solid rgba(130, 106, 83, 0.16);
+    border-radius: 28px;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent),
+        rgba(255, 248, 242, 0.12);
+    overflow: hidden;
+}
+
+.aboutVisualSun {
+    position: absolute;
+    top: 38px;
+    right: 72px;
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    background: rgba(130, 106, 83, 0.24);
+}
+
+.aboutVisualLandscape {
+    position: absolute;
+    inset: auto 18px 18px;
+    height: 58%;
+    background: linear-gradient(135deg, #2c8bb5 0%, #39a2cb 100%);
+    clip-path: polygon(0 38%, 24% 8%, 58% 66%, 82% 24%, 100% 66%, 100% 100%, 0 100%);
+    border-radius: 18px 18px 8px 8px;
+}
+
+.aboutValues {
+    display: grid;
+    gap: 36px;
+}
+
+.aboutSectionTitle {
+    text-align: center;
+    font-size: 44px;
+}
+
+.aboutValuesGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+}
+
+.aboutValueCard {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 18px;
+    padding: 12px 8px;
+}
+
+.aboutValueIcon {
+    width: 132px;
+}
+
+.aboutValueCard h3 {
+    font-size: 28px;
+}
+
+.aboutContact {
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+    text-align: center;
+}
+
+.aboutContactIntro {
+    margin: 0;
+    max-width: 720px;
+}
+
+.aboutContactEmail {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--color-text-light);
+}
+
+.faqSection {
+    padding: 56px 32px 64px;
+}
+
+.faqIntro {
+    max-width: 920px;
+    margin: 0 auto 36px;
+    text-align: center;
+}
+
+.faqIntro h1 {
+    margin-bottom: 20px;
+}
+
+.faqList {
+    display: grid;
+    gap: 18px;
+    max-width: 980px;
+    margin: 0 auto;
+}
+
+.faqItem {
+    border-radius: 18px;
+    border: 1px solid var(--color-panel-border-soft);
+    background: var(--color-panel-overlay);
+    overflow: hidden;
+}
+
+.faqLabel {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.72;
+}
+
+.faqTrigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 24px 26px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-light);
+    text-align: left;
+    cursor: pointer;
+}
+
+.faqQuestion {
+    display: block;
+    margin-top: 10px;
+    font-size: 28px;
+    color: var(--color-text-light);
+}
+
+.faqIcon {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 1px solid var(--color-panel-border-soft);
+}
+
+.faqChevron {
+    width: 10px;
+    height: 10px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.18s ease;
+}
+
+.faqItem.open .faqChevron {
+    transform: translateY(2px) rotate(-135deg);
+}
+
+.faqAnswer {
+    margin: 0;
+    padding: 0 26px 24px;
+}
+
+.faqItem.open .faqTrigger {
+    padding-bottom: 14px;
+}
+
+.sourcesHeader {
+    max-width: 860px;
+    margin: 0 auto 24px;
+    text-align: center;
+}
+
+.sourcesHeader h1 {
+    margin-bottom: 16px;
+}
+
 .sourcesIntro {
     max-width: 860px;
+    margin: 0 auto;
     font-size: 17px;
     line-height: 1.65;
 }
@@ -41,6 +312,8 @@
 }
 
 .sourcesCard {
+    display: flex;
+    flex-direction: column;
     padding: 18px 18px 16px;
     border-radius: 16px;
     border: 1px solid var(--color-surface-muted);
@@ -52,6 +325,11 @@
     font-size: 17px;
     line-height: 1.4;
     color: var(--color-text-light);
+}
+
+.sourcesCardFooter {
+    margin-top: auto;
+    padding-top: 10px;
 }
 
 .sourcesCard .sourcesDetails,
@@ -86,8 +364,119 @@
         font-size: 16px;
     }
 
+    .aboutSection {
+        padding: 32px 20px 40px;
+    }
+
+    .aboutIntro h1 {
+        margin-bottom: 24px;
+    }
+
+    .aboutMissionLayout {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .aboutMissionList {
+        gap: 28px;
+        padding-left: 0;
+    }
+
+    .aboutFeature {
+        grid-template-columns: 68px 1fr;
+        gap: 16px;
+    }
+
+    .aboutFeatureIcon {
+        width: 68px;
+    }
+
+    .aboutFeature h2 {
+        font-size: 28px;
+    }
+
+    .aboutVisualFrame {
+        min-height: 220px;
+        border-width: 10px;
+        border-radius: 22px;
+    }
+
+    .aboutVisualCard {
+        margin-left: 0;
+    }
+
+    .aboutVisualSun {
+        top: 24px;
+        right: 36px;
+        width: 28px;
+        height: 28px;
+    }
+
+    .aboutValues {
+        gap: 24px;
+    }
+
+    .aboutSectionTitle {
+        font-size: 32px;
+    }
+
+    .aboutValuesGrid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .aboutValueIcon {
+        width: 96px;
+    }
+
+    .aboutValueCard h3 {
+        font-size: 24px;
+    }
+
+    .aboutContactEmail {
+        font-size: 18px;
+    }
+
+    .faqSection {
+        padding: 32px 20px 40px;
+    }
+
+    .faqIntro {
+        margin-bottom: 24px;
+    }
+
+    .faqItem {
+        padding: 0;
+    }
+
+    .faqTrigger {
+        padding: 20px 18px;
+    }
+
+    .faqQuestion {
+        font-size: 22px;
+    }
+
+    .faqIcon {
+        width: 34px;
+        height: 34px;
+    }
+
+    .faqChevron {
+        width: 9px;
+        height: 9px;
+    }
+
+    .faqAnswer {
+        padding: 0 18px 20px;
+    }
+
     .sourcesCard h2 {
         font-size: 16px;
+    }
+
+    .sourcesHeader {
+        margin-bottom: 20px;
     }
 
     .sourcesIntro {

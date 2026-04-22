@@ -104,7 +104,9 @@ function collectMatchedAllergens(sourceText, allergies) {
 function getPetKeywords(pet) {
     return [
         pet?.name,
+        pet?.breed,
         ...(Array.isArray(pet?.allergies) ? pet.allergies : []),
+        ...(Array.isArray(pet?.intolerances) ? pet.intolerances : []),
         ...(Array.isArray(pet?.diseases) ? pet.diseases : []),
     ]
         .map((value) => normalizeText(value).trim())
@@ -359,7 +361,10 @@ function buildAllergenCheck(text, petInfo, petWarningsByIndex = []) {
     const pets = petInfo.pets.map((pet, index) => {
         const warningText = Array.isArray(petWarningsByIndex) ? (petWarningsByIndex[index] || []) : [];
         const sourceText = [text, ...warningText].filter(Boolean).join(" ");
-        const matchedAllergens = collectMatchedAllergens(sourceText, pet.allergies);
+        const matchedAllergens = collectMatchedAllergens(sourceText, [
+            ...(Array.isArray(pet?.allergies) ? pet.allergies : []),
+            ...(Array.isArray(pet?.intolerances) ? pet.intolerances : []),
+        ]);
 
         return {
             name: pet.name,
