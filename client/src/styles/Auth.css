@@ -23,7 +23,7 @@
     border: 2px solid var(--color-accent);
     border-radius: 24px;
     padding: 32px 28px 24px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 20px 50px var(--theme-switcher-shadow);
 }
 
 .loginModalClose {
@@ -171,10 +171,10 @@
 .loginMessage {
     margin-top: 16px;
     font-size: 14px;
-    color: rgba(234, 214, 182, 0.82);
+    color: var(--login-subheader-text);
 }
 
 .inputError {
-    border-color: #C0392B !important;
-    background: #fff0f0;
+    border-color: var(--color-error-text) !important;
+    background: var(--color-error-bg);
 }

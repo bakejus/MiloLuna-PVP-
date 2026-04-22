@@ -65,7 +65,7 @@
     border: 1px solid var(--color-panel-border-soft);
     border-radius: 22px;
     padding: 24px 26px;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 18px 42px var(--theme-switcher-shadow);
 }
 
 .homeInstructions h2 {
@@ -97,7 +97,7 @@
     font-weight: 700;
     cursor: pointer;
     transition: transform 0.15s ease, background 0.2s ease;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    box-shadow: 0 8px 24px var(--theme-switcher-shadow);
 }
 
 .startBtn:hover {

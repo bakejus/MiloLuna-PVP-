@@ -69,6 +69,22 @@
     --color-error-text: #ffb3b3;
     --color-danger-bg: rgba(220, 80, 80, 0.18);
     --color-danger-text: #ffb3b3;
+    --color-highlight-claim-bg: rgba(255, 196, 0, 0.16);
+    --color-highlight-claim-shadow: rgba(255, 196, 0, 0.38);
+    --color-highlight-claim-hover-bg: rgba(255, 196, 0, 0.28);
+    --color-highlight-claim-hover-shadow: rgba(255, 196, 0, 0.6);
+    --color-highlight-allergen-bg: rgba(255, 120, 196, 0.18);
+    --color-highlight-allergen-shadow: rgba(255, 120, 196, 0.48);
+    --color-highlight-allergen-hover-bg: rgba(255, 120, 196, 0.3);
+    --color-highlight-allergen-hover-shadow: rgba(255, 120, 196, 0.7);
+    --color-highlight-combined-start: rgba(255, 120, 196, 0.2);
+    --color-highlight-combined-end: rgba(255, 196, 0, 0.16);
+    --color-highlight-combined-hover-start: rgba(255, 120, 196, 0.28);
+    --color-highlight-combined-hover-end: rgba(255, 196, 0, 0.24);
+    --color-highlight-combined-border: rgba(255, 120, 196, 0.28);
+    --color-highlight-combined-shadow: rgba(255, 196, 0, 0.55);
+    --color-highlight-combined-hover-shadow: rgba(255, 196, 0, 0.72);
+    --color-highlight-active-text: #fff7dc;
 }
 
 :root[data-theme="pastel"] {

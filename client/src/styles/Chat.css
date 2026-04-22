@@ -68,7 +68,7 @@
     border-radius: 50%;
     border: 2px solid var(--assistant-bubble-border);
     background: var(--assistant-bubble-start);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 8px 20px var(--theme-switcher-shadow);
     overflow: hidden;
     flex-shrink: 0;
 }
@@ -99,7 +99,7 @@
     background: linear-gradient(180deg, var(--assistant-bubble-start) 0%, var(--assistant-bubble-end) 100%);
     color: var(--assistant-bubble-text);
     border: 2px solid var(--assistant-bubble-border);
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 14px 32px var(--theme-switcher-shadow);
     border-bottom-left-radius: 8px;
 }
 
@@ -117,7 +117,7 @@
 }
 
 .aiUploadedImagePreviewTrigger img {
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 6px 18px var(--theme-switcher-shadow);
 }
 
 .aiUploadedImagePreviewTrigger:focus-visible {
@@ -130,7 +130,7 @@
     position: fixed;
     inset: 0;
     z-index: 150;
-    background: rgba(0, 0, 0, 0.82);
+    background: var(--highlight-explanation-floating-bg);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -151,7 +151,7 @@
     max-height: 100%;
     object-fit: contain;
     border-radius: 14px;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 20px 40px var(--theme-switcher-shadow);
 }
 
 .aiImageLightboxClose {
@@ -161,9 +161,9 @@
     width: 42px;
     height: 42px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.32);
-    background: rgba(0, 0, 0, 0.28);
-    color: #fff;
+    border: 1px solid var(--highlight-explanation-border);
+    background: var(--highlight-explanation-bg);
+    color: var(--color-text-light);
     font-size: 28px;
     line-height: 1;
     cursor: pointer;
@@ -174,7 +174,7 @@
 }
 
 .aiImageLightboxClose:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: var(--theme-option-hover);
     transform: translateY(-1px);
 }
 
@@ -189,8 +189,8 @@
     margin-top: 12px;
     padding: 12px 14px;
     border-radius: 14px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: var(--theme-option-bg);
+    border: 1px solid var(--color-panel-border-soft);
 }
 
 .aiExtractedTextLabel {
@@ -223,42 +223,42 @@
 }
 
 .aiHighlightedTextButtonClaim {
-    background: rgba(255, 196, 0, 0.16);
-    box-shadow: inset 0 -0.12em 0 rgba(255, 196, 0, 0.38);
+    background: var(--color-highlight-claim-bg);
+    box-shadow: inset 0 -0.12em 0 var(--color-highlight-claim-shadow);
 }
 
 .aiHighlightedTextButtonAllergen {
-    background: rgba(255, 120, 196, 0.18);
-    box-shadow: inset 0 -0.12em 0 rgba(255, 120, 196, 0.48);
+    background: var(--color-highlight-allergen-bg);
+    box-shadow: inset 0 -0.12em 0 var(--color-highlight-allergen-shadow);
 }
 
 .aiHighlightedTextButtonCombined {
-    background: linear-gradient(180deg, rgba(255, 120, 196, 0.2) 0%, rgba(255, 196, 0, 0.16) 100%);
-    box-shadow: inset 0 -0.14em 0 rgba(255, 196, 0, 0.55);
-    border: 1px solid rgba(255, 120, 196, 0.28);
+    background: linear-gradient(180deg, var(--color-highlight-combined-start) 0%, var(--color-highlight-combined-end) 100%);
+    box-shadow: inset 0 -0.14em 0 var(--color-highlight-combined-shadow);
+    border: 1px solid var(--color-highlight-combined-border);
 }
 
 .aiHighlightedTextButton:hover,
 .aiHighlightedTextButton.active {
-    color: #fff7dc;
+    color: var(--color-highlight-active-text);
 }
 
 .aiHighlightedTextButtonClaim:hover,
 .aiHighlightedTextButtonClaim.active {
-    background: rgba(255, 196, 0, 0.28);
-    box-shadow: inset 0 -0.14em 0 rgba(255, 196, 0, 0.6);
+    background: var(--color-highlight-claim-hover-bg);
+    box-shadow: inset 0 -0.14em 0 var(--color-highlight-claim-hover-shadow);
 }
 
 .aiHighlightedTextButtonAllergen:hover,
 .aiHighlightedTextButtonAllergen.active {
-    background: rgba(255, 120, 196, 0.3);
-    box-shadow: inset 0 -0.14em 0 rgba(255, 120, 196, 0.7);
+    background: var(--color-highlight-allergen-hover-bg);
+    box-shadow: inset 0 -0.14em 0 var(--color-highlight-allergen-hover-shadow);
 }
 
 .aiHighlightedTextButtonCombined:hover,
 .aiHighlightedTextButtonCombined.active {
-    background: linear-gradient(180deg, rgba(255, 120, 196, 0.28) 0%, rgba(255, 196, 0, 0.24) 100%);
-    box-shadow: inset 0 -0.16em 0 rgba(255, 196, 0, 0.72);
+    background: linear-gradient(180deg, var(--color-highlight-combined-hover-start) 0%, var(--color-highlight-combined-hover-end) 100%);
+    box-shadow: inset 0 -0.16em 0 var(--color-highlight-combined-hover-shadow);
 }
 
 .aiHighlightExplanationCard {
@@ -281,7 +281,7 @@
     max-height: min(70vh, 560px);
     overflow: auto;
     background: var(--highlight-explanation-floating-bg);
-    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.22);
+    box-shadow: 0 22px 48px var(--theme-switcher-shadow);
     backdrop-filter: blur(12px);
 }
 
@@ -325,7 +325,7 @@
 }
 
 .aiHighlightExplanationClose:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--theme-option-hover);
     transform: translateY(-1px);
 }
 
@@ -379,7 +379,7 @@
     padding: 6px 10px;
     border-radius: 999px;
     border: 1px solid var(--highlight-explanation-border);
-    background: rgba(127, 127, 127, 0.08);
+    background: var(--theme-option-bg);
     transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
 }
 
@@ -388,8 +388,8 @@
 }
 
 .aiClaimSourcesSummary:hover {
-    background: rgba(127, 127, 127, 0.12);
-    border-color: rgba(255, 255, 255, 0.18);
+    background: var(--theme-option-hover);
+    border-color: var(--color-panel-border-soft);
     transform: translateY(-1px);
 }
 
@@ -407,7 +407,7 @@
     height: 20px;
     padding: 0 6px;
     border-radius: 999px;
-    background: rgba(127, 127, 127, 0.12);
+    background: var(--theme-option-hover);
     font-size: 11px;
     font-weight: 700;
     line-height: 20px;
@@ -420,7 +420,7 @@
     width: 18px;
     height: 18px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--theme-option-bg);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -438,7 +438,7 @@
 }
 
 .aiClaimSources[open] .aiClaimSourcesToggle {
-    background: rgba(255, 255, 255, 0.14);
+    background: var(--theme-option-hover);
 }
 
 .aiClaimSources[open] .aiClaimSourcesChevron {
@@ -456,15 +456,15 @@
     padding: 10px 12px;
     border-radius: 12px;
     border: 1px solid var(--highlight-explanation-border);
-    background: rgba(127, 127, 127, 0.08);
+    background: var(--theme-option-bg);
     color: inherit;
     text-decoration: none;
     transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 
 .aiClaimSourceCard:hover {
-    background: rgba(127, 127, 127, 0.14);
-    border-color: rgba(255, 255, 255, 0.18);
+    background: var(--theme-option-hover);
+    border-color: var(--color-panel-border-soft);
     transform: translateY(-1px);
 }
 
@@ -510,7 +510,7 @@
 .aiHighlightExplanationAllergen + .aiHighlightExplanationAllergen,
 .aiHighlightExplanationPet + .aiHighlightExplanationPet {
     padding-top: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid var(--color-panel-border-soft);
 }
 
 @media (max-width: 768px) {
@@ -582,7 +582,7 @@
     border-radius: 16px;
     border: 1px solid var(--assistant-bubble-border);
     background: var(--color-panel-overlay);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    box-shadow: inset 0 1px 0 var(--color-panel-border-soft);
 }
 
 .aiAnalysisConfidenceValue {
@@ -664,7 +664,7 @@
 }
 
 .secondaryAnalysisBtn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--theme-option-hover);
     border-color: var(--color-accent);
     transform: translateY(-1px);
 }
@@ -676,7 +676,7 @@
 
 .aiDetailErrorText {
     margin: 10px 0 0;
-    color: #d14f4f;
+    color: var(--color-error-text);
     font-size: 14px;
 }
 
@@ -762,7 +762,7 @@
 }
 
 .aiAddImageBtn:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--theme-option-hover);
     transform: translateY(-1px);
     border-color: var(--color-accent);
 }
@@ -771,7 +771,7 @@
     margin-top: 12px;
     border-radius: 14px;
     border: 1px solid var(--color-chat-icon-border);
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--theme-option-bg);
     padding: 10px;
     display: flex;
     align-items: center;
@@ -837,7 +837,7 @@
 }
 
 .aiComposerImagePreviewRemove:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--theme-option-hover);
 }
 
 .aiMiniSelect {

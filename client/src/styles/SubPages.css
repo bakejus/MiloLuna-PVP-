@@ -115,7 +115,7 @@
 .aboutVisualFrame {
     position: relative;
     min-height: 340px;
-    border: 14px solid rgba(130, 106, 83, 0.16);
+    border: 14px solid var(--color-panel-border-soft);
     border-radius: 28px;
     background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent),
