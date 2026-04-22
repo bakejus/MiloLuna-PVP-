@@ -10,6 +10,7 @@ const upload = multer({
     storage: multer.memoryStorage(),
     limits: {
         fileSize: 10 * 1024 * 1024, // 10 MB
+        files: 4,
     },
 });
 
@@ -55,40 +56,51 @@ async function normalizeImageForOcr(buffer, mimetype) {
     };
 }
 
-router.post("/", attachUserIfPresent, upload.single("image"), async (req, res) => {
+router.post("/", attachUserIfPresent, upload.array("images", 4), async (req, res) => {
     try {
-        const orgBuffer = req.file?.buffer;
-        if (!orgBuffer) {
-            return res.status(400).json({ error: "No image provided" });
+        const files = req.files;
+        if (!files || files.length === 0) {
+            return res.status(400).json({ error: "Nepridėta jokių nuotraukų." });
         }
-
-        // jau normalizuota
-        const normalizedImage = await normalizeImageForOcr(orgBuffer, req.file?.mimetype);
-        const imageBuffer = normalizedImage.buffer;
-        const mimeType = normalizedImage.mimetype;
+        if (files.length > 4) {
+            return res.status(400).json({ error: "Galite įkelti ne daugiau kaip 4 nuotraukas." });
+        }
 
         const inputText = String(req.body?.inputText || "").trim();
         const detailLevel = req.body?.detailLevel === "full" ? "full" : "brief";
         const saveAnalysis = toBoolean(req.body?.saveAnalysis, true);
+
+        const processingResults = await Promise.all(files.map(async (file) => {
+            const normalized = await normalizeImageForOcr(file.buffer, file.mimetype);
+            const extracted = await extractTextFromImage(normalized.buffer, normalized.mimetype);
+
+            return {
+                ocrText: extracted.text?.trim() || "",
+                dataUrl: `data:${normalized.mimetype};base64,${normalized.buffer.toString("base64")}`,
+                fileName: file.originalname
+            };
+        }));
+
+        const ocrResults = processingResults.map(r => r.ocrText).filter(Boolean);
+        const processedImageUrls = processingResults.map(r => r.dataUrl);
+        const fileNames = processingResults.map(r => r.fileName);
+
+        const combinedOcrText = ocrResults.join("\n\n");
+        const textToAnalyze = [combinedOcrText, inputText].filter(Boolean).join("\n\n");
+
+        if (!textToAnalyze) {
+            return res.status(400).json({ error: "Nepavyko gauti teksto analizei iš pateiktų nuotraukų." });
+        }
+
         const existingClaims = (() => {
             if (!req.body?.existingClaims) return [];
             try {
-                return JSON.parse(req.body.existingClaims);
-            } catch (error) {
+                const parsed = JSON.parse(req.body.existingClaims);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
                 return [];
             }
         })();
-        const imageDataUrl = `data:${mimeType};base64,${imageBuffer.toString("base64")}`;
-        const imageFileName = req.file?.originalname || "";
-        const inputMode = "image";
-
-        const extracted = await extractTextFromImage(imageBuffer, mimeType);
-        const ocrText = extracted.text?.trim() || "";
-
-        const textToAnalyze = [ocrText, inputText].filter(Boolean).join("\n\n");
-        if (!textToAnalyze) {
-            return res.status(400).json({ error: "Nepavyko gauti teksto analizei." });
-        }
 
         const petInfo = req.user
             ? { hasPets: req.user.hasPets, pets: req.user.pets }
@@ -96,36 +108,41 @@ router.post("/", attachUserIfPresent, upload.single("image"), async (req, res) =
 
         const { data, resultForDb } = await analyzeText(textToAnalyze, petInfo, {
             detailLevel,
-            existingClaims: Array.isArray(existingClaims) ? existingClaims : [],
+            existingClaims,
         });
 
         if (saveAnalysis) {
-            const doc = await Analysis.create({
+            await Analysis.create({
                 inputText: inputText || "",
-                inputMode,
-                ocrText,
-                imageFileName,
-                imageDataUrl,
+                inputMode: "image",
+                ocrText: combinedOcrText,
+                imageFileName: fileNames,      
+                imageDataUrl: processedImageUrls, 
+                result: resultForDb,
                 title: data.title || "",
                 ...(req.user?._id ? { userId: req.user._id } : {}),
                 ...(req.user?.email ? { userEmail: req.user.email.trim().toLowerCase() } : {}),
-                result: resultForDb,
             });
 
-            console.log("Saved image analysis to MongoDB:", doc._id.toString());
+            console.log("Saved batch image analysis to MongoDB.");
         }
+
         return res.json({
             ...data,
-            ocrText,
+            ocrText: combinedOcrText
         });
+
     } catch (err) {
         console.error("analyze-image error:", err);
 
+        if (err.code === "LIMIT_FILE_COUNT") {
+            return res.status(400).json({ error: "Galite įkelti ne daugiau kaip 4 nuotraukas." });
+        }
         if (err.code === "LIMIT_FILE_SIZE") {
-            return res.status(413).json({ error: "Nuotrauka per didelė. Maksimalus dydis: 10 MB." });
+            return res.status(413).json({ error: "Viena iš nuotraukų per didelė. Maksimalus dydis: 10 MB." });
         }
 
-        return res.status(500).json({ error: err.message || "Nepavyko atlikti analizės." });
+        return res.status(500).json({ error: "Serverio klaida apdorojant nuotraukas." });
     }
 });
 
