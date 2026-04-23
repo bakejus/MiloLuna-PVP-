@@ -1195,53 +1195,59 @@ export default function Chat() {
                     {submittedMessage && (
                         <div className="aiMessage aiMessageUser">
                             <div className={submittedMessage.type === 'image' ? "aiMessageBubble aiMessageBubbleImage" : "aiMessageBubble"}>
-                                {submittedMessage && (
+                                {submittedMessage.type === 'image' && (
                                     <div className="aiMessage aiMessageUser">
-                                        <div className={submittedMessage.type === 'image' ? "aiMessageBubble aiMessageBubbleImage" : "aiMessageBubble"}>
-                                            {submittedMessage.type === 'text' ? (
-                                                renderHighlightedBlock(submittedMessage.content, highlightItems, "input-text", "aiUserTextBlock")
-                                            ) : (
-                                                <>
-                                                    <div className="aiStackWrapper">
-                                                        {submittedMessage.imageDataUrls && submittedMessage.imageDataUrls.map((url, idx) => (
-                                                            <button
-                                                                key={idx}
-                                                                type="button"
-                                                                className="aiStackItem"
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    openImagePreview(url);
-                                                                }}
-                                                                style={{
-                                                                    zIndex: 10 + idx,
-                                                                    // Static position in the stack (no hover movement)
-                                                                    transform: `translate(${idx * 35}px, ${idx * 8}px)`
-                                                                }}
-                                                            >
-                                                                <img
-                                                                    src={url}
-                                                                    alt={`Nuotrauka ${idx + 1}`}
-                                                                    className="aiStackImg"
-                                                                />
-                                                            </button>
-                                                        ))}
+                                        <div className="aiMessageBubble aiMessageBubbleImage" style={{ overflow: 'visible' }}>
+                                            <div className="aiStackWrapper" style={{
+                                                position: 'relative',
+                                                height: '220px',
+                                                marginBottom: '20px',
+                                                width: '100%',
+                                                display: 'block'
+                                            }}>
+                                                {submittedMessage.imageDataUrls && submittedMessage.imageDataUrls.map((url, idx) => (
+                                                    <button
+                                                        key={idx}
+                                                        type="button"
+                                                        className="aiStackItem"
+                                                        onClick={() => openImagePreview(url)}
+                                                        style={{
+                                                            position: 'absolute',
+                                                            top: 0,
+                                                            left: 0,
+                                                            zIndex: 10 + idx,
+                                                            transform: `translate(${idx * 35}px, ${idx * 8}px)`,
+                                                            width: '180px',
+                                                            height: '180px',
+                                                            padding: 0,
+                                                            border: '3px solid white',
+                                                            borderRadius: '16px',
+                                                            overflow: 'hidden',
+                                                            boxShadow: '0 6px 15px rgba(0,0,0,0.2)',
+                                                            cursor: 'pointer'
+                                                        }}
+                                                    >
+                                                        <img
+                                                            src={url}
+                                                            alt=""
+                                                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                                                        />
+                                                    </button>
+                                                ))}
+                                            </div>
+                                            <div className="aiImageMessageTextContent" style={{ position: 'relative', clear: 'both' }}>
+                                                {submittedMessage.ocrText && (
+                                                    <div className="aiExtractedTextCard">
+                                                        <div className="aiExtractedTextLabel">Atpažintas tekstas</div>
+                                                        {renderHighlightedBlock(formatOcrPreview(submittedMessage.ocrText), highlightItems, "ocr-text", "aiExtractedTextValue")}
                                                     </div>
-            
-                                                    <div className="aiImageMessageTextContent">
-                                                        {submittedMessage.ocrText && (
-                                                            <div className="aiExtractedTextCard">
-                                                                <div className="aiExtractedTextLabel">Atpažintas tekstas</div>
-                                                                {renderHighlightedBlock(formatOcrPreview(submittedMessage.ocrText), highlightItems, "ocr-text", "aiExtractedTextValue")}
-                                                            </div>
-                                                        )}
-                                                        {submittedMessage.extraText && (
-                                                            <div className="aiUserExtraText">
-                                                                {renderHighlightedBlock(submittedMessage.extraText, highlightItems, "extra-text", "aiUserTextBlock")}
-                                                            </div>
-                                                        )}
+                                                )}
+                                                {submittedMessage.extraText && (
+                                                    <div className="aiUserExtraText">
+                                                        {renderHighlightedBlock(submittedMessage.extraText, highlightItems, "extra-text", "aiUserTextBlock")}
                                                     </div>
-                                                </>
-                                            )}
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
                                 )}
