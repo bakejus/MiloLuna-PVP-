@@ -46,6 +46,19 @@ class PetInfo(BaseModel):
     pets: List[Pet] = []
 
 
+class PetAssessment(BaseModel):
+    name: str = Field(
+        description="Exact pet name from the provided petInfo when available",
+    )
+    type: Literal["suo", "kate"] = Field(
+        description="Pet type copied from the provided petInfo",
+    )
+    warnings: List[str] = Field(
+        default_factory=list,
+        description="Warnings that apply only to this pet, such as disease, age, allergy, intolerance, or suitability concerns",
+    )
+
+
 class Claim(BaseModel):
     text: str = Field(
         description="The exact risky claim phrase from the user text when possible; keep it short, clickable, and stable across re-analysis",
@@ -107,6 +120,10 @@ class AnalysisResponse(BaseModel):
         default_factory=list,
         description="Risky or misleading claims found in the text, including vague or generic claims when the vagueness itself is misleading or weakly supported",
     )
+    pet_assessments: List[PetAssessment] = Field(
+        default_factory=list,
+        description="Per-pet suitability warnings. Return one item for each provided pet when petInfo is available.",
+    )
     sources: List[Source] = Field(
         default_factory=list,
         description="Grounded sources used during the analysis",
@@ -145,8 +162,12 @@ SVARBU:
   `medium` = dalis išvadų pagrįstos, bet trūksta konteksto;
   `low` = tekstas neaiškus, labai neišsamus arba trūksta pagrindo.
 - Jei pateikta augintinio informacija, naudok ją kaip papildomą kontekstą.
-- `summary` pateik aukšto lygio 2-3 sakiniais: bendras įvertinimas ir, jei aktualu, ar produktas tinka augintiniui. Neperkelk ten ilgų ingredientų, alergijų ar pasikartojančių rizikų sąrašų.
-- Augintiniui specifines rizikas, neatitikimus ar netinkamumą kelk į `errors`, o tai, ko trūksta tvirtesniam vertinimui, dėk į `missing_info`.
+- Jei pateikta kelių augintinių informacija, kiekvieną augintinį vertink atskirai.
+- `summary` pateik aukšto lygio 2-3 sakiniais: bendras įvertinimas ir, jei aktualu, ar produktas tinka pateiktiems augintiniams. Neperkelk ten ilgų ingredientų, alergijų ar pasikartojančių rizikų sąrašų.
+- `pet_assessments` lauke grąžink po vieną elementą kiekvienam pateiktam augintiniui ta pačia tvarka, išlaikant tą patį `name` ir `type`.
+- Į `pet_assessments[].warnings` dėk tik tam konkrečiam augintiniui taikomas rizikas, neatitikimus ar netinkamumą.
+- Jei perspėjimas taikomas abiem augintiniams, pakartok jį abiejuose atitinkamuose `pet_assessments` elementuose.
+- Į `errors` dėk tik bendras produkto rizikas, kurios nėra skirtos vienam konkrečiam augintiniui, o tai, ko trūksta tvirtesniam vertinimui, dėk į `missing_info`.
 - Į `claims` trauk tik aiškiai tekste esančius arba labai tiesiogiai iš formuluotės išplaukiančius rizikingus teiginius. Neišgalvok naujų teiginių.
 - Nevenk įtraukti miglotų, bendrinių ar per abstrakčių teiginių, jei būtent jų neaiškumas, bendrumas ar nepatikrinamumas yra problema.
 - Jei teiginys skamba kaip pažadas, pranašumo užuomina ar kokybės implikacija, bet nėra pakankamai konkretus ar pagrįstas, jis gali būti `claim`, net jei formuluotė labai trumpa ar bendra.
@@ -191,6 +212,9 @@ def build_prompt(req: AnalyzeRequest, text: str) -> str:
 
     VARTOTOJO AUGINTINIO INFORMACIJA:
     {json.dumps(pet_context, ensure_ascii=False, indent=2)}
+
+    Jei pateikta `pets`, `pet_assessments` masyve grąžink tiek pat elementų ta pačia tvarka.
+    Nenaudok bendrinių perspėjimų keliems augintiniams viename elemente.
     """
 
     if req.detailLevel == "full" and req.existingClaims:

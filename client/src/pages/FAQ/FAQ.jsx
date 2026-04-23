@@ -2,16 +2,81 @@ import { useState } from "react";
 
 const faqItems = [
     {
-        question: "Klausimas 1",
-        answer: "Atsakymas 1",
+        question: "Ką daro ši svetainė?",
+        answer:
+            "Ši svetainė analizuoja ant augintinių maisto pakuočių esančius teiginius ir padeda vartotojams įvertinti jų patikimumą.",
     },
     {
-        question: "Klausimas 2",
-        answer: "Atsakymas 2",
+        question: "Kam skirta ši svetainė?",
+        answer:
+            "Svetainė skirta šunų ir kačių savininkams, kurie nori geriau suprasti gyvūnų maisto sudėtį ir priimti labiau pagrįstus sprendimus.",
     },
     {
-        question: "Klausimas 3",
-        answer: "Atsakymas 3",
+        question: "Kokių augintinių maistą galima analizuoti?",
+        answer: "Šiuo metu svetainėje galima analizuoti šunų ir kačių maisto produktus.",
+    },
+    {
+        question: "Ar visi produktai gali būti analizuojami?",
+        answer:
+            "Gali būti analizuojami visi kačių ir šunų maisto produktai, turintys gamintojo aprašymą ir sudėties informaciją.",
+    },
+    {
+        question: "Ar svetaine galima naudotis neprisijungus?",
+        answer:
+            "Taip, svetaine galima naudotis ir neprisijungus, tačiau tokiu atveju negalėsite išsaugoti atliktų produkto analizių.",
+    },
+    {
+        question: "Ar svetainė yra nemokama?",
+        answer:
+            "Svetainė siūlo tiek nemokamą, tiek mokamą planą. Daugiau informacijos apie planus galite rasti plano keitimo puslapyje.",
+    },
+    {
+        question: "Kaip atlikti analizę?",
+        answer:
+            "Norėdami atlikti analizę, pradiniame puslapyje paspauskite mygtuką „Pradėti“ ir įkelkite informaciją apie produktą, kurį norite analizuoti, į lauką su užrašu „Įrašykite produkto sudėtį arba papildomą informaciją...“. Įvedę visą turimą informaciją, spauskite mygtuką „Analizuoti“.",
+    },
+    {
+        question: "Kokią informaciją turėčiau pateikti, kad gaučiau tiksliausią atsakymą?",
+        answer:
+            "Geriausia pateikti produkto aprašymą iš gamintojo svetainės arba elektroninės parduotuvės, kurioje perkate produktą, taip pat informaciją nuo pačios pakuotės, įskaitant sudėtį.",
+    },
+    {
+        question: "Ar galima įkelti produkto nuotrauką?",
+        answer:
+            "Taip, svetainėje galite įkelti produkto nuotrauką, iš kurios automatiškai ištraukiamas ant pakuotės esantis tekstas.",
+    },
+    {
+        question: "Kiek nuotraukų galiu įkelti?",
+        answer: "Vienai analizei galima įkelti daugiausia 4 produkto nuotraukas.",
+    },
+    {
+        question: "Ar įkėlus nuotrauką galiu pridėti daugiau informacijos apie produktą?",
+        answer:
+            "Taip, galite, ir net rekomenduojame tai daryti, nes ne visa informacija nuo pakuotės gali būti tiksliai nuskaityta vien iš nuotraukos.",
+    },
+    {
+        question: "Ar galiu visiškai pasitikėti pateiktais rezultatais?",
+        answer:
+            "Nors svetainė siekia pateikti kuo tikslesnę informaciją, rezultatai yra grįsti dirbtiniu intelektu ir viešai prieinama informacija, todėl juos reikėtų vertinti kaip pagalbinę, o ne pagrindinę informaciją. Dirbtinis intelektas gali klysti, todėl visada rekomenduojame pasitarti su veterinaru.",
+    },
+    {
+        question: "Ar ši svetainė pakeičia veterinaro rekomendacijas?",
+        answer:
+            "Ne, ši sistema nepakeičia veterinaro konsultacijos ir yra skirta tik informaciniams tikslams.",
+    },
+    {
+        question: "Ką daryti, jei produktas nerandamas arba analizė nepavyksta?",
+        answer:
+            "Tokiu atveju rekomenduojame pabandyti įkelti aiškesnę nuotrauką arba pateikti daugiau informacijos apie produktą ir bandyti dar kartą. Jei analizė vis tiek nepavyksta, susisiekite su mumis el. paštu test@gmail.com.",
+    },
+    {
+        question: "Ar mano pateikti duomenys yra saugomi?",
+        answer: "Vartotojų duomenys yra tvarkomi laikantis privatumo politikos.",
+    },
+    {
+        question: "Kam naudojami mano pateikti duomenys?",
+        answer:
+            "Pateikti duomenys naudojami tik analizei atlikti ir sistemos veikimui gerinti.",
     },
 ];
 
@@ -48,8 +113,8 @@ export default function FAQ() {
                     <div className="faqIntro">
                         <h1>DUK</h1>
                         <p>
-                            Čia bus pateikti dažniausiai užduodami klausimai ir atsakymai apie
-                            svetainės veikimą, rezultatų interpretavimą ir naudojimą.
+                            Čia rasite dažniausiai užduodamus klausimus ir atsakymus apie
+                            svetainės veikimą, analizės rezultatus ir naudojimą.
                         </p>
                     </div>
 

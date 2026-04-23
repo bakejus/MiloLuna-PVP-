@@ -26,6 +26,15 @@ const ClaimSchema = new mongoose.Schema(
     { _id: false }
 );
 
+const PetAssessmentSchema = new mongoose.Schema(
+    {
+        name: { type: String, default: "" },
+        type: { type: String, default: "" },
+        warnings: { type: [String], default: [] },
+    },
+    { _id: false }
+);
+
 const ResultSchema = new mongoose.Schema(
     {
         rating: { type: Number, min: 1, max: 10 },
@@ -33,6 +42,7 @@ const ResultSchema = new mongoose.Schema(
         detail_level: { type: String, enum: ["brief", "full"], default: "brief" },
         summary: { type: String },
         claims: { type: [ClaimSchema], default: [] },
+        pet_assessments: { type: [PetAssessmentSchema], default: [] },
         sources: { type: [SourceSchema], default: [] },
         missing_info: { type: [String], default: [] },
         model_errors: { type: [String], default: [] },

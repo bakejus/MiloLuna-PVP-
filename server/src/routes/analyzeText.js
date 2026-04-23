@@ -113,122 +113,6 @@ function getPetKeywords(pet) {
         .filter(Boolean);
 }
 
-function hasPetHealthContext(message, petInfo) {
-    const normalizedMessage = normalizeText(message);
-    const hasPets = !!petInfo?.hasPets && Array.isArray(petInfo?.pets) && petInfo.pets.length > 0;
-
-    if (!hasPets) return false;
-
-    const petHealthMarkers = [
-        "alerg",
-        "alergen",
-        "diabet",
-        "liga",
-        "lig",
-        "augintin",
-        "kate",
-        "katems",
-        "kaciu",
-        "suo",
-        "sun",
-        "nepritaikyt",
-        "speciali dieta",
-        "netinkam",
-        "sutrikim",
-    ];
-
-    return petHealthMarkers.some((marker) => normalizedMessage.includes(marker));
-}
-
-function isPetSpecificMessage(message, petInfo, pet) {
-    const normalizedMessage = normalizeText(message);
-    const keywords = getPetKeywords(pet);
-
-    if (keywords.some((keyword) => normalizedMessage.includes(keyword))) {
-        return true;
-    }
-
-    return hasPetHealthContext(normalizedMessage, petInfo);
-}
-
-function separatePetWarnings(errors, petInfo) {
-    if (!Array.isArray(errors) || errors.length === 0) {
-        return { generalErrors: [], petWarningsByIndex: [] };
-    }
-
-    const pets = Array.isArray(petInfo?.pets) ? petInfo.pets : [];
-    const petWarningsByIndex = pets.map(() => []);
-    const generalErrors = [];
-
-    errors.forEach((error) => {
-        const normalizedError = normalizeText(error);
-        let matchedPet = false;
-
-        pets.forEach((pet, index) => {
-            if (isPetSpecificMessage(normalizedError, petInfo, pet)) {
-                petWarningsByIndex[index].push(error);
-                matchedPet = true;
-            }
-        });
-
-        if (!matchedPet) {
-            generalErrors.push(error);
-        }
-    });
-
-    return { generalErrors, petWarningsByIndex };
-}
-
-function splitPetSpecificMessages(messages, petInfo) {
-    if (!Array.isArray(messages) || messages.length === 0) {
-        return { generalMessages: [], petMessagesByIndex: [] };
-    }
-
-    const pets = Array.isArray(petInfo?.pets) ? petInfo.pets : [];
-    const petMessagesByIndex = pets.map(() => []);
-    const generalMessages = [];
-
-    messages.forEach((message) => {
-        const normalizedMessage = normalizeText(message);
-        let matchedPet = false;
-
-        pets.forEach((pet, index) => {
-            if (isPetSpecificMessage(normalizedMessage, petInfo, pet)) {
-                petMessagesByIndex[index].push(message);
-                matchedPet = true;
-            }
-        });
-
-        if (!matchedPet) {
-            generalMessages.push(message);
-        }
-    });
-
-    return { generalMessages, petMessagesByIndex };
-}
-
-function filterPetSpecificClaimReasons(claims, petInfo, petWarningsByIndex) {
-    if (!Array.isArray(claims) || claims.length === 0) {
-        return claims || [];
-    }
-
-    return claims.map((claim) => {
-        const originalReasons = Array.isArray(claim.reasons) ? claim.reasons : [];
-        const { generalMessages, petMessagesByIndex: claimPetMessages } = splitPetSpecificMessages(originalReasons, petInfo);
-
-        claimPetMessages.forEach((messages, index) => {
-            if (Array.isArray(messages) && messages.length > 0) {
-                petWarningsByIndex[index].push(...messages);
-            }
-        });
-
-        return {
-            ...claim,
-            reasons: generalMessages.length > 0 ? generalMessages : originalReasons,
-        };
-    });
-}
-
 function classifyPetWarning(message) {
     const normalizedMessage = normalizeText(message);
 
@@ -324,32 +208,64 @@ function compressPetWarnings(warnings, pet) {
     return uniqueWarnings.slice(0, 3);
 }
 
-function filterPetSpecificSummary(summary, petInfo, petWarningsByIndex) {
-    if (!summary || typeof summary !== "string") {
-        return summary;
+function normalizePetAssessments(petAssessments, petInfo) {
+    const pets = Array.isArray(petInfo?.pets) ? petInfo.pets : [];
+    if (pets.length === 0) {
+        return [];
     }
 
-    const summaryParts = summary
-        .split(/(?<=[.!?])\s+/)
-        .map((part) => part.trim())
-        .filter(Boolean);
+    const safeAssessments = Array.isArray(petAssessments) ? petAssessments : [];
+    const usedAssessmentIndexes = new Set();
 
-    if (summaryParts.length === 0) {
-        return summary;
-    }
+    return pets.map((pet, petIndex) => {
+        const normalizedPetName = normalizeText(pet?.name).trim();
+        const normalizedPetType = normalizeText(pet?.type).trim();
 
-    const { generalMessages, petMessagesByIndex } = splitPetSpecificMessages(summaryParts, petInfo);
+        let matchedAssessmentIndex = safeAssessments.findIndex((assessment, assessmentIndex) => {
+            if (usedAssessmentIndexes.has(assessmentIndex)) {
+                return false;
+            }
 
-    petMessagesByIndex.forEach((messages, index) => {
-        if (Array.isArray(messages) && messages.length > 0) {
-            petWarningsByIndex[index].push(...messages);
+            const normalizedAssessmentName = normalizeText(assessment?.name).trim();
+            const normalizedAssessmentType = normalizeText(assessment?.type).trim();
+
+            return (
+                normalizedPetName &&
+                normalizedAssessmentName &&
+                normalizedPetName === normalizedAssessmentName &&
+                normalizedPetType === normalizedAssessmentType
+            );
+        });
+
+        if (matchedAssessmentIndex < 0) {
+            matchedAssessmentIndex = safeAssessments.findIndex((assessment, assessmentIndex) => {
+                if (usedAssessmentIndexes.has(assessmentIndex)) {
+                    return false;
+                }
+
+                const normalizedAssessmentType = normalizeText(assessment?.type).trim();
+                return normalizedPetType && normalizedPetType === normalizedAssessmentType;
+            });
         }
-    });
 
-    return generalMessages.join(" ").trim();
+        if (matchedAssessmentIndex < 0 && petIndex < safeAssessments.length && !usedAssessmentIndexes.has(petIndex)) {
+            matchedAssessmentIndex = petIndex;
+        }
+
+        const matchedAssessment = matchedAssessmentIndex >= 0 ? safeAssessments[matchedAssessmentIndex] : null;
+        if (matchedAssessmentIndex >= 0) {
+            usedAssessmentIndexes.add(matchedAssessmentIndex);
+        }
+
+        return {
+            name: String(pet?.name || matchedAssessment?.name || "").trim(),
+            type: String(pet?.type || matchedAssessment?.type || "").trim(),
+            warnings: uniqueStringList(matchedAssessment?.warnings),
+        };
+    });
 }
 
-function buildAllergenCheck(text, petInfo, petWarningsByIndex = []) {
+function buildAllergenCheck(text, petInfo, petAssessments = []) {
     if (!petInfo?.hasPets || !Array.isArray(petInfo.pets) || petInfo.pets.length === 0) {
         return {
             checked: false,
@@ -359,8 +275,10 @@ function buildAllergenCheck(text, petInfo, petWarningsByIndex = []) {
     }
 
     const pets = petInfo.pets.map((pet, index) => {
-        const warningText = Array.isArray(petWarningsByIndex) ? (petWarningsByIndex[index] || []) : [];
-        const sourceText = [text, ...warningText].filter(Boolean).join(" ");
+        const assessmentWarnings = Array.isArray(petAssessments[index]?.warnings)
+            ? petAssessments[index].warnings
+            : [];
+        const sourceText = [text, ...assessmentWarnings].filter(Boolean).join(" ");
         const matchedAllergens = collectMatchedAllergens(sourceText, [
             ...(Array.isArray(pet?.allergies) ? pet.allergies : []),
             ...(Array.isArray(pet?.intolerances) ? pet.intolerances : []),
@@ -370,7 +288,9 @@ function buildAllergenCheck(text, petInfo, petWarningsByIndex = []) {
             name: pet.name,
             type: pet.type,
             matched_allergens: matchedAllergens,
-            warnings: [],
+            warnings: compressPetWarnings(uniqueStringList(assessmentWarnings), {
+                matched_allergens: matchedAllergens,
+            }),
         };
     });
 
@@ -614,27 +534,16 @@ async function analyzeText(text, petInfo, options = {}) {
     const data = await response.json();
     if (!response.ok) throw new Error("Model error");
 
-    const { generalErrors, petWarningsByIndex } = separatePetWarnings(data.errors, petInfo);
-    const filteredSummary = filterPetSpecificSummary(data.summary, petInfo, petWarningsByIndex);
     data.claims = stabilizeClaims(data.claims, existingClaims, text, maxClaims);
-    data.claims = filterPetSpecificClaimReasons(data.claims, petInfo, petWarningsByIndex);
     data.sources = normalizeSources(data.sources);
-    const allergenCheck = buildAllergenCheck(text, petInfo, petWarningsByIndex);
-
-    allergenCheck.pets = allergenCheck.pets.map((pet, index) => ({
-        ...pet,
-        warnings: compressPetWarnings([...new Set(petWarningsByIndex[index] || [])], pet),
-    }));
-    data.errors = generalErrors;
+    data.pet_assessments = normalizePetAssessments(data.pet_assessments, petInfo);
+    const allergenCheck = buildAllergenCheck(text, petInfo, data.pet_assessments);
 
     data.allergen_check = allergenCheck;
-    if (filteredSummary && filteredSummary.trim()) {
-        data.summary = filteredSummary;
-    }
 
     const resultForDb = {
         ...data,
-        model_errors: data.errors || [],
+        model_errors: Array.isArray(data.errors) ? data.errors : [],
         allergen_check: allergenCheck,
     };
     delete resultForDb.errors;
