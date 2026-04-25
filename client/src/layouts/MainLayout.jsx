@@ -4,7 +4,7 @@ import "../styles/App.css";
 import Login from "../pages/Login/Login.jsx";
 import Register from "../pages/Register/Register.jsx";
 import PetProfileModal from "../pages/PetProfile/PetProfile.jsx";
-import logo from "../assets/logo.png";
+import logo from "../assets/logo.jpg";
 
 const THEMES = ["warm", "pastel", "gray"];
 

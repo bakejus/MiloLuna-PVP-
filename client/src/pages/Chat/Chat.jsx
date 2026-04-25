@@ -1,8 +1,48 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import murkaAvatar from "../../assets/murka.png";
-import reksisAvatar from "../../assets/reksis.png";
+import cat1Avatar from "../../assets/cat1.jpg";
+import cat2Avatar from "../../assets/cat2.jpg";
+import cat3Avatar from "../../assets/cat3.jpg";
+import cat4Avatar from "../../assets/cat4.jpg";
+import cat5Avatar from "../../assets/cat5.jpg";
+import dog1Avatar from "../../assets/dog1.jpg";
+import dog2Avatar from "../../assets/dog2.jpg";
+import dog3Avatar from "../../assets/dog3.jpg";
+import dog4Avatar from "../../assets/dog4.jpg";
+import dog5Avatar from "../../assets/dog5.jpg";
 import "../../styles/App.css";
+
+function getAvatarTierFromRating(value) {
+    const rating = Number(value);
+    if (!Number.isFinite(rating)) {
+        return 3;
+    }
+
+    const clamped = Math.min(10, Math.max(1, rating));
+    if (clamped <= 2) return 1;
+    if (clamped <= 4) return 2;
+    if (clamped <= 6) return 3;
+    if (clamped <= 8) return 4;
+    return 5;
+}
+
+function getAssistantAvatarByRating(isCat, rating) {
+    const tier = getAvatarTierFromRating(rating);
+
+    if (isCat) {
+        if (tier === 1) return cat1Avatar;
+        if (tier === 2) return cat2Avatar;
+        if (tier === 3) return cat3Avatar;
+        if (tier === 4) return cat4Avatar;
+        return cat5Avatar;
+    }
+
+    if (tier === 1) return dog1Avatar;
+    if (tier === 2) return dog2Avatar;
+    if (tier === 3) return dog3Avatar;
+    if (tier === 4) return dog4Avatar;
+    return dog5Avatar;
+}
 
 function getStoredUser() {
     if (typeof window === "undefined") {
@@ -51,8 +91,8 @@ export default function Chat() {
         const normalizedType = normalizePetType(pet?.type);
         return normalizedType === "kate" || normalizedType === "cat";
     });
-    const assistantAvatarSrc = hasCat ? murkaAvatar : reksisAvatar;
-    const assistantAvatarAlt = hasCat ? "Murka" : "Reksis";
+    const assistantAvatarSrc = getAssistantAvatarByRating(hasCat, result?.rating);
+    const assistantAvatarAlt = hasCat ? "Katės asistentas" : "Šuns asistentas";
 
     useEffect(() => {
         const historyAnalysis = location.state?.historyAnalysis;
