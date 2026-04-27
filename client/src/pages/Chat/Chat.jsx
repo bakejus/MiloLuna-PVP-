@@ -100,6 +100,7 @@ function getRequestedPetScope(selectedIndexes, petsLength) {
 }
 
 const CHAT_HISTORY_ANALYSIS_STORAGE_KEY = "chatHistoryAnalysis";
+const CHAT_HISTORY_SELECTED_EVENT = "history-analysis-selected";
 
 export default function Chat() {
     const [storedUser, setStoredUser] = useState(() => getStoredUser());
@@ -123,6 +124,49 @@ export default function Chat() {
     const floatingHighlightCardRef = useRef(null);
     const petPickerRef = useRef(null);
     const location = useLocation();
+
+    function applyHistoryAnalysis(historyAnalysis) {
+        if (!historyAnalysis) {
+            return;
+        }
+
+        setLoading(false);
+        setImageFiles([]);
+        setImageDataUrls([]);
+        const historyUrls = Array.isArray(historyAnalysis.imageDataUrl)
+            ? historyAnalysis.imageDataUrl
+            : (historyAnalysis.imageDataUrl ? [historyAnalysis.imageDataUrl] : []);
+        setInputText('');
+        setDetailLoading(false);
+        setDetailError("");
+        setActiveHighlight(null);
+        setHighlightBaseline(historyAnalysis.result || null);
+        setPreviewImageUrl("");
+        setIsPetPickerOpen(false);
+
+        setSubmittedMessage(
+            historyAnalysis.inputMode === "image"
+                ? {
+                    type: "image",
+                    content: Array.isArray(historyAnalysis.imageFileName)
+                        ? `${historyAnalysis.imageFileName.length} nuotraukos`
+                        : (historyAnalysis.imageFileName || "failas"),
+                    extraText: historyAnalysis.inputText || "",
+                    ocrText: historyAnalysis.ocrText || "",
+                    imageDataUrls: historyUrls,
+                }
+                : {
+                    type: "text",
+                    content: historyAnalysis.inputText || "",
+                }
+        );
+
+        setResult(historyAnalysis.result || null);
+
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
+    }
 
     const hasAnalysisError = !!result?.error;
     const currentPlan = storedUser?.plan === "paid" ? "paid" : "free";
@@ -193,36 +237,21 @@ export default function Chat() {
 
         if (!historyAnalysis) return;
 
-        setLoading(false);
-        setImageFiles([]);
-        const historyUrls = Array.isArray(historyAnalysis.imageDataUrl)
-                ? historyAnalysis.imageDataUrl
-                : (historyAnalysis.imageDataUrl ? [historyAnalysis.imageDataUrl] : []);
-        setInputText('');
-        setDetailLoading(false);
-        setDetailError("");
-        setActiveHighlight(null);
-        setHighlightBaseline(historyAnalysis.result || null);
+        applyHistoryAnalysis(historyAnalysis);
+    }, [location.search, location.state]);
 
-        setSubmittedMessage(
-            historyAnalysis.inputMode === "image"
-                ? {
-                    type: "image",
-                    content: Array.isArray(historyAnalysis.imageFileName)
-                                        ? `${historyAnalysis.imageFileName.length} nuotraukos`
-                                        : (historyAnalysis.imageFileName || "failas"),
-                    extraText: historyAnalysis.inputText || "",
-                    ocrText: historyAnalysis.ocrText || "",
-                   imageDataUrls: historyUrls,
-                }
-                : {
-                    type: "text",
-                    content: historyAnalysis.inputText || "",
-                }
-        );
+    useEffect(() => {
+        if (typeof window === "undefined") {
+            return undefined;
+        }
 
-        setResult(historyAnalysis.result || null);
-    }, [location.state]);
+        function handleHistoryAnalysisSelected(event) {
+            applyHistoryAnalysis(event?.detail || null);
+        }
+
+        window.addEventListener(CHAT_HISTORY_SELECTED_EVENT, handleHistoryAnalysisSelected);
+        return () => window.removeEventListener(CHAT_HISTORY_SELECTED_EVENT, handleHistoryAnalysisSelected);
+    }, []);
 
     useEffect(() => {
         if (userPets.length === 0) {

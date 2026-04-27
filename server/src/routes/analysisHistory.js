@@ -57,7 +57,7 @@ router.put("/:id/title", requireAuth, async (req, res) => {
             },
             { title },
             {
-                returnDocument: "after",
+                new: true,
                 runValidators: true,
             }
         )

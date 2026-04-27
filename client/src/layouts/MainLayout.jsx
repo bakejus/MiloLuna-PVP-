@@ -33,6 +33,36 @@ function getChatTitle(inputText) {
 }
 
 const CHAT_HISTORY_ANALYSIS_STORAGE_KEY = "chatHistoryAnalysis";
+const CHAT_HISTORY_SELECTED_EVENT = "history-analysis-selected";
+
+function getHistoryAnalysisDisplayTitle(chat) {
+    const explicitTitle = String(chat?.title || "").trim();
+    if (explicitTitle) {
+        return explicitTitle;
+    }
+
+    const textTitle = getChatTitle(chat?.inputText);
+    if (textTitle !== "Be pavadinimo") {
+        return textTitle;
+    }
+
+    const ocrTitle = getChatTitle(chat?.ocrText);
+    if (ocrTitle !== "Be pavadinimo") {
+        return ocrTitle;
+    }
+
+    const summaryTitle = getChatTitle(chat?.result?.summary);
+    if (summaryTitle !== "Be pavadinimo") {
+        return summaryTitle;
+    }
+
+    return "Be pavadinimo";
+}
+
+function buildHistoryAnalysisUrl(chat) {
+    const chatId = encodeURIComponent(String(chat?._id || "history"));
+    return `/chat?analysis=${chatId}&ts=${Date.now()}`;
+}
 
 export default function MainLayout() {
     const [historyOpen, setHistoryOpen] = useState(false);
@@ -108,8 +138,7 @@ export default function MainLayout() {
                 // Ignore storage failures and fall back to route state if needed.
             }
 
-            const chatId = encodeURIComponent(String(chat._id || "history"));
-            window.location.assign(`/chat?analysis=${chatId}`);
+            window.location.assign(buildHistoryAnalysisUrl(chat));
             return;
         }
 
@@ -213,7 +242,7 @@ export default function MainLayout() {
     function startRenamingChat(chat) {
         setOpenMenuId(null);
         setRenamingChatId(chat._id);
-        setRenameValue(chat.title || getChatTitle(chat.inputText));
+        setRenameValue(getHistoryAnalysisDisplayTitle(chat));
     }
 
     function cancelRenamingChat() {
@@ -223,7 +252,7 @@ export default function MainLayout() {
     }
 
     async function handleRenameAnalysis(id) {
-        const nextTitle = renameValue.trim().slice(0, 120);
+            const nextTitle = renameValue.trim().slice(0, 120);
 
         try {
             setRenameSaving(true);
@@ -319,10 +348,11 @@ export default function MainLayout() {
         const query = historySearch.trim().toLowerCase();
         if (!query) return true;
 
-        const title = String(chat.title || "").toLowerCase();
+        const title = getHistoryAnalysisDisplayTitle(chat).toLowerCase();
+        const inputText = String(chat.inputText || "").toLowerCase();
         const ocrText = String(chat.ocrText || "").toLowerCase();
 
-        return title.includes(query) || ocrText.includes(query);
+        return title.includes(query) || inputText.includes(query) || ocrText.includes(query);
     });
 
     function renderThemePicker(extraClassName = "") {
@@ -468,9 +498,9 @@ export default function MainLayout() {
                                         className="historyItemText"
                                         type="button"
                                         onClick={() => openHistoryAnalysis(chat)}
-                                        title={chat.title || getChatTitle(chat.inputText)}
+                                        title={getHistoryAnalysisDisplayTitle(chat)}
                                     >
-                                        {chat.title || getChatTitle(chat.inputText)}
+                                        {getHistoryAnalysisDisplayTitle(chat)}
                                     </button>
                                 )}
 

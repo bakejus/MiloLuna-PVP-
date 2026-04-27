@@ -600,6 +600,20 @@ function uniqueStringList(values) {
     )];
 }
 
+function buildAnalysisTitle(...candidates) {
+    const sourceText = candidates
+        .map((value) => String(value || "").trim())
+        .find(Boolean);
+
+    if (!sourceText) {
+        return "";
+    }
+
+    const words = sourceText.split(/\s+/).filter(Boolean);
+    const shortTitle = words.slice(0, 5).join(" ");
+    return words.length > 5 ? `${shortTitle}...` : shortTitle;
+}
+
 function findClaimPosition(sourceText, claimText) {
     const normalizedSource = normalizeText(sourceText);
     const normalizedClaim = normalizeText(claimText).trim();
@@ -853,9 +867,18 @@ router.post("/", attachUserIfPresent, async (req, res) => {
                 inputText: inputText || "",
                 inputMode,
                 ocrText: inputMode === "image" ? ocrText : "",
-                imageFileName,
-                imageDataUrl,
-                title: data.title || "",
+                imageFileName: Array.isArray(imageFileName)
+                    ? imageFileName.filter(Boolean)
+                    : (imageFileName ? [String(imageFileName)] : []),
+                imageDataUrl: Array.isArray(imageDataUrl)
+                    ? imageDataUrl.filter(Boolean)
+                    : (imageDataUrl ? [String(imageDataUrl)] : []),
+                title: buildAnalysisTitle(
+                    data.title,
+                    data.summary,
+                    inputText,
+                    inputMode === "image" ? ocrText : text
+                ),
                 ...(req.user?._id ? { userId: req.user._id } : {}),
                 ...(req.user?.email ? { userEmail: req.user.email.trim().toLowerCase() } : {}),
                 result: resultForDb,
@@ -875,3 +898,4 @@ router.post("/", attachUserIfPresent, async (req, res) => {
 module.exports = router;
 module.exports.analyzeText = analyzeText;
 module.exports.resolvePetInfoForRequest = resolvePetInfoForRequest;
+module.exports.buildAnalysisTitle = buildAnalysisTitle;

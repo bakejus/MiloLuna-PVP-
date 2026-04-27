@@ -86,14 +86,6 @@ function validatePassword(password) {
     return hasMinLength && hasUppercase && hasNumber;
 }
 
-function normalizeLegacyUserFields(user) {
-    if (!user) {
-        return;
-    }
-
-    user.plan = normalizePlan(user.plan);
-}
-
 router.post("/register", async (req, res) => {
     try {
         const { name, email, password } = req.body;
@@ -193,16 +185,25 @@ router.post("/complete-profile", async (req, res) => {
             }
         }
 
-        user.hasPets = hasPets;
-        user.pets = hasPets ? normalizedPets : [];
-        user.profileCompleted = true;
-        normalizeLegacyUserFields(user);
-
-        await user.save({ validateModifiedOnly: true });
+        const updatedUser = await User.findOneAndUpdate(
+            { email: email.toLowerCase() },
+            {
+                $set: {
+                    hasPets,
+                    pets: hasPets ? normalizedPets : [],
+                    profileCompleted: true,
+                    plan: normalizePlan(user.plan),
+                },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
 
         return res.json({
             message: "Profilio informacija išsaugota.",
-            user: serializeUser(user),
+            user: serializeUser(updatedUser),
         });
     } catch (err) {
         console.error("Complete profile error:", err);
@@ -250,17 +251,26 @@ router.put("/profile", requireAuth, async (req, res) => {
             }
         }
 
-        user.name = (name || "").trim();
-        user.hasPets = hasPets;
-        user.pets = hasPets ? normalizedPets : [];
-        user.profileCompleted = true;
-        normalizeLegacyUserFields(user);
-
-        await user.save({ validateModifiedOnly: true });
+        const updatedUser = await User.findByIdAndUpdate(
+            user._id,
+            {
+                $set: {
+                    name: (name || "").trim(),
+                    hasPets,
+                    pets: hasPets ? normalizedPets : [],
+                    profileCompleted: true,
+                    plan: normalizePlan(user.plan),
+                },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
 
         return res.json({
             message: "Profilis atnaujintas.",
-            user: serializeUser(user),
+            user: serializeUser(updatedUser),
         });
     } catch (err) {
         console.error("Update profile error:", err);

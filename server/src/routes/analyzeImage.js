@@ -1,7 +1,7 @@
 const express = require("express");
 const multer = require("multer");
 const Analysis = require("../models/analysis");
-const { analyzeText, resolvePetInfoForRequest } = require("./analyzeText.js");
+const { analyzeText, resolvePetInfoForRequest, buildAnalysisTitle } = require("./analyzeText.js");
 const { attachUserIfPresent, getUserPlan } = require("../middleware/auth");
 const heicConvert = require("heic-convert");
 
@@ -123,7 +123,7 @@ router.post("/", attachUserIfPresent, upload.array("images", 4), async (req, res
                 imageFileName: fileNames,      
                 imageDataUrl: processedImageUrls, 
                 result: resultForDb,
-                title: data.title || "",
+                title: buildAnalysisTitle(data.title, data.summary, inputText, combinedOcrText),
                 ...(req.user?._id ? { userId: req.user._id } : {}),
                 ...(req.user?.email ? { userEmail: req.user.email.trim().toLowerCase() } : {}),
             });
