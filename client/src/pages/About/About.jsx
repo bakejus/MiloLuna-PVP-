@@ -104,46 +104,33 @@ export default function About() {
                 </section>
 
                 <section className="panel subPagePanel aboutSection">
-                    <div className="aboutMissionLayout">
-                        <div className="aboutMissionList">
-                            <article className="aboutFeature">
-                                <div className="aboutFeatureIcon">
-                                    <TargetIcon />
-                                </div>
-                                <div>
-                                    <h2>Misija</h2>
-                                    <p>
-                                        Padėti augintinių savininkams priimti informuotus ir
-                                        pagrįstus sprendimus renkantis maistą savo augintiniui.
-                                    </p>
-                                </div>
-                            </article>
-
-                            <article className="aboutFeature">
-                                <div className="aboutFeatureIcon">
-                                    <EyeIcon />
-                                </div>
-                                <div>
-                                    <h2>Vizija</h2>
-                                    <p>
-                                        Tapti patikimu įrankiu, skatinančiu skaidrumą gyvūnų
-                                        maisto rinkoje ir didinančiu vartotojų kritinį
-                                        mąstymą.
-                                    </p>
-                                </div>
-                            </article>
-                        </div>
-
-                        <aside className="aboutVisualCard" aria-label="Būsima About Us iliustracija">
-                            <p className="aboutVisualNote">
-                                Čia vėliau galima įdėti galutinę šuns ir katės nuotrauką ar
-                                kitą komandos vizualą.
-                            </p>
-                            <div className="aboutVisualFrame">
-                                <div className="aboutVisualSun" />
-                                <div className="aboutVisualLandscape" />
+                    <div className="aboutMissionList">
+                        <article className="aboutFeature">
+                            <div className="aboutFeatureIcon">
+                                <TargetIcon />
                             </div>
-                        </aside>
+                            <div>
+                                <h2>Misija</h2>
+                                <p>
+                                    Padėti augintinių savininkams priimti informuotus ir
+                                    pagrįstus sprendimus renkantis maistą savo augintiniui.
+                                </p>
+                            </div>
+                        </article>
+
+                        <article className="aboutFeature">
+                            <div className="aboutFeatureIcon">
+                                <EyeIcon />
+                            </div>
+                            <div>
+                                <h2>Vizija</h2>
+                                <p>
+                                    Tapti patikimu įrankiu, skatinančiu skaidrumą gyvūnų
+                                    maisto rinkoje ir didinančiu vartotojų kritinį
+                                    mąstymą.
+                                </p>
+                            </div>
+                        </article>
                     </div>
                 </section>
 

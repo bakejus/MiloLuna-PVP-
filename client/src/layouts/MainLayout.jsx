@@ -6,7 +6,11 @@ import Register from "../pages/Register/Register.jsx";
 import PetProfileModal from "../pages/PetProfile/PetProfile.jsx";
 import logo from "../assets/logo.jpg";
 
-const THEMES = ["warm", "pastel", "gray"];
+const THEMES = [
+    { id: "warm", label: "Karamelė" },
+    { id: "pastel", label: "Pastelinė" },
+    { id: "gray", label: "Pilka" },
+];
 
 const tabs = [
     { id: "faq", label: "DUK", path: "/faq" },
@@ -42,16 +46,18 @@ export default function MainLayout() {
     const [lastScrollY, setLastScrollY] = useState(0);
     const [historySearch, setHistorySearch] = useState("");
     const [openMenuId, setOpenMenuId] = useState(null);
+    const [renamingChatId, setRenamingChatId] = useState(null);
+    const [renameValue, setRenameValue] = useState("");
+    const [renameSaving, setRenameSaving] = useState(false);
+    const [themeMenuOpen, setThemeMenuOpen] = useState(false);
 
     const navigate = useNavigate();
     const location = useLocation();
     const user = JSON.parse(localStorage.getItem("user") || "null");
 
-    function cycleTheme() {
-        setActiveTheme((current) => {
-            const idx = THEMES.indexOf(current);
-            return THEMES[(idx + 1) % THEMES.length];
-        });
+    function selectTheme(themeId) {
+        setActiveTheme(themeId);
+        setThemeMenuOpen(false);
     }
 
     useEffect(() => {
@@ -83,7 +89,21 @@ export default function MainLayout() {
 
     useEffect(() => {
         setHistoryOpen(false);
+        setOpenMenuId(null);
+        setRenamingChatId(null);
+        setRenameValue("");
+        setRenameSaving(false);
+        setThemeMenuOpen(false);
     }, [location.pathname]);
+
+    useEffect(() => {
+        if (!historyOpen) {
+            setOpenMenuId(null);
+            setRenamingChatId(null);
+            setRenameValue("");
+            setRenameSaving(false);
+        }
+    }, [historyOpen]);
 
     async function fetchHistory() {
         if (!user?.email) { setChatHistory([]); return; }
@@ -129,9 +149,58 @@ export default function MainLayout() {
         }
     }
 
+    function startRenamingChat(chat) {
+        setOpenMenuId(null);
+        setRenamingChatId(chat._id);
+        setRenameValue(chat.title || getChatTitle(chat.inputText));
+    }
+
+    function cancelRenamingChat() {
+        setRenamingChatId(null);
+        setRenameValue("");
+        setRenameSaving(false);
+    }
+
+    async function handleRenameAnalysis(id) {
+        const nextTitle = renameValue.trim().slice(0, 120);
+
+        try {
+            setRenameSaving(true);
+            const token = localStorage.getItem("token");
+
+            const res = await fetch(`/analysisHistory/${id}/title`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: JSON.stringify({ title: nextTitle }),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok || data.error) {
+                setRenameSaving(false);
+                alert(data.error || "Nepavyko pervadinti analizės.");
+                return;
+            }
+
+            setChatHistory((prev) => prev.map((item) => (
+                item._id === id
+                    ? { ...item, title: data.analysis?.title ?? nextTitle }
+                    : item
+            )));
+            cancelRenamingChat();
+        } catch {
+            alert("Nepavyko pervadinti analizės.");
+            setRenameSaving(false);
+        }
+    }
+
     useEffect(() => {
         function handleClickOutside() {
             setOpenMenuId(null);
+            setThemeMenuOpen(false);
         }
 
         window.addEventListener("click", handleClickOutside);
@@ -184,6 +253,7 @@ export default function MainLayout() {
 
     const displayName = user?.name?.trim() || user?.email?.split("@")[0] || "Naudotojas";
     const userInitials = displayName.charAt(0).toUpperCase();
+    const activeThemeLabel = THEMES.find((theme) => theme.id === activeTheme)?.label || "Karamelė";
 
     const filteredHistory = chatHistory.filter((chat) => {
         const query = historySearch.trim().toLowerCase();
@@ -194,6 +264,41 @@ export default function MainLayout() {
 
         return title.includes(query) || ocrText.includes(query);
     });
+
+    function renderThemePicker(extraClassName = "") {
+        return (
+            <div
+                className={`themeMenuWrap ${extraClassName}`.trim()}
+                onClick={(e) => e.stopPropagation()}
+            >
+                <button
+                    type="button"
+                    className={`themeToggleBtn ${themeMenuOpen ? "active" : ""}`}
+                    onClick={() => setThemeMenuOpen((prev) => !prev)}
+                    aria-label="Keisti temą"
+                    aria-expanded={themeMenuOpen}
+                >
+                    <span>Tema: {activeThemeLabel}</span>
+                    <span className={`themeToggleChevron ${themeMenuOpen ? "open" : ""}`} aria-hidden="true" />
+                </button>
+
+                {themeMenuOpen && (
+                    <div className="themeDropdown">
+                        {THEMES.map((theme) => (
+                            <button
+                                key={theme.id}
+                                type="button"
+                                className={`themeOption ${activeTheme === theme.id ? "active" : ""}`}
+                                onClick={() => selectTheme(theme.id)}
+                            >
+                                {theme.label}
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    }
 
     return (
         <div className="site homeSite">
@@ -253,24 +358,72 @@ export default function MainLayout() {
                         )}
                         {user && !historyLoading && filteredHistory.map((chat) => (
                             <div key={chat._id} className="historyItem historyItemRow">
-                                <button
-                                    className="historyItemText"
-                                    type="button"
-                                    onClick={() => {
-                                        setHistoryOpen(false);
-                                        setOpenMenuId(null);
-                                        navigate("/chat", { state: { historyAnalysis: chat } });
-                                    }}
-                                    title={chat.title || getChatTitle(chat.inputText)}
-                                >
-                                    {chat.title || getChatTitle(chat.inputText)}
-                                </button>
+                                {renamingChatId === chat._id ? (
+                                    <div
+                                        className="historyItemRenameWrap"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        <input
+                                            type="text"
+                                            className="historyItemRenameInput"
+                                            value={renameValue}
+                                            onChange={(e) => setRenameValue(e.target.value)}
+                                            maxLength={120}
+                                            autoFocus
+                                            onKeyDown={(e) => {
+                                                if (e.key === "Enter") {
+                                                    e.preventDefault();
+                                                    handleRenameAnalysis(chat._id);
+                                                }
+
+                                                if (e.key === "Escape") {
+                                                    e.preventDefault();
+                                                    cancelRenamingChat();
+                                                }
+                                            }}
+                                        />
+
+                                        <div className="historyItemRenameActions">
+                                            <button
+                                                type="button"
+                                                className="historyItemRenameBtn"
+                                                onClick={() => handleRenameAnalysis(chat._id)}
+                                                disabled={renameSaving}
+                                            >
+                                                Išsaugoti
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                className="historyItemRenameBtn secondary"
+                                                onClick={cancelRenamingChat}
+                                                disabled={renameSaving}
+                                            >
+                                                Atšaukti
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <button
+                                        className="historyItemText"
+                                        type="button"
+                                        onClick={() => {
+                                            setHistoryOpen(false);
+                                            setOpenMenuId(null);
+                                            navigate("/chat", { state: { historyAnalysis: chat } });
+                                        }}
+                                        title={chat.title || getChatTitle(chat.inputText)}
+                                    >
+                                        {chat.title || getChatTitle(chat.inputText)}
+                                    </button>
+                                )}
 
                                 <div className="historyItemMenuWrap">
                                     <button
                                         className="historyItemMenuBtn"
                                         type="button"
                                         aria-label="Daugiau veiksmų"
+                                        disabled={renamingChatId === chat._id}
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setOpenMenuId((prev) => (prev === chat._id ? null : chat._id));
@@ -284,6 +437,14 @@ export default function MainLayout() {
                                             className="historyItemDropdown"
                                             onClick={(e) => e.stopPropagation()}
                                         >
+                                            <button
+                                                type="button"
+                                                className="historyItemDropdownBtn"
+                                                onClick={() => startRenamingChat(chat)}
+                                            >
+                                                Pervadinti
+                                            </button>
+
                                             <button
                                                 type="button"
                                                 className="historyItemDropdownBtn danger"
@@ -420,14 +581,7 @@ export default function MainLayout() {
                                 )}
 
                                 {isMobile && (
-                                    <button
-                                        type="button"
-                                        className="themeToggleBtn"
-                                        onClick={cycleTheme}
-                                        aria-label="Keisti temą"
-                                    >
-                                        Tema
-                                    </button>
+                                    renderThemePicker("themeMenuMobile")
                                 )}
                             </div>
                         </div>
@@ -471,14 +625,7 @@ export default function MainLayout() {
             {}
             {!isMobile && (
                 <div className="themeSwitcher">
-                    <button
-                        type="button"
-                        className="themeToggleBtn"
-                        onClick={cycleTheme}
-                        aria-label="Keisti temą"
-                    >
-                        Tema
-                    </button>
+                    {renderThemePicker()}
                 </div>
             )}
         </div>

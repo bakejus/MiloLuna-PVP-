@@ -44,4 +44,35 @@ router.delete("/:id", requireAuth, async (req, res) => {
     }
 });
 
+router.put("/:id/title", requireAuth, async (req, res) => {
+    try {
+        const userEmail = req.user?.email?.trim().toLowerCase();
+        const analysisId = req.params.id;
+        const title = String(req.body?.title || "").trim().slice(0, 120);
+
+        const updatedAnalysis = await Analysis.findOneAndUpdate(
+            {
+                _id: analysisId,
+                userEmail,
+            },
+            { title },
+            {
+                returnDocument: "after",
+                runValidators: true,
+            }
+        )
+            .select("_id title")
+            .lean();
+
+        if (!updatedAnalysis) {
+            return res.status(404).json({ error: "Analizė nerasta." });
+        }
+
+        return res.json({ success: true, analysis: updatedAnalysis });
+    } catch (err) {
+        console.error("Rename analysis error:", err);
+        return res.status(500).json({ error: "Nepavyko pervadinti analizės." });
+    }
+});
+
 module.exports = router;
