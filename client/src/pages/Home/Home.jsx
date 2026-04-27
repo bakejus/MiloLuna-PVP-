@@ -1,8 +1,10 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import "../../styles/App.css";
+import packageJson from "../../../package.json";
 
 export default function Home() {
     const navigate = useNavigate();
+    const appVersion = packageJson.version || "0.0.0";
 
     return (
         <main className="homeContent">
@@ -39,6 +41,10 @@ export default function Home() {
                     </button>
                 </div>
 
+            </div>
+
+            <div className="homeVersionBadge" aria-label={`Programos versija ${appVersion}`}>
+                v{appVersion}
             </div>
         </main>
     );
