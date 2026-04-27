@@ -105,24 +105,6 @@
     transform: translateY(-1px);
 }
 
-.homeVersionBadge {
-    position: fixed;
-    left: 18px;
-    bottom: 18px;
-    z-index: 30;
-    padding: 8px 12px;
-    border: 1px solid var(--color-panel-border-soft);
-    border-radius: 999px;
-    background: var(--color-panel-overlay);
-    color: var(--color-text-light);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    box-shadow: 0 10px 24px var(--theme-switcher-shadow);
-    backdrop-filter: blur(8px);
-    pointer-events: none;
-}
-
 @media (max-width: 1100px) {
     .homeHero {
         grid-template-columns: 1fr;
@@ -162,13 +144,6 @@
     .startBtn {
         width: 100%;
         max-width: 320px;
-    }
-
-    .homeVersionBadge {
-        left: 12px;
-        bottom: 12px;
-        font-size: 11px;
-        padding: 7px 10px;
     }
 }
 

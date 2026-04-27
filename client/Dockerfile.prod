@@ -2,6 +2,9 @@ FROM node:20-alpine AS build
 
 WORKDIR /app
 
+ARG VITE_BUILD_COMMIT=unknown
+ENV VITE_BUILD_COMMIT=$VITE_BUILD_COMMIT
+
 COPY package*.json ./
 RUN npm install
 

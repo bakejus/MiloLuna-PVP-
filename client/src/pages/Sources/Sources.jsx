@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { apiFetch } from "../../services/api";
 
 export default function Sources() {
     const [sources, setSources] = useState([]);
@@ -13,7 +14,7 @@ export default function Sources() {
                 setLoading(true);
                 setError("");
 
-                const res = await fetch("/api/sources");
+                const res = await apiFetch("/api/sources");
                 const data = await res.json();
 
                 if (!res.ok || data.error) {
