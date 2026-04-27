@@ -84,6 +84,7 @@ export default function Profile() {
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
     const [saving, setSaving] = useState(false);
+    const [normalizingLegacyData, setNormalizingLegacyData] = useState(false);
     const [showPasswordModal, setShowPasswordModal] = useState(false);
     const [passwordData, setPasswordData] = useState({
         oldPassword: "",
@@ -230,6 +231,49 @@ export default function Profile() {
             setError("Serverio klaida.");
         } finally {
             setSaving(false);
+        }
+    }
+
+    async function handleNormalizeLegacyData() {
+        setMessage("");
+        setError("");
+
+        try {
+            setNormalizingLegacyData(true);
+            const token = localStorage.getItem("token");
+
+            const res = await apiFetch("/auth/normalize-legacy-data", {
+                method: "POST",
+                headers: {
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+            });
+
+            const data = await res.json();
+
+            if (!res.ok || data.error) {
+                setError(data.error || "Nepavyko atnaujinti senų duomenų.");
+                return;
+            }
+
+            const profileRes = await apiFetch("/auth/profile", {
+                headers: {
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+            });
+            const profileData = await profileRes.json();
+
+            if (profileRes.ok && profileData.user) {
+                localStorage.setItem("user", JSON.stringify(profileData.user));
+                setUser(profileData.user);
+                setForm(mapUserToForm(profileData.user));
+            }
+
+            setMessage(`Seni duomenys atnaujinti. Vartotojai: ${data.updatedUsers ?? 0}, analizės: ${data.updatedAnalyses ?? 0}.`);
+        } catch {
+            setError("Serverio klaida.");
+        } finally {
+            setNormalizingLegacyData(false);
         }
     }
 
@@ -393,6 +437,21 @@ export default function Profile() {
                 </section>
 
                 <section className="profileSection">
+                    <div className="profileActionRow">
+                        <div className="profileActionText">
+                            <h3>Pataisyti senus duomenis</h3>
+                        </div>
+
+                        <button
+                            type="button"
+                            className="profileSecondaryBtn"
+                            onClick={handleNormalizeLegacyData}
+                            disabled={normalizingLegacyData}
+                        >
+                            {normalizingLegacyData ? "Tvarkoma..." : "Paleisti"}
+                        </button>
+                    </div>
+
                     <div className="profilePetsHeader">
                         <div>
                             <h2>Augintinių informacija</h2>

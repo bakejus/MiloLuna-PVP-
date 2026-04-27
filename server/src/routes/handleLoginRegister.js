@@ -3,8 +3,10 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const {User} = require("../models/user");
 const { requireAuth } = require("../middleware/auth");
+const { runLegacyNormalization } = require("../services/legacyNormalization");
 
 const router = express.Router();
+let activeLegacyNormalizationPromise = null;
 
 function normalizePlan(plan) {
     return plan === "paid" ? "paid" : "free";
@@ -226,6 +228,27 @@ router.get("/profile", requireAuth, async (req, res) => {
     } catch (err) {
         console.error("Fetch profile error:", err);
         return res.status(500).json({ error: "Serverio klaida gaunant profili." });
+    }
+});
+
+router.post("/normalize-legacy-data", requireAuth, async (req, res) => {
+    try {
+        if (!activeLegacyNormalizationPromise) {
+            activeLegacyNormalizationPromise = runLegacyNormalization()
+                .finally(() => {
+                    activeLegacyNormalizationPromise = null;
+                });
+        }
+
+        const result = await activeLegacyNormalizationPromise;
+
+        return res.json({
+            message: "Seni paskyrų ir analizių duomenys atnaujinti.",
+            ...result,
+        });
+    } catch (err) {
+        console.error("Normalize legacy data error:", err);
+        return res.status(500).json({ error: "Nepavyko atnaujinti senų duomenų." });
     }
 });
 

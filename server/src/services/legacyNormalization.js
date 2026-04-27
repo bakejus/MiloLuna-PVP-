@@ -1,10 +1,5 @@
-const path = require("path");
-
-require("dotenv").config({ path: path.resolve(__dirname, "../../.env") });
-
-const connectDB = require("../src/repository/db");
-const { User } = require("../src/models/user");
-const Analysis = require("../src/models/analysis");
+const { User } = require("../models/user");
+const Analysis = require("../models/analysis");
 
 function normalizePlan(plan) {
     return plan === "paid" ? "paid" : "free";
@@ -145,18 +140,16 @@ async function normalizeAnalyses() {
     return updatedCount;
 }
 
-async function main() {
-    await connectDB();
-
+async function runLegacyNormalization() {
     const updatedUsers = await normalizeUsers();
     const updatedAnalyses = await normalizeAnalyses();
 
-    console.log(`Normalized users: ${updatedUsers}`);
-    console.log(`Normalized analyses: ${updatedAnalyses}`);
-    process.exit(0);
+    return {
+        updatedUsers,
+        updatedAnalyses,
+    };
 }
 
-main().catch((error) => {
-    console.error("Legacy normalization failed:", error);
-    process.exit(1);
-});
+module.exports = {
+    runLegacyNormalization,
+};
