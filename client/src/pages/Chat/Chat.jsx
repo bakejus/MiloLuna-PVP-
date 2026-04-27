@@ -85,6 +85,8 @@ function normalizeSelectedPetIndexes(selectedIndexes, petsLength) {
     ));
 }
 
+const CHAT_HISTORY_ANALYSIS_STORAGE_KEY = "chatHistoryAnalysis";
+
 export default function Chat() {
     const [storedUser, setStoredUser] = useState(() => getStoredUser());
     const [inputText, setInputText] = useState('');
@@ -162,7 +164,19 @@ export default function Chat() {
     }, []);
 
     useEffect(() => {
-        const historyAnalysis = location.state?.historyAnalysis;
+        let historyAnalysis = location.state?.historyAnalysis;
+
+        if (!historyAnalysis && typeof window !== "undefined") {
+            try {
+                const storedHistoryAnalysis = sessionStorage.getItem(CHAT_HISTORY_ANALYSIS_STORAGE_KEY);
+                historyAnalysis = storedHistoryAnalysis ? JSON.parse(storedHistoryAnalysis) : null;
+            } catch {
+                historyAnalysis = null;
+            } finally {
+                sessionStorage.removeItem(CHAT_HISTORY_ANALYSIS_STORAGE_KEY);
+            }
+        }
+
         if (!historyAnalysis) return;
 
         setLoading(false);

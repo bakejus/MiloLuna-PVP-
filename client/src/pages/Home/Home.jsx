@@ -1,9 +1,6 @@
-import { useNavigate } from 'react-router-dom';
 import "../../styles/App.css";
 
 export default function Home() {
-    const navigate = useNavigate();
-
     return (
         <main className="homeContent">
             <div className="homeContainer">
@@ -33,7 +30,7 @@ export default function Home() {
                     <button
                         type="button"
                         className="startBtn"
-                        onClick={() => navigate("/chat")}
+                        onClick={() => window.location.assign("/chat")}
                     >
                         Pradėti
                     </button>

@@ -33,6 +33,8 @@ function getChatTitle(inputText) {
     return words.join(" ") + (inputText.trim().split(/\s+/).length > 5 ? "..." : "");
 }
 
+const CHAT_HISTORY_ANALYSIS_STORAGE_KEY = "chatHistoryAnalysis";
+
 export default function MainLayout() {
     const [historyOpen, setHistoryOpen] = useState(false);
     const [showLoginModal, setShowLoginModal] = useState(false);
@@ -56,6 +58,34 @@ export default function MainLayout() {
     const navigate = useNavigate();
     const location = useLocation();
     const user = JSON.parse(localStorage.getItem("user") || "null");
+
+    function navigateWithChatEscape(nextPath, options = {}) {
+        const targetPath = String(nextPath || "").trim();
+        if (!targetPath) return;
+
+        const historyAnalysis = options?.state?.historyAnalysis;
+        if (historyAnalysis && typeof window !== "undefined") {
+            try {
+                sessionStorage.setItem(
+                    CHAT_HISTORY_ANALYSIS_STORAGE_KEY,
+                    JSON.stringify(historyAnalysis)
+                );
+            } catch {
+                // Ignore storage failures and fall back to route state when possible.
+            }
+        }
+
+        const shouldHardNavigate =
+            (location.pathname === "/chat" || targetPath === "/chat") &&
+            targetPath !== location.pathname;
+
+        if (shouldHardNavigate) {
+            window.location.assign(targetPath);
+            return;
+        }
+
+        navigate(targetPath, options);
+    }
 
     function selectTheme(themeId) {
         setActiveTheme(themeId);
@@ -415,7 +445,7 @@ export default function MainLayout() {
                                         onClick={() => {
                                             setHistoryOpen(false);
                                             setOpenMenuId(null);
-                                            navigate("/chat", { state: { historyAnalysis: chat } });
+                                            navigateWithChatEscape("/chat", { state: { historyAnalysis: chat } });
                                         }}
                                         title={chat.title || getChatTitle(chat.inputText)}
                                     >
@@ -472,7 +502,7 @@ export default function MainLayout() {
                                 type="button"
                                 onClick={() => {
                                     setHistoryOpen(false);
-                                    navigate(page.path);
+                                    navigateWithChatEscape(page.path);
                                 }}
                             >
                                 {page.label}
@@ -489,7 +519,7 @@ export default function MainLayout() {
                                 className="sidebarProfileCard"
                                 onClick={() => {
                                     setHistoryOpen(false);
-                                    navigate("/profile");
+                                    navigateWithChatEscape("/profile");
                                 }}
                             >
                                 <div className="sidebarProfileAvatar">
@@ -509,7 +539,7 @@ export default function MainLayout() {
                                     localStorage.removeItem("token");
                                     localStorage.removeItem("user");
                                     setHistoryOpen(false);
-                                    navigate("/");
+                                    navigateWithChatEscape("/");
                                     window.location.reload();
                                 }}
                             >
@@ -558,7 +588,7 @@ export default function MainLayout() {
                                 <button
                                     className="navLogo"
                                     type="button"
-                                    onClick={() => navigate("/")}
+                                    onClick={() => navigateWithChatEscape("/")}
                                     aria-label="Grįžti į pradžią"
                                 >
                                     <img
@@ -576,7 +606,7 @@ export default function MainLayout() {
                                             <button
                                                 key={tab.id}
                                                 className={`tabButton compactTabButton ${location.pathname === tab.path ? "active" : ""}`}
-                                                onClick={() => navigate(tab.path)}
+                                                onClick={() => navigateWithChatEscape(tab.path)}
                                                 type="button"
                                             >
                                                 {tab.label}
