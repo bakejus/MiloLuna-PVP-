@@ -187,7 +187,7 @@ router.post("/complete-profile", async (req, res) => {
             }
         }
 
-        const updatedUser = await User.findOneAndUpdate(
+        await User.updateOne(
             { email: email.toLowerCase() },
             {
                 $set: {
@@ -196,12 +196,10 @@ router.post("/complete-profile", async (req, res) => {
                     profileCompleted: true,
                     plan: normalizePlan(user.plan),
                 },
-            },
-            {
-                new: true,
-                runValidators: true,
             }
         );
+
+        const updatedUser = await User.findOne({ email: email.toLowerCase() });
 
         return res.json({
             message: "Profilio informacija išsaugota.",
@@ -274,8 +272,8 @@ router.put("/profile", requireAuth, async (req, res) => {
             }
         }
 
-        const updatedUser = await User.findByIdAndUpdate(
-            user._id,
+        await User.updateOne(
+            { _id: user._id },
             {
                 $set: {
                     name: (name || "").trim(),
@@ -284,12 +282,10 @@ router.put("/profile", requireAuth, async (req, res) => {
                     profileCompleted: true,
                     plan: normalizePlan(user.plan),
                 },
-            },
-            {
-                new: true,
-                runValidators: true,
             }
         );
+
+        const updatedUser = await User.findById(user._id);
 
         return res.json({
             message: "Profilis atnaujintas.",

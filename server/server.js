@@ -28,6 +28,21 @@ app.get('/', (req, res) => {
     res.send('Hello, World from server!');
 });
 
+app.use((err, req, res, next) => {
+    console.error("Unhandled server error:", err);
+
+    if (res.headersSent) {
+        return next(err);
+    }
+
+    const status = Number(err?.status || err?.statusCode) || 500;
+    const message = typeof err?.message === "string" && err.message.trim()
+        ? err.message.trim()
+        : "Internal server error";
+
+    return res.status(status).json({ error: message });
+});
+
 connectDB()
     .then(() => {
         app.listen(PORT, "0.0.0.0", () => {

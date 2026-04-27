@@ -831,6 +831,7 @@ async function analyzeText(text, petInfo, options = {}) {
 }
 
 router.post("/", attachUserIfPresent, async (req, res) => {
+    const body = req.body || {};
     const {
         text,
         inputText = "",
@@ -841,7 +842,7 @@ router.post("/", attachUserIfPresent, async (req, res) => {
         detailLevel = "brief",
         existingClaims = [],
         saveAnalysis = true,
-    } = req.body;
+    } = body;
     const normalizedDetailLevel = detailLevel === "full" ? "full" : "brief";
 
     if (!text || !text.trim()) {
