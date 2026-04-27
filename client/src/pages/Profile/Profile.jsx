@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import "../../styles/App.css";
+import { apiFetch } from "../../services/api";
 
 function createEmptyPet(type = "suo") {
     return {
@@ -206,10 +207,9 @@ export default function Profile() {
                     : [],
             };
 
-            const res = await fetch("/auth/profile", {
+            const res = await apiFetch("/auth/profile", {
                 method: "PUT",
                 headers: {
-                    "Content-Type": "application/json",
                     ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 },
                 body: JSON.stringify(payload),
@@ -257,10 +257,9 @@ export default function Profile() {
 
             const token = localStorage.getItem("token");
 
-            const res = await fetch("/auth/change-password", {
+            const res = await apiFetch("/auth/change-password", {
                 method: "PUT",
                 headers: {
-                    "Content-Type": "application/json",
                     ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 },
                 body: JSON.stringify({ oldPassword, newPassword }),
@@ -301,7 +300,7 @@ export default function Profile() {
         try {
             const token = localStorage.getItem("token");
 
-            const res = await fetch("/auth/delete-account", {
+            const res = await apiFetch("/auth/delete-account", {
                 method: "DELETE",
                 headers: {
                     ...(token ? { Authorization: `Bearer ${token}` } : {}),

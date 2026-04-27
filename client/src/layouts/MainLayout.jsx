@@ -1,6 +1,7 @@
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "../styles/App.css";
+import { apiFetch } from "../services/api";
 import Login from "../pages/Login/Login.jsx";
 import Register from "../pages/Register/Register.jsx";
 import PetProfileModal from "../pages/PetProfile/PetProfile.jsx";
@@ -110,7 +111,7 @@ export default function MainLayout() {
         try {
             setHistoryLoading(true);
             const token = localStorage.getItem("token");
-            const res = await fetch("/analysisHistory", {
+            const res = await apiFetch("/analysisHistory", {
                 headers: token ? { Authorization: `Bearer ${token}` } : {},
             });
             const data = await res.json();
@@ -130,7 +131,7 @@ export default function MainLayout() {
         try {
             const token = localStorage.getItem("token");
 
-            const res = await fetch(`/analysisHistory/${id}`, {
+            const res = await apiFetch(`/analysisHistory/${id}`, {
                 method: "DELETE",
                 headers: token ? { Authorization: `Bearer ${token}` } : {},
             });
@@ -168,10 +169,9 @@ export default function MainLayout() {
             setRenameSaving(true);
             const token = localStorage.getItem("token");
 
-            const res = await fetch(`/analysisHistory/${id}/title`, {
+            const res = await apiFetch(`/analysisHistory/${id}/title`, {
                 method: "PUT",
                 headers: {
-                    "Content-Type": "application/json",
                     ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 },
                 body: JSON.stringify({ title: nextTitle }),

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { apiFetch } from "../../services/api";
 import cat1Avatar from "../../assets/cat1.jpg";
 import cat2Avatar from "../../assets/cat2.jpg";
 import cat3Avatar from "../../assets/cat3.jpg";
@@ -111,6 +112,7 @@ export default function Chat() {
     const currentPlan = storedUser?.plan === "paid" ? "paid" : "free";
     const isPaidPlan = currentPlan === "paid";
     const userPets = Array.isArray(storedUser?.pets) ? storedUser.pets : [];
+    const hasPetPicker = userPets.length > 0;
     const hasPetScopeOptions = userPets.length > 1;
     const normalizedSelectedPetIndexes = normalizeSelectedPetIndexes(selectedPetIndexes, userPets.length);
     const isAllPetsSelected = normalizedSelectedPetIndexes.length === userPets.length;
@@ -322,10 +324,9 @@ export default function Chat() {
 
             if (imageFiles.length === 0) {
                 // TEXT MODE (Stays the same)
-                res = await fetch("/analyzeText", {
+                res = await apiFetch("/analyzeText", {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json",
                         ...(token && { "Authorization": `Bearer ${token}` })
                     },
                     body: JSON.stringify({
@@ -355,7 +356,7 @@ export default function Chat() {
                 formData.append("selectedPetIndexes", JSON.stringify(normalizedSelectedPetIndexes));
                 formData.append("saveAnalysis", "true");
 
-                res = await fetch("/analyzeImage", {
+                res = await apiFetch("/analyzeImage", {
                     method: "POST",
                     headers: token ? { Authorization: `Bearer ${token}` } : {},
                     body: formData,
@@ -487,7 +488,7 @@ export default function Chat() {
                 headers["Authorization"] = `Bearer ${token}`;
             }
 
-            const res = await fetch("/analyzeText", {
+            const res = await apiFetch("/analyzeText", {
                 method: "POST",
                 headers,
                 body: JSON.stringify(payload),
@@ -1755,7 +1756,7 @@ export default function Chat() {
                                 </div>
 
                                 <div className="aiComposerActions">
-                                    {hasPetScopeOptions && (
+                                    {hasPetPicker && (
                                         <div
                                             ref={petPickerRef}
                                             className="aiPetPicker"
