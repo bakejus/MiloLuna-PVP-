@@ -87,6 +87,35 @@ export default function MainLayout() {
         navigate(targetPath, options);
     }
 
+    function openHistoryAnalysis(chat) {
+        if (!chat) {
+            return;
+        }
+
+        setHistoryOpen(false);
+        setOpenMenuId(null);
+        setRenamingChatId(null);
+        setRenameValue("");
+        setRenameSaving(false);
+
+        if (typeof window !== "undefined") {
+            try {
+                sessionStorage.setItem(
+                    CHAT_HISTORY_ANALYSIS_STORAGE_KEY,
+                    JSON.stringify(chat)
+                );
+            } catch {
+                // Ignore storage failures and fall back to route state if needed.
+            }
+
+            const chatId = encodeURIComponent(String(chat._id || "history"));
+            window.location.assign(`/chat?analysis=${chatId}`);
+            return;
+        }
+
+        navigate("/chat", { state: { historyAnalysis: chat } });
+    }
+
     function selectTheme(themeId) {
         setActiveTheme(themeId);
         setThemeMenuOpen(false);
@@ -438,11 +467,7 @@ export default function MainLayout() {
                                     <button
                                         className="historyItemText"
                                         type="button"
-                                        onClick={() => {
-                                            setHistoryOpen(false);
-                                            setOpenMenuId(null);
-                                            navigateWithChatEscape("/chat", { state: { historyAnalysis: chat } });
-                                        }}
+                                        onClick={() => openHistoryAnalysis(chat)}
                                         title={chat.title || getChatTitle(chat.inputText)}
                                     >
                                         {chat.title || getChatTitle(chat.inputText)}

@@ -198,7 +198,7 @@ router.post("/complete-profile", async (req, res) => {
         user.profileCompleted = true;
         normalizeLegacyUserFields(user);
 
-        await user.save();
+        await user.save({ validateModifiedOnly: true });
 
         return res.json({
             message: "Profilio informacija išsaugota.",
@@ -256,7 +256,7 @@ router.put("/profile", requireAuth, async (req, res) => {
         user.profileCompleted = true;
         normalizeLegacyUserFields(user);
 
-        await user.save();
+        await user.save({ validateModifiedOnly: true });
 
         return res.json({
             message: "Profilis atnaujintas.",

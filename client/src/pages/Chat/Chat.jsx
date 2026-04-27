@@ -85,6 +85,20 @@ function normalizeSelectedPetIndexes(selectedIndexes, petsLength) {
     ));
 }
 
+function getRequestedPetScope(selectedIndexes, petsLength) {
+    const normalizedIndexes = normalizeSelectedPetIndexes(selectedIndexes, petsLength);
+
+    if (normalizedIndexes.length === 0) {
+        return "none";
+    }
+
+    if (normalizedIndexes.length === petsLength) {
+        return "all";
+    }
+
+    return "custom";
+}
+
 const CHAT_HISTORY_ANALYSIS_STORAGE_KEY = "chatHistoryAnalysis";
 
 export default function Chat() {
@@ -115,8 +129,8 @@ export default function Chat() {
     const isPaidPlan = currentPlan === "paid";
     const userPets = Array.isArray(storedUser?.pets) ? storedUser.pets : [];
     const hasPetPicker = userPets.length > 0;
-    const hasPetScopeOptions = userPets.length > 1;
     const normalizedSelectedPetIndexes = normalizeSelectedPetIndexes(selectedPetIndexes, userPets.length);
+    const requestedPetScope = getRequestedPetScope(normalizedSelectedPetIndexes, userPets.length);
     const isAllPetsSelected = normalizedSelectedPetIndexes.length === userPets.length;
     const hasCat = userPets.some((pet) => {
         const normalizedType = normalizePetType(pet?.type);
@@ -217,11 +231,6 @@ export default function Chat() {
             return;
         }
 
-        if (!hasPetScopeOptions) {
-            setSelectedPetIndexes(getDefaultSelectedPetIndexes(userPets));
-            return;
-        }
-
         const nextIndexes = normalizeSelectedPetIndexes(selectedPetIndexes, userPets.length);
         if (
             nextIndexes.length !== selectedPetIndexes.length ||
@@ -229,7 +238,7 @@ export default function Chat() {
         ) {
             setSelectedPetIndexes(nextIndexes);
         }
-    }, [hasPetScopeOptions, selectedPetIndexes, userPets]);
+    }, [selectedPetIndexes, userPets]);
 
     useEffect(() => {
         if (typeof window === "undefined") {
@@ -396,7 +405,7 @@ export default function Chat() {
                         modelVersion,
                         inputMode: "text",
                         detailLevel: "brief",
-                        petScope: isAllPetsSelected ? "all" : "custom",
+                        petScope: requestedPetScope,
                         selectedPetIndexes: normalizedSelectedPetIndexes,
                         saveAnalysis: true,
                     }),
@@ -413,7 +422,7 @@ export default function Chat() {
                 formData.append("inputText", inputText.trim());
                 formData.append("modelVersion", modelVersion);
                 formData.append("detailLevel", "brief");
-                formData.append("petScope", isAllPetsSelected ? "all" : "custom");
+                formData.append("petScope", requestedPetScope);
                 formData.append("selectedPetIndexes", JSON.stringify(normalizedSelectedPetIndexes));
                 formData.append("saveAnalysis", "true");
 
@@ -502,7 +511,7 @@ export default function Chat() {
                 imageFileName: submittedMessage.content || "",
                 imageDataUrl: "",
                 detailLevel: "full",
-                petScope: isAllPetsSelected ? "all" : "custom",
+                petScope: requestedPetScope,
                 selectedPetIndexes: normalizedSelectedPetIndexes,
                 existingClaims,
                 saveAnalysis: false,
@@ -517,7 +526,7 @@ export default function Chat() {
             imageFileName: "",
             imageDataUrl: "",
             detailLevel: "full",
-            petScope: isAllPetsSelected ? "all" : "custom",
+            petScope: requestedPetScope,
             selectedPetIndexes: normalizedSelectedPetIndexes,
             existingClaims,
             saveAnalysis: false,
@@ -605,12 +614,16 @@ export default function Chat() {
     }
 
     function getPetPickerSummaryLabel() {
-        if (userPets.length === 0 || isAllPetsSelected) {
-            return "Visi augintiniai";
+        if (userPets.length === 0) {
+            return "Bendras įvertinimas";
         }
 
         if (normalizedSelectedPetIndexes.length === 0) {
-            return "Pasirinkite augintinius";
+            return "Bendras įvertinimas";
+        }
+
+        if (isAllPetsSelected) {
+            return "Visi augintiniai";
         }
 
         if (normalizedSelectedPetIndexes.length === 1) {
@@ -649,6 +662,13 @@ export default function Chat() {
         event?.preventDefault();
         event?.stopPropagation();
         setSelectedPetIndexes(getDefaultSelectedPetIndexes(userPets));
+        setIsPetPickerOpen(false);
+    }
+
+    function selectNoPets(event) {
+        event?.preventDefault();
+        event?.stopPropagation();
+        setSelectedPetIndexes([]);
         setIsPetPickerOpen(false);
     }
 
@@ -1294,8 +1314,7 @@ export default function Chat() {
         : [];
     const detailLevel = result?.detail_level || "brief";
     const isDetailedAnalysis = detailLevel === "full";
-    const hasPetSelection = !hasPetScopeOptions || normalizedSelectedPetIndexes.length > 0;
-    const canSubmit = (!!inputText.trim() || imageFiles.length > 0) && hasPetSelection;
+    const canSubmit = !!inputText.trim() || imageFiles.length > 0;
     const showDetailedAnalysisUpgradeHint = !isDetailedAnalysis && !isPaidPlan;
 
     function getDesktopHighlightCardStyle() {
@@ -1851,6 +1870,15 @@ export default function Chat() {
 
                                             {isPetPickerOpen && (
                                                 <div className="aiPetPickerDropdown" onPointerDown={stopPetPickerPointerEvent}>
+                                                    <button
+                                                        type="button"
+                                                        className={`aiPetPickerAllBtn ${normalizedSelectedPetIndexes.length === 0 ? "active" : ""}`}
+                                                        onClick={selectNoPets}
+                                                        onPointerDown={stopPetPickerPointerEvent}
+                                                    >
+                                                        Bendras įvertinimas
+                                                    </button>
+
                                                     <button
                                                         type="button"
                                                         className={`aiPetPickerAllBtn ${isAllPetsSelected ? "active" : ""}`}

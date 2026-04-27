@@ -54,6 +54,11 @@ function resolvePetInfoForRequest(req, requestedPetScope = "all", requestedPetIn
         return null;
     }
 
+    const normalizedScope = String(requestedPetScope || "all").trim().toLowerCase();
+    if (normalizedScope === "none") {
+        return null;
+    }
+
     const parsedSelectedIndexes = Array.from(new Set(
         parseSelectedPetIndexes(requestedPetIndexes)
             .map((value) => Number.parseInt(String(value), 10))
@@ -67,9 +72,12 @@ function resolvePetInfoForRequest(req, requestedPetScope = "all", requestedPetIn
         };
     }
 
-    const normalizedScope = String(requestedPetScope || "all").trim().toLowerCase();
     if (normalizedScope === "all") {
         return { hasPets: true, pets: userPets };
+    }
+
+    if (normalizedScope === "custom") {
+        return null;
     }
 
     const selectedIndex = Number.parseInt(normalizedScope, 10);
