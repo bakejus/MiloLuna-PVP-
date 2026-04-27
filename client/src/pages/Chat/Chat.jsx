@@ -86,6 +86,7 @@ function normalizeSelectedPetIndexes(selectedIndexes, petsLength) {
 }
 
 export default function Chat() {
+    const [storedUser, setStoredUser] = useState(() => getStoredUser());
     const [inputText, setInputText] = useState('');
     const [imageFiles, setImageFiles] = useState([]);
     const [imageDataUrls, setImageDataUrls] = useState([]);
@@ -108,7 +109,6 @@ export default function Chat() {
     const location = useLocation();
 
     const hasAnalysisError = !!result?.error;
-    const storedUser = getStoredUser();
     const currentPlan = storedUser?.plan === "paid" ? "paid" : "free";
     const isPaidPlan = currentPlan === "paid";
     const userPets = Array.isArray(storedUser?.pets) ? storedUser.pets : [];
@@ -123,6 +123,43 @@ export default function Chat() {
     const assistantAvatarSrc = getAssistantAvatarByRating(hasCat, result?.rating);
     const assistantAvatarAlt = hasCat ? "Katės asistentas" : "Šuns asistentas";
     const modelVersion = "v1";
+
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            setStoredUser(getStoredUser());
+            return;
+        }
+
+        let isCancelled = false;
+
+        async function refreshStoredUser() {
+            try {
+                const res = await apiFetch("/auth/profile", {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                const data = await res.json();
+
+                if (!res.ok || data.error || !data.user || isCancelled) {
+                    return;
+                }
+
+                localStorage.setItem("user", JSON.stringify(data.user));
+                setStoredUser(data.user);
+            } catch {
+                if (!isCancelled) {
+                    setStoredUser(getStoredUser());
+                }
+            }
+        }
+
+        refreshStoredUser();
+
+        return () => {
+            isCancelled = true;
+        };
+    }, []);
 
     useEffect(() => {
         const historyAnalysis = location.state?.historyAnalysis;
@@ -560,7 +597,14 @@ export default function Chat() {
         return `${normalizedSelectedPetIndexes.length} augintiniai`;
     }
 
-    function togglePetSelection(index) {
+    function handlePetPickerToggle(event) {
+        event?.preventDefault();
+        event?.stopPropagation();
+        setIsPetPickerOpen((prev) => !prev);
+    }
+
+    function togglePetSelection(index, event) {
+        event?.stopPropagation();
         const indexKey = String(index);
 
         setSelectedPetIndexes((prev) => {
@@ -573,8 +617,11 @@ export default function Chat() {
         });
     }
 
-    function selectAllPets() {
+    function selectAllPets(event) {
+        event?.preventDefault();
+        event?.stopPropagation();
         setSelectedPetIndexes(getDefaultSelectedPetIndexes(userPets));
+        setIsPetPickerOpen(false);
     }
 
     function ltRiskLevel(level) {
@@ -1765,7 +1812,7 @@ export default function Chat() {
                                             <button
                                                 type="button"
                                                 className={`aiPetPickerBtn ${isPetPickerOpen ? "open" : ""}`}
-                                                onClick={() => setIsPetPickerOpen((prev) => !prev)}
+                                                onClick={handlePetPickerToggle}
                                                 title="Pasirinkite, kuriems augintiniams analizuoti"
                                             >
                                                 <span className="aiPetPickerBtnLabel">{getPetPickerSummaryLabel()}</span>
@@ -1788,7 +1835,7 @@ export default function Chat() {
                                                                 <input
                                                                     type="checkbox"
                                                                     checked={normalizedSelectedPetIndexes.includes(String(index))}
-                                                                    onChange={() => togglePetSelection(index)}
+                                                                    onChange={(event) => togglePetSelection(index, event)}
                                                                 />
                                                                 <span>{petScopeLabelForOption(pet, index)}</span>
                                                             </label>

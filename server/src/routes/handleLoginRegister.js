@@ -201,6 +201,21 @@ router.post("/complete-profile", async (req, res) => {
     }
 });
 
+router.get("/profile", requireAuth, async (req, res) => {
+    try {
+        const user = await User.findById(req.user.userId || req.user._id);
+
+        if (!user) {
+            return res.status(404).json({ error: "Vartotojas nerastas." });
+        }
+
+        return res.json({ user: serializeUser(user) });
+    } catch (err) {
+        console.error("Fetch profile error:", err);
+        return res.status(500).json({ error: "Serverio klaida gaunant profili." });
+    }
+});
+
 router.put("/profile", requireAuth, async (req, res) => {
     try {
         const { name, hasPets, pets } = req.body;
