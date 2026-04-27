@@ -44,7 +44,7 @@ router.delete("/:id", requireAuth, async (req, res) => {
     }
 });
 
-router.put("/:id/title", requireAuth, async (req, res) => {
+async function renameAnalysisTitle(req, res) {
     try {
         const userEmail = req.user?.email?.trim().toLowerCase();
         const analysisId = req.params.id;
@@ -73,6 +73,9 @@ router.put("/:id/title", requireAuth, async (req, res) => {
         console.error("Rename analysis error:", err);
         return res.status(500).json({ error: "Nepavyko pervadinti analizės." });
     }
-});
+}
+
+router.put("/:id/title", requireAuth, renameAnalysisTitle);
+router.post("/:id/title", requireAuth, renameAnalysisTitle);
 
 module.exports = router;

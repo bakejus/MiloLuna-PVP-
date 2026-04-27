@@ -259,7 +259,7 @@ export default function MainLayout() {
             const token = localStorage.getItem("token");
 
             const res = await apiFetch(`/analysisHistory/${id}/title`, {
-                method: "PUT",
+                method: "POST",
                 headers: {
                     ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 },

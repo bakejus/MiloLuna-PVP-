@@ -250,7 +250,7 @@ router.post("/normalize-legacy-data", requireAuth, async (req, res) => {
     }
 });
 
-router.put("/profile", requireAuth, async (req, res) => {
+async function updateProfile(req, res) {
     try {
         const { name, hasPets, pets } = req.body;
 
@@ -298,7 +298,10 @@ router.put("/profile", requireAuth, async (req, res) => {
         }
         return res.status(500).json({ error: "Serverio klaida atnaujinant profilį." });
     }
-});
+}
+
+router.put("/profile", requireAuth, updateProfile);
+router.post("/profile/update", requireAuth, updateProfile);
 
 router.put("/plan", requireAuth, async (req, res) => {
     try {

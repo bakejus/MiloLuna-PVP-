@@ -208,8 +208,8 @@ export default function Profile() {
                     : [],
             };
 
-            const res = await apiFetch("/auth/profile", {
-                method: "PUT",
+            const res = await apiFetch("/auth/profile/update", {
+                method: "POST",
                 headers: {
                     ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 },
