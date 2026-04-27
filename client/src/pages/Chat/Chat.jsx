@@ -304,14 +304,25 @@ export default function Chat() {
             return undefined;
         }
 
-        function handleClickOutside(event) {
+        function handlePointerDownOutside(event) {
             if (petPickerRef.current && !petPickerRef.current.contains(event.target)) {
                 setIsPetPickerOpen(false);
             }
         }
 
-        window.addEventListener("click", handleClickOutside);
-        return () => window.removeEventListener("click", handleClickOutside);
+        function handleEscape(event) {
+            if (event.key === "Escape") {
+                setIsPetPickerOpen(false);
+            }
+        }
+
+        window.addEventListener("pointerdown", handlePointerDownOutside);
+        window.addEventListener("keydown", handleEscape);
+
+        return () => {
+            window.removeEventListener("pointerdown", handlePointerDownOutside);
+            window.removeEventListener("keydown", handleEscape);
+        };
     }, [isPetPickerOpen]);
 
     function handleImageChange(e) {
@@ -615,6 +626,10 @@ export default function Chat() {
         event?.preventDefault();
         event?.stopPropagation();
         setIsPetPickerOpen((prev) => !prev);
+    }
+
+    function stopPetPickerPointerEvent(event) {
+        event?.stopPropagation();
     }
 
     function togglePetSelection(index, event) {
@@ -1822,23 +1837,28 @@ export default function Chat() {
                                             ref={petPickerRef}
                                             className="aiPetPicker"
                                             onClick={(event) => event.stopPropagation()}
+                                            onPointerDown={stopPetPickerPointerEvent}
                                         >
-                                            <button
-                                                type="button"
-                                                className={`aiPetPickerBtn ${isPetPickerOpen ? "open" : ""}`}
-                                                onClick={handlePetPickerToggle}
-                                                title="Pasirinkite, kuriems augintiniams analizuoti"
-                                            >
-                                                <span className="aiPetPickerBtnLabel">{getPetPickerSummaryLabel()}</span>
-                                                <span className={`aiPetPickerChevron ${isPetPickerOpen ? "open" : ""}`} aria-hidden="true" />
-                                            </button>
+                                            {hasPetScopeOptions ? (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        className={`aiPetPickerBtn ${isPetPickerOpen ? "open" : ""}`}
+                                                        onClick={handlePetPickerToggle}
+                                                        onPointerDown={stopPetPickerPointerEvent}
+                                                        title="Pasirinkite, kuriems augintiniams analizuoti"
+                                                    >
+                                                        <span className="aiPetPickerBtnLabel">{getPetPickerSummaryLabel()}</span>
+                                                        <span className={`aiPetPickerChevron ${isPetPickerOpen ? "open" : ""}`} aria-hidden="true" />
+                                                    </button>
 
-                                            {isPetPickerOpen && (
-                                                <div className="aiPetPickerDropdown">
+                                                    {isPetPickerOpen && (
+                                                <div className="aiPetPickerDropdown" onPointerDown={stopPetPickerPointerEvent}>
                                                     <button
                                                         type="button"
                                                         className={`aiPetPickerAllBtn ${isAllPetsSelected ? "active" : ""}`}
                                                         onClick={selectAllPets}
+                                                        onPointerDown={stopPetPickerPointerEvent}
                                                     >
                                                         Visi augintiniai
                                                     </button>
@@ -1850,11 +1870,22 @@ export default function Chat() {
                                                                     type="checkbox"
                                                                     checked={normalizedSelectedPetIndexes.includes(String(index))}
                                                                     onChange={(event) => togglePetSelection(index, event)}
+                                                                    onPointerDown={stopPetPickerPointerEvent}
                                                                 />
                                                                 <span>{petScopeLabelForOption(pet, index)}</span>
                                                             </label>
                                                         ))}
                                                     </div>
+                                                </div>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <div
+                                                    className="aiPetPickerBtn aiPetPickerBtnStatic"
+                                                    aria-label={getPetPickerSummaryLabel()}
+                                                    title={getPetPickerSummaryLabel()}
+                                                >
+                                                    <span className="aiPetPickerBtnLabel">{getPetPickerSummaryLabel()}</span>
                                                 </div>
                                             )}
                                         </div>

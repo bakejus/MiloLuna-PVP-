@@ -937,6 +937,11 @@
     position: relative;
 }
 
+.aiPetPickerBtnStatic {
+    cursor: default;
+    padding-right: 12px;
+}
+
 .aiPetPickerBtnLabel {
     display: block;
     overflow: hidden;

@@ -1,4 +1,3 @@
-/* global __APP_VERSION__, __APP_BUILD_COMMIT__, __APP_BUILD_COMMIT_SHORT__, __APP_BUILD_TIME__ */
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "../styles/App.css";
@@ -76,8 +75,9 @@ export default function MainLayout() {
         }
 
         const shouldHardNavigate =
-            (location.pathname === "/chat" || targetPath === "/chat") &&
-            targetPath !== location.pathname;
+            targetPath === "/chat"
+                ? location.pathname !== "/chat" || !!historyAnalysis
+                : location.pathname === "/chat" && targetPath !== location.pathname;
 
         if (shouldHardNavigate) {
             window.location.assign(targetPath);
@@ -285,10 +285,6 @@ export default function MainLayout() {
     const displayName = user?.name?.trim() || user?.email?.split("@")[0] || "Naudotojas";
     const userInitials = displayName.charAt(0).toUpperCase();
     const activeThemeLabel = THEMES.find((theme) => theme.id === activeTheme)?.label || "Karamelė";
-    const buildVersion = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.0.0";
-    const buildCommitShort = typeof __APP_BUILD_COMMIT_SHORT__ === "string" ? __APP_BUILD_COMMIT_SHORT__ : "unknown";
-    const buildCommitFull = typeof __APP_BUILD_COMMIT__ === "string" ? __APP_BUILD_COMMIT__ : "unknown";
-    const buildTime = typeof __APP_BUILD_TIME__ === "string" ? __APP_BUILD_TIME__ : "";
 
     const filteredHistory = chatHistory.filter((chat) => {
         const query = historySearch.trim().toLowerCase();
@@ -663,14 +659,6 @@ export default function MainLayout() {
                     {renderThemePicker()}
                 </div>
             )}
-
-            <div
-                className="siteBuildBadge"
-                aria-label={`Programos versija ${buildVersion}, komitas ${buildCommitShort}`}
-                title={`v${buildVersion} | ${buildCommitFull}${buildTime ? ` | ${buildTime}` : ""}`}
-            >
-                v{buildVersion} · {buildCommitShort}
-            </div>
         </div>
     );
 }
