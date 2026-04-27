@@ -219,7 +219,6 @@ export default function Chat() {
 
         if (!hasPetScopeOptions) {
             setSelectedPetIndexes(getDefaultSelectedPetIndexes(userPets));
-            setIsPetPickerOpen(false);
             return;
         }
 
@@ -1839,20 +1838,18 @@ export default function Chat() {
                                             onClick={(event) => event.stopPropagation()}
                                             onPointerDown={stopPetPickerPointerEvent}
                                         >
-                                            {hasPetScopeOptions ? (
-                                                <>
-                                                    <button
-                                                        type="button"
-                                                        className={`aiPetPickerBtn ${isPetPickerOpen ? "open" : ""}`}
-                                                        onClick={handlePetPickerToggle}
-                                                        onPointerDown={stopPetPickerPointerEvent}
-                                                        title="Pasirinkite, kuriems augintiniams analizuoti"
-                                                    >
-                                                        <span className="aiPetPickerBtnLabel">{getPetPickerSummaryLabel()}</span>
-                                                        <span className={`aiPetPickerChevron ${isPetPickerOpen ? "open" : ""}`} aria-hidden="true" />
-                                                    </button>
+                                            <button
+                                                type="button"
+                                                className={`aiPetPickerBtn ${isPetPickerOpen ? "open" : ""}`}
+                                                onClick={handlePetPickerToggle}
+                                                onPointerDown={stopPetPickerPointerEvent}
+                                                title="Pasirinkite, kuriems augintiniams analizuoti"
+                                            >
+                                                <span className="aiPetPickerBtnLabel">{getPetPickerSummaryLabel()}</span>
+                                                <span className={`aiPetPickerChevron ${isPetPickerOpen ? "open" : ""}`} aria-hidden="true" />
+                                            </button>
 
-                                                    {isPetPickerOpen && (
+                                            {isPetPickerOpen && (
                                                 <div className="aiPetPickerDropdown" onPointerDown={stopPetPickerPointerEvent}>
                                                     <button
                                                         type="button"
@@ -1876,16 +1873,6 @@ export default function Chat() {
                                                             </label>
                                                         ))}
                                                     </div>
-                                                </div>
-                                                    )}
-                                                </>
-                                            ) : (
-                                                <div
-                                                    className="aiPetPickerBtn aiPetPickerBtnStatic"
-                                                    aria-label={getPetPickerSummaryLabel()}
-                                                    title={getPetPickerSummaryLabel()}
-                                                >
-                                                    <span className="aiPetPickerBtnLabel">{getPetPickerSummaryLabel()}</span>
                                                 </div>
                                             )}
                                         </div>

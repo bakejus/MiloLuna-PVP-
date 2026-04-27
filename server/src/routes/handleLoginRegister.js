@@ -86,6 +86,14 @@ function validatePassword(password) {
     return hasMinLength && hasUppercase && hasNumber;
 }
 
+function normalizeLegacyUserFields(user) {
+    if (!user) {
+        return;
+    }
+
+    user.plan = normalizePlan(user.plan);
+}
+
 router.post("/register", async (req, res) => {
     try {
         const { name, email, password } = req.body;
@@ -188,6 +196,7 @@ router.post("/complete-profile", async (req, res) => {
         user.hasPets = hasPets;
         user.pets = hasPets ? normalizedPets : [];
         user.profileCompleted = true;
+        normalizeLegacyUserFields(user);
 
         await user.save();
 
@@ -197,6 +206,9 @@ router.post("/complete-profile", async (req, res) => {
         });
     } catch (err) {
         console.error("Complete profile error:", err);
+        if (err?.name === "ValidationError") {
+            return res.status(400).json({ error: "Nepavyko išsaugoti profilio dėl netinkamų paskyros duomenų. Bandykite dar kartą." });
+        }
         return res.status(500).json({ error: "Serverio klaida išsaugant profilio informaciją." });
     }
 });
@@ -242,6 +254,7 @@ router.put("/profile", requireAuth, async (req, res) => {
         user.hasPets = hasPets;
         user.pets = hasPets ? normalizedPets : [];
         user.profileCompleted = true;
+        normalizeLegacyUserFields(user);
 
         await user.save();
 
@@ -251,6 +264,9 @@ router.put("/profile", requireAuth, async (req, res) => {
         });
     } catch (err) {
         console.error("Update profile error:", err);
+        if (err?.name === "ValidationError") {
+            return res.status(400).json({ error: "Nepavyko atnaujinti profilio dėl netinkamų paskyros duomenų. Bandykite dar kartą." });
+        }
         return res.status(500).json({ error: "Serverio klaida atnaujinant profilį." });
     }
 });
