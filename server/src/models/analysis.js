@@ -31,6 +31,8 @@ const PetAssessmentSchema = new mongoose.Schema(
         name: { type: String, default: "" },
         type: { type: String, default: "" },
         warnings: { type: [String], default: [] },
+        matched_allergens: { type: [String], default: [] },
+        compatibility_score: { type: Number, min: 1, max: 10, default: 10 },
     },
     { _id: false }
 );
@@ -55,6 +57,7 @@ const ResultSchema = new mongoose.Schema(
                     type: { type: String },
                     matched_allergens: { type: [String], default: [] },
                     warnings: { type: [String], default: [] },
+                    compatibility_score: { type: Number, min: 1, max: 10, default: 10 },
                 }],
                 default: [],
             },

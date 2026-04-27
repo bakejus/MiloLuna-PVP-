@@ -64,6 +64,10 @@ function normalizePetType(value) {
         .replace(/[^a-z]/g, "");
 }
 
+function getPetAssessmentKey(name, type) {
+    return `${String(name || "").trim().toLowerCase()}::${normalizePetType(type)}`;
+}
+
 export default function Chat() {
     const [modelVersion, setModelVersion] = useState('v1');
     const [inputText, setInputText] = useState('');
@@ -1086,6 +1090,13 @@ export default function Chat() {
     }
 
     const allergenCheck = result?.allergen_check;
+    const petAssessments = Array.isArray(result?.pet_assessments) ? result.pet_assessments : [];
+    const petAssessmentLookup = new Map(
+        petAssessments.map((assessment) => [
+            getPetAssessmentKey(assessment?.name, assessment?.type),
+            assessment,
+        ])
+    );
     const showAllergenBlock =
         allergenCheck?.checked &&
         Array.isArray(allergenCheck?.pets) &&
@@ -1466,27 +1477,45 @@ export default function Chat() {
 
                                         {showAllergenBlock && (
                                             <div className="aiAnalysisSection">
-                                                <h3>Alergenų patikra pagal jūsų augintinį</h3>
+                                                <h3>Tinkamumas pagal jūsų augintinį</h3>
                                                 <ul>
-                                                    {allergenCheck.pets.map((pet, idx) => (
+                                                    {allergenCheck.pets.map((pet, idx) => {
+                                                        const matchingAssessment = petAssessmentLookup.get(
+                                                            getPetAssessmentKey(pet?.name, pet?.type)
+                                                        );
+                                                        const compatibilityScoreRaw = matchingAssessment?.compatibility_score ?? pet?.compatibility_score;
+                                                        const compatibilityScore = Number.isFinite(Number(compatibilityScoreRaw))
+                                                            ? Number(compatibilityScoreRaw)
+                                                            : null;
+                                                        const warnings = Array.isArray(pet.warnings) && pet.warnings.length > 0
+                                                            ? pet.warnings
+                                                            : (Array.isArray(matchingAssessment?.warnings) ? matchingAssessment.warnings : []);
+
+                                                        return (
                                                         <li key={idx}>
                                                             <strong>{pet.name} ({petTypeLabel(pet.type)})</strong>
+                                                            {compatibilityScore !== null && (
+                                                                <p className="aiPetCompatibilityScore">
+                                                                    Tinkamumas: <strong>{compatibilityScore}/10</strong>
+                                                                </p>
+                                                            )}
                                                             {Array.isArray(pet.matched_allergens) && pet.matched_allergens.length > 0 ? (
                                                                 <p>Rasti galimi alergenai: {pet.matched_allergens.join(", ")}</p>
-                                                            ) : Array.isArray(pet.warnings) && pet.warnings.length > 0 ? (
-                                                                <p>Aiškūs sutampantys alergenai nerasti, bet aptiktos su sudėtimi susijusios rizikos.</p>
+                                                            ) : Array.isArray(warnings) && warnings.length > 0 ? (
+                                                                <p>Aptiktos galimos su šiuo augintiniu susijusios rizikos.</p>
                                                             ) : (
-                                                                <p>Nurodytų alergenų šioje sudėtyje nerasta.</p>
+                                                                <p>Šiam augintiniui aiškių netinkamumo signalų nerasta.</p>
                                                             )}
-                                                            {Array.isArray(pet.warnings) && pet.warnings.length > 0 && (
+                                                            {Array.isArray(warnings) && warnings.length > 0 && (
                                                                 <ul>
-                                                                    {pet.warnings.map((warning, warningIdx) => (
+                                                                    {warnings.map((warning, warningIdx) => (
                                                                         <li key={warningIdx}>{warning}</li>
                                                                     ))}
                                                                 </ul>
                                                             )}
                                                         </li>
-                                                    ))}
+                                                        );
+                                                    })}
                                                 </ul>
                                             </div>
                                         )}

@@ -626,6 +626,16 @@
     line-height: 1.7;
 }
 
+.aiPetCompatibilityScore {
+    margin-top: 4px;
+    font-size: 14px;
+    opacity: 0.92;
+}
+
+.aiPetCompatibilityScore strong {
+    font-size: 18px;
+}
+
 .aiAnalysisSection ul {
     margin: 0;
     padding-left: 20px;

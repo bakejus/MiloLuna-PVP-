@@ -113,8 +113,79 @@ function getPetKeywords(pet) {
         .filter(Boolean);
 }
 
+function textContainsAnyPattern(text, patterns) {
+    return patterns.some((pattern) => pattern.test(text));
+}
+
+function detectTargetPetTypes(text) {
+    const normalizedText = ` ${normalizeText(text)} `;
+    const detectedTypes = new Set();
+
+    const catPatterns = [
+        /\bcat\b/,
+        /\bcats\b/,
+        /\bkitten\b/,
+        /\bkittens\b/,
+        /\bfeline\b/,
+        /\bkate\b/,
+        /\bkates\b/,
+        /\bkatems\b/,
+        /\bkaciu\b/,
+    ];
+    const dogPatterns = [
+        /\bdog\b/,
+        /\bdogs\b/,
+        /\bpuppy\b/,
+        /\bpuppies\b/,
+        /\bcanine\b/,
+        /\bsuo\b/,
+        /\bsunims\b/,
+        /\bsunu\b/,
+    ];
+
+    if (textContainsAnyPattern(normalizedText, catPatterns)) {
+        detectedTypes.add("kate");
+    }
+
+    if (textContainsAnyPattern(normalizedText, dogPatterns)) {
+        detectedTypes.add("suo");
+    }
+
+    return detectedTypes;
+}
+
+function buildSpeciesMismatchWarning(productTargetTypes, petType) {
+    const normalizedPetType = normalizeText(petType).trim();
+    if (!normalizedPetType || productTargetTypes.size === 0 || productTargetTypes.size > 1) {
+        return null;
+    }
+
+    if (!productTargetTypes.has(normalizedPetType)) {
+        if (productTargetTypes.has("kate") && normalizedPetType === "suo") {
+            return "Produktas skirtas katėms, todėl jo maistinė sudėtis gali neatitikti šuns fiziologinių poreikių.";
+        }
+
+        if (productTargetTypes.has("suo") && normalizedPetType === "kate") {
+            return "Produktas skirtas šunims, todėl jo maistinė sudėtis gali neatitikti katės fiziologinių poreikių.";
+        }
+    }
+
+    return null;
+}
+
 function classifyPetWarning(message) {
     const normalizedMessage = normalizeText(message);
+
+    if (
+        normalizedMessage.includes("produktas skirtas katems") ||
+        normalizedMessage.includes("produktas skirtas sunims") ||
+        normalizedMessage.includes("neatitinka suns") ||
+        normalizedMessage.includes("neatitinka kates") ||
+        normalizedMessage.includes("suns fiziologiniu poreikiu") ||
+        normalizedMessage.includes("kates fiziologiniu poreikiu")
+    ) {
+        return "species_mismatch";
+    }
 
     if (
         normalizedMessage.includes("kaciuk") ||
@@ -265,6 +336,98 @@ function normalizePetAssessments(petAssessments, petInfo) {
     });
 }
 
+function addDeterministicPetWarnings(petAssessments, petInfo, sourceText) {
+    const productTargetTypes = detectTargetPetTypes(sourceText);
+    const pets = Array.isArray(petInfo?.pets) ? petInfo.pets : [];
+
+    return (Array.isArray(petAssessments) ? petAssessments : []).map((assessment, index) => {
+        const pet = pets[index] || assessment;
+        const speciesMismatchWarning = buildSpeciesMismatchWarning(productTargetTypes, pet?.type || assessment?.type);
+
+        return {
+            ...assessment,
+            warnings: uniqueStringList([
+                ...(Array.isArray(assessment?.warnings) ? assessment.warnings : []),
+                ...(speciesMismatchWarning ? [speciesMismatchWarning] : []),
+            ]),
+        };
+    });
+}
+
+function petKey(name, type) {
+    return `${normalizeText(name).trim()}::${normalizeText(type).trim()}`;
+}
+
+function calculatePetCompatibilityScore(petAssessment, allergenCheckPet) {
+    const warnings = Array.isArray(petAssessment?.warnings) ? petAssessment.warnings : [];
+    const matchedAllergens = Array.isArray(allergenCheckPet?.matched_allergens)
+        ? allergenCheckPet.matched_allergens
+        : [];
+    const warningBuckets = new Set(
+        warnings
+            .map((warning) => classifyPetWarning(warning))
+            .filter(Boolean)
+    );
+
+    let penalty = 0;
+
+    if (matchedAllergens.length > 0) {
+        penalty += 4 + Math.max(0, matchedAllergens.length - 1) * 1.5;
+    }
+
+    if (warningBuckets.has("species_mismatch")) penalty += 4.0;
+    if (warningBuckets.has("allergy")) penalty += 2.5;
+    if (warningBuckets.has("disease")) penalty += 2.25;
+    if (warningBuckets.has("age")) penalty += 1.75;
+    if (warningBuckets.has("overall")) penalty += 1.5;
+    if (warningBuckets.has("other")) penalty += 0.75;
+
+    return clampScore(Math.round(10 - penalty));
+}
+
+function enrichPetAssessmentsWithCompatibility(petAssessments, allergenCheck) {
+    const allergenPets = Array.isArray(allergenCheck?.pets) ? allergenCheck.pets : [];
+    const allergenLookup = new Map(
+        allergenPets.map((pet) => [petKey(pet?.name, pet?.type), pet])
+    );
+
+    return (Array.isArray(petAssessments) ? petAssessments : []).map((assessment) => {
+        const matchedAllergenPet = allergenLookup.get(petKey(assessment?.name, assessment?.type));
+        const matchedAllergens = Array.isArray(matchedAllergenPet?.matched_allergens)
+            ? matchedAllergenPet.matched_allergens.filter(Boolean)
+            : [];
+
+        return {
+            ...assessment,
+            matched_allergens: matchedAllergens,
+            compatibility_score: calculatePetCompatibilityScore(assessment, matchedAllergenPet),
+        };
+    });
+}
+
+function enrichAllergenCheckPetsWithCompatibility(allergenCheck, petAssessments) {
+    if (!allergenCheck || !Array.isArray(allergenCheck.pets)) {
+        return allergenCheck;
+    }
+
+    const assessmentLookup = new Map(
+        (Array.isArray(petAssessments) ? petAssessments : [])
+            .map((assessment) => [petKey(assessment?.name, assessment?.type), assessment])
+    );
+
+    return {
+        ...allergenCheck,
+        pets: allergenCheck.pets.map((pet) => {
+            const matchedAssessment = assessmentLookup.get(petKey(pet?.name, pet?.type));
+
+            return {
+                ...pet,
+                compatibility_score: matchedAssessment?.compatibility_score ?? 10,
+            };
+        }),
+    };
+}
+
 function buildAllergenCheck(text, petInfo, petAssessments = []) {
     if (!petInfo?.hasPets || !Array.isArray(petInfo.pets) || petInfo.pets.length === 0) {
         return {
@@ -329,6 +492,41 @@ function claimRiskWeight(level) {
     if (level === "medium") return 2;
     if (level === "low") return 1;
     return 0;
+}
+
+function clampScore(value, min = 1, max = 10) {
+    return Math.min(max, Math.max(min, value));
+}
+
+function calculateOverallReliabilityRating(analysisResult) {
+    const claims = Array.isArray(analysisResult?.claims) ? analysisResult.claims : [];
+    const missingInfo = Array.isArray(analysisResult?.missing_info) ? analysisResult.missing_info : [];
+    const errors = Array.isArray(analysisResult?.errors) ? analysisResult.errors : [];
+    const hasFatalAnalysisError = errors.some((error) => {
+        const text = String(error || "").toUpperCase();
+        return (
+            text.includes("EMPTY_INPUT") ||
+            text.includes("UNAVAILABLE") ||
+            text.includes("SERVERERROR") ||
+            text.includes("MODEL") ||
+            text.includes("FILE SEARCH")
+        );
+    });
+
+    if (hasFatalAnalysisError) {
+        return 1;
+    }
+
+    const claimPenalty = claims.reduce((total, claim) => {
+        if (claim?.risk_level === "high") return total + 2.0;
+        if (claim?.risk_level === "medium") return total + 1.1;
+        if (claim?.risk_level === "low") return total + 0.5;
+        return total;
+    }, 0);
+    const errorPenalty = Math.min(3, errors.length) * 0.9;
+    const missingInfoPenalty = Math.min(4, missingInfo.length) * 0.35;
+
+    return clampScore(Math.round(10 - claimPenalty - errorPenalty - missingInfoPenalty));
 }
 
 function uniqueStringList(values) {
@@ -537,9 +735,13 @@ async function analyzeText(text, petInfo, options = {}) {
     data.claims = stabilizeClaims(data.claims, existingClaims, text, maxClaims);
     data.sources = normalizeSources(data.sources);
     data.pet_assessments = normalizePetAssessments(data.pet_assessments, petInfo);
-    const allergenCheck = buildAllergenCheck(text, petInfo, data.pet_assessments);
+    data.pet_assessments = addDeterministicPetWarnings(data.pet_assessments, petInfo, text);
+    const baseAllergenCheck = buildAllergenCheck(text, petInfo, data.pet_assessments);
+    data.pet_assessments = enrichPetAssessmentsWithCompatibility(data.pet_assessments, baseAllergenCheck);
+    const allergenCheck = enrichAllergenCheckPetsWithCompatibility(baseAllergenCheck, data.pet_assessments);
 
     data.allergen_check = allergenCheck;
+    data.rating = calculateOverallReliabilityRating(data);
 
     const resultForDb = {
         ...data,
