@@ -2,7 +2,7 @@ const express = require("express");
 const multer = require("multer");
 const Analysis = require("../models/analysis");
 const { analyzeText } = require("./analyzeText.js");
-const { attachUserIfPresent } = require("../middleware/auth");
+const { attachUserIfPresent, getUserPlan } = require("../middleware/auth");
 const heicConvert = require("heic-convert");
 
 const router = express.Router();
@@ -69,6 +69,12 @@ router.post("/", attachUserIfPresent, upload.array("images", 4), async (req, res
         const inputText = String(req.body?.inputText || "").trim();
         const detailLevel = req.body?.detailLevel === "full" ? "full" : "brief";
         const saveAnalysis = toBoolean(req.body?.saveAnalysis, true);
+
+        if (detailLevel === "full" && getUserPlan(req.user) !== "paid") {
+            return res.status(403).json({
+                error: "Išsamesnė analizė prieinama tik mokamo plano vartotojams.",
+            });
+        }
 
         const processingResults = await Promise.all(files.map(async (file) => {
             const normalized = await normalizeImageForOcr(file.buffer, file.mimetype);

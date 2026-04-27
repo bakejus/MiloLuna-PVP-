@@ -2,8 +2,25 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const {User} = require("../models/user");
+const { requireAuth } = require("../middleware/auth");
 
 const router = express.Router();
+
+function normalizePlan(plan) {
+    return plan === "paid" ? "paid" : "free";
+}
+
+function serializeUser(user) {
+    return {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        profileCompleted: user.profileCompleted,
+        hasPets: user.hasPets,
+        pets: user.pets,
+        plan: normalizePlan(user.plan),
+    };
+}
 
 function normalizeStringList(values) {
     if (!Array.isArray(values)) {
@@ -98,14 +115,7 @@ router.post("/register", async (req, res) => {
 
         return res.status(201).json({
             message: "Registracija sėkminga.",
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                profileCompleted: user.profileCompleted,
-                hasPets: user.hasPets,
-                pets: user.pets,
-            },
+            user: serializeUser(user),
         });
     } catch (err) {
         console.error("Register error:", err);
@@ -140,14 +150,7 @@ router.post("/login", async (req, res) => {
         return res.json({
             message: "Prisijungimas sėkmingas.",
             token,
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                profileCompleted: user.profileCompleted,
-                hasPets: user.hasPets,
-                pets: user.pets,
-            },
+            user: serializeUser(user),
         });
     } catch (err) {
         console.error("Login error:", err);
@@ -190,22 +193,13 @@ router.post("/complete-profile", async (req, res) => {
 
         return res.json({
             message: "Profilio informacija išsaugota.",
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                profileCompleted: user.profileCompleted,
-                hasPets: user.hasPets,
-                pets: user.pets,
-            },
+            user: serializeUser(user),
         });
     } catch (err) {
         console.error("Complete profile error:", err);
         return res.status(500).json({ error: "Serverio klaida išsaugant profilio informaciją." });
     }
 });
-
-const { requireAuth } = require("../middleware/auth");
 
 router.put("/profile", requireAuth, async (req, res) => {
     try {
@@ -238,18 +232,39 @@ router.put("/profile", requireAuth, async (req, res) => {
 
         return res.json({
             message: "Profilis atnaujintas.",
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                profileCompleted: user.profileCompleted,
-                hasPets: user.hasPets,
-                pets: user.pets,
-            },
+            user: serializeUser(user),
         });
     } catch (err) {
         console.error("Update profile error:", err);
         return res.status(500).json({ error: "Serverio klaida atnaujinant profilį." });
+    }
+});
+
+router.put("/plan", requireAuth, async (req, res) => {
+    try {
+        const requestedPlan = String(req.body?.plan || "").trim().toLowerCase();
+
+        if (!["free", "paid"].includes(requestedPlan)) {
+            return res.status(400).json({ error: "Neteisingas plano pasirinkimas." });
+        }
+
+        const user = await User.findById(req.user.userId || req.user._id);
+        if (!user) {
+            return res.status(404).json({ error: "Vartotojas nerastas." });
+        }
+
+        user.plan = requestedPlan;
+        await user.save();
+
+        return res.json({
+            message: requestedPlan === "paid"
+                ? "Mokamas planas aktyvuotas."
+                : "Nemokamas planas aktyvuotas.",
+            user: serializeUser(user),
+        });
+    } catch (err) {
+        console.error("Update plan error:", err);
+        return res.status(500).json({ error: "Serverio klaida atnaujinant planą." });
     }
 });
 

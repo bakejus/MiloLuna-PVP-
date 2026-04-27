@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const Analysis = require("../models/analysis");
-const { attachUserIfPresent } = require("../middleware/auth");
+const { attachUserIfPresent, getUserPlan } = require("../middleware/auth");
 const MAX_STABLE_CLAIMS = 4;
 
 function normalizeText(value) {
@@ -563,9 +563,16 @@ router.post("/", attachUserIfPresent, async (req, res) => {
         existingClaims = [],
         saveAnalysis = true,
     } = req.body;
+    const normalizedDetailLevel = detailLevel === "full" ? "full" : "brief";
 
     if (!text || !text.trim()) {
         return res.status(400).json({ error: "No text provided" });
+    }
+
+    if (normalizedDetailLevel === "full" && getUserPlan(req.user) !== "paid") {
+        return res.status(403).json({
+            error: "Išsamesnė analizė prieinama tik mokamo plano vartotojams.",
+        });
     }
 
     try {
@@ -574,7 +581,7 @@ router.post("/", attachUserIfPresent, async (req, res) => {
             : null;
 
         const { data, resultForDb } = await analyzeText(text, petInfo, {
-            detailLevel,
+            detailLevel: normalizedDetailLevel,
             existingClaims: Array.isArray(existingClaims) ? existingClaims : [],
         });
 

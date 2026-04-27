@@ -73,6 +73,11 @@ const UserSchema = new mongoose.Schema(
             type: [PetSchema],
             default: [],
         },
+        plan: {
+            type: String,
+            enum: ["free", "paid"],
+            default: "free",
+        },
     },
     { timestamps: true }
 );

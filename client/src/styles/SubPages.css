@@ -351,6 +351,223 @@
     text-underline-offset: 3px;
 }
 
+.plansSection {
+    padding: 56px 32px 64px;
+}
+
+.plansHeader {
+    max-width: 860px;
+    margin: 0 auto 28px;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+}
+
+.plansEyebrow {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+    opacity: 0.74;
+}
+
+.plansHeader h1 {
+    margin: 0 0 18px;
+}
+
+.plansIntro {
+    margin: 0 auto;
+    max-width: 720px;
+    font-size: 18px;
+    line-height: 1.7;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.plansStatusCard {
+    max-width: 1020px;
+    margin: 0 auto 24px;
+    display: flex;
+    justify-content: center;
+    padding: 22px 24px;
+    border-radius: 20px;
+    border: 1px solid var(--color-panel-border-soft);
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.14), transparent),
+        var(--color-panel-overlay);
+}
+
+.plansStatusLabel,
+.plansStatusValue {
+    margin: 0;
+    color: var(--color-text-light);
+}
+
+.plansStatusContent {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+}
+
+.plansStatusLabel {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.74;
+}
+
+.plansStatusValue {
+    margin-top: 6px;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.plansGrid {
+    max-width: 1020px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.planCard {
+    display: grid;
+    gap: 22px;
+    padding: 28px;
+    border-radius: 24px;
+    border: 1px solid var(--color-panel-border-soft);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent),
+        var(--color-panel-overlay);
+}
+
+.planCard.active {
+    border-color: var(--color-accent);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
+}
+
+.planCardTop {
+    display: grid;
+    gap: 14px;
+}
+
+.planBadgeRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.planBadge,
+.planActiveTag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.planBadge {
+    background: rgba(255, 255, 255, 0.16);
+    color: var(--color-text-light);
+}
+
+.planActiveTag {
+    background: var(--color-accent);
+    color: var(--color-text-dark);
+}
+
+.planPrice,
+.planDescription {
+    color: var(--color-text-light);
+}
+
+.planPrice {
+    font-size: 38px;
+    font-weight: 700;
+}
+
+.planDescription {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.6;
+    opacity: 0.88;
+}
+
+.planFeatureList {
+    margin: 0;
+    padding-left: 22px;
+    display: grid;
+    gap: 12px;
+    color: var(--color-text-light);
+}
+
+.planFeatureList li {
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+.planSelectBtn {
+    min-height: 52px;
+    border: 1px solid var(--color-accent);
+    border-radius: 14px;
+    background: transparent;
+    color: var(--color-text-light);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.planSelectBtn:hover:not(:disabled) {
+    background: var(--theme-option-hover);
+    transform: translateY(-1px);
+}
+
+.planSelectBtn.active {
+    background: var(--color-accent);
+    color: var(--color-text-dark);
+}
+
+.planSelectBtn:disabled {
+    opacity: 0.72;
+    cursor: wait;
+}
+
+.plansFeedbackWrap {
+    max-width: 1020px;
+    margin: 24px auto 0;
+}
+
+.plansFeedback {
+    width: 100%;
+    padding: 14px 16px;
+    box-sizing: border-box;
+    border-radius: 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 15px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.plansFeedback.success {
+    background: rgba(110, 231, 183, 0.14);
+    color: var(--color-text-light);
+}
+
+.plansFeedback.error {
+    background: rgba(248, 113, 113, 0.14);
+    color: var(--color-text-light);
+}
+
 @media (max-width: 760px) {
     .subPageContent {
         padding: 24px 16px 32px;
@@ -480,6 +697,39 @@
     }
 
     .sourcesIntro {
+        font-size: 15px;
+    }
+
+    .plansSection {
+        padding: 32px 20px 40px;
+    }
+
+    .plansStatusCard {
+        padding: 18px;
+    }
+
+    .plansStatusValue {
+        font-size: 24px;
+    }
+
+    .plansStatusNote,
+    .plansIntro {
+        font-size: 15px;
+    }
+
+    .plansGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .planCard {
+        padding: 22px;
+    }
+
+    .planPrice {
+        font-size: 32px;
+    }
+
+    .planFeatureList li {
         font-size: 15px;
     }
 }

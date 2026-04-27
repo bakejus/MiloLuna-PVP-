@@ -5,6 +5,7 @@ import MainLayout from './layouts/MainLayout.jsx';
 
 import Home from './pages/Home/Home.jsx'
 import FAQ from './pages/FAQ/FAQ.jsx'
+import Plans from './pages/Plans/Plans.jsx'
 import Sources from './pages/Sources/Sources.jsx'
 import About from './pages/About/About.jsx'
 import Chat from './pages/Chat/Chat.jsx'
@@ -18,6 +19,7 @@ function App() {
             <Route element={<MainLayout />}>
                 <Route path="/" element={<Home />} />
                 <Route path="/faq" element={<FAQ />} />
+                <Route path="/plans" element={<Plans />} />
                 <Route path="/sources" element={<Sources />} />
                 <Route path="/aboutus" element={<About />} />
                 <Route path="/chat" element={<Chat />} />

@@ -10,12 +10,14 @@ const THEMES = ["warm", "pastel", "gray"];
 
 const tabs = [
     { id: "faq", label: "DUK", path: "/faq" },
+    { id: "plans", label: "Planai", path: "/plans" },
     { id: "sources", label: "Šaltiniai", path: "/sources" },
     { id: "aboutus", label: "Apie mus", path: "/aboutus" },
 ];
 
 const panelPages = [
     { id: "faq", label: "DUK", path: "/faq" },
+    { id: "plans", label: "Planai", path: "/plans" },
     { id: "aboutus", label: "Apie mus", path: "/aboutus" },
 ];
 

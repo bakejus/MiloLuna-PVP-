@@ -598,6 +598,19 @@
     gap: 18px;
 }
 
+.aiAnalysisActionRow {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.aiSecondaryActionWrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
 .aiAnalysisSection h3 {
     margin: 0 0 8px;
     font-size: 15px;
@@ -631,7 +644,7 @@
 }
 
 .newAnalysisBtn {
-    margin-top: 10px;
+    margin-top: 14px;
     align-self: flex-start;
     border: none;
     background: var(--color-accent);
@@ -671,13 +684,33 @@
 
 .secondaryAnalysisBtn:disabled {
     opacity: 0.6;
-    cursor: wait;
+    cursor: not-allowed;
+}
+
+.aiDetailUpgradeHint,
+.aiDetailErrorText {
+    margin: 8px 0 0;
+    font-size: 14px;
+}
+
+.aiDetailUpgradeHint {
+    color: var(--assistant-bubble-text);
+    opacity: 0.74;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.aiDetailUpgradeHint a {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 .aiDetailErrorText {
-    margin: 10px 0 0;
     color: var(--color-error-text);
-    font-size: 14px;
+    text-align: center;
 }
 
 .aiChatComposerWrap {

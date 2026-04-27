@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import cat1Avatar from "../../assets/cat1.jpg";
 import cat2Avatar from "../../assets/cat2.jpg";
 import cat3Avatar from "../../assets/cat3.jpg";
@@ -86,6 +86,8 @@ export default function Chat() {
 
     const hasAnalysisError = !!result?.error;
     const storedUser = getStoredUser();
+    const currentPlan = storedUser?.plan === "paid" ? "paid" : "free";
+    const isPaidPlan = currentPlan === "paid";
     const userPets = Array.isArray(storedUser?.pets) ? storedUser.pets : [];
     const hasCat = userPets.some((pet) => {
         const normalizedType = normalizePetType(pet?.type);
@@ -390,6 +392,11 @@ export default function Chat() {
 
     async function handleGenerateDetailedAnalysis() {
         if (!result || loading || detailLoading) return;
+
+        if (!isPaidPlan) {
+            setDetailError("Išsamesnė analizė prieinama tik mokamo plano vartotojams.");
+            return;
+        }
 
         const payload = buildDetailedAnalysisPayload();
         if (!payload?.text?.trim()) return;
@@ -1094,6 +1101,7 @@ export default function Chat() {
     const detailLevel = result?.detail_level || "brief";
     const isDetailedAnalysis = detailLevel === "full";
     const canSubmit = !!inputText.trim() || imageFiles.length > 0;
+    const showDetailedAnalysisUpgradeHint = !isDetailedAnalysis && !isPaidPlan;
 
     function getDesktopHighlightCardStyle() {
         if (isMobileHighlightMode || !activeHighlight?.anchorRect || typeof window === "undefined") {
@@ -1484,20 +1492,30 @@ export default function Chat() {
                                         )}
                                     </div>
 
+                                    <div className="aiAnalysisActionRow">
+                                        <div className="aiSecondaryActionWrap">
                                     {!isDetailedAnalysis && (
                                         <button
                                             type="button"
                                             className="secondaryAnalysisBtn"
                                             onClick={handleGenerateDetailedAnalysis}
-                                            disabled={detailLoading}
+                                            disabled={detailLoading || !isPaidPlan}
+                                            title={!isPaidPlan ? "Tik mokamo plano vartotojams" : undefined}
                                         >
                                             {detailLoading ? "Generuojama..." : "Sugeneruoti išsamesnę analizę"}
                                         </button>
                                     )}
 
+                                    {showDetailedAnalysisUpgradeHint && (
+                                        <p className="aiDetailUpgradeHint">
+                                            Tik mokamam planui. <Link to="/plans">Keisti planą</Link>.
+                                        </p>
+                                    )}
+
                                     {detailError && (
                                         <p className="aiDetailErrorText">{detailError}</p>
                                     )}
+                                        </div>
 
                                     <button
                                         type="button"
@@ -1506,6 +1524,7 @@ export default function Chat() {
                                     >
                                         Nauja analizė
                                     </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
