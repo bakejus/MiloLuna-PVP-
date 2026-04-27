@@ -766,14 +766,22 @@
 .aiComposerFooter {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
+    flex-wrap: wrap;
     gap: 14px;
 }
 
-.aiComposerLeft,
-.aiComposerRight {
+.aiComposerLeft {
     display: flex;
     align-items: center;
+    gap: 10px;
+}
+
+.aiComposerActions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
     gap: 10px;
 }
 
@@ -907,6 +915,119 @@
     background: var(--color-surface);
 }
 
+.aiPetPicker {
+    position: relative;
+    flex: 0 1 auto;
+    max-width: min(280px, 100%);
+}
+
+.aiPetPickerBtn {
+    min-height: 44px;
+    min-width: 0;
+    max-width: 280px;
+    border: 1px solid var(--color-chat-select-border);
+    border-radius: 12px;
+    background: var(--color-chat-select-bg);
+    color: var(--color-chat-input);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 10px 36px 10px 12px;
+    text-align: left;
+    position: relative;
+}
+
+.aiPetPickerBtnLabel {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.aiPetPickerChevron {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-65%) rotate(45deg);
+    transition: transform 0.18s ease;
+}
+
+.aiPetPickerChevron.open {
+    transform: translateY(-35%) rotate(-135deg);
+}
+
+.aiPetPickerDropdown {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+    width: min(320px, calc(100vw - 28px));
+    padding: 10px;
+    border-radius: 16px;
+    border: 1px solid var(--color-chat-select-border);
+    background: var(--color-chat-composer-bg);
+    box-shadow: 0 14px 28px var(--theme-switcher-shadow);
+    display: grid;
+    gap: 10px;
+    z-index: 40;
+}
+
+.aiPetPickerAllBtn {
+    width: 100%;
+    border: 1px solid var(--color-chat-select-border);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--color-chat-input);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 12px;
+    cursor: pointer;
+    text-align: left;
+}
+
+.aiPetPickerAllBtn:hover,
+.aiPetPickerOption:hover,
+.aiPetPickerBtn:hover {
+    background: var(--theme-option-hover);
+}
+
+.aiPetPickerAllBtn.active {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-text-dark);
+}
+
+.aiPetPickerList {
+    display: grid;
+    gap: 8px;
+}
+
+.aiPetPickerOption {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    border: 1px solid var(--color-chat-select-border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: transparent;
+    color: var(--color-chat-input);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.aiPetPickerOption input {
+    margin: 2px 0 0;
+    accent-color: var(--color-accent);
+}
+
+.aiPetPickerOption span {
+    line-height: 1.45;
+}
+
 :root[data-theme="pastel"] .aiMiniSelect {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234F3B54' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
 }
@@ -995,16 +1116,36 @@
     }
 
     .aiComposerFooter {
-        flex-direction: column;
-        align-items: stretch;
+        align-items: center;
+        gap: 10px;
     }
 
-    .aiComposerLeft,
-    .aiComposerRight {
+    .aiComposerActions {
+        margin-left: 0;
+        flex: 1 1 100%;
         justify-content: space-between;
     }
 
+    .aiPetPicker {
+        flex: 0 1 auto;
+        max-width: calc(100% - 154px);
+    }
+
+    .aiPetPickerBtn {
+        min-width: 0;
+        max-width: 100%;
+        padding: 9px 34px 9px 12px;
+    }
+
+    .aiPetPickerDropdown {
+        left: 0;
+        right: auto;
+        width: min(320px, calc(100vw - 28px));
+        max-width: calc(100vw - 28px);
+    }
+
     .aiAnalyzeBtn {
+        flex: 1 1 100%;
         width: 100%;
     }
 

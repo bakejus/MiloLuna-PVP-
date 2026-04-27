@@ -25,6 +25,61 @@ function toBoolean(value, fallback = false) {
     return fallback;
 }
 
+function parseSelectedPetIndexes(requestedPetIndexes) {
+    if (Array.isArray(requestedPetIndexes)) {
+        return requestedPetIndexes;
+    }
+
+    if (typeof requestedPetIndexes === "string") {
+        const trimmedValue = requestedPetIndexes.trim();
+        if (!trimmedValue) {
+            return [];
+        }
+
+        try {
+            const parsed = JSON.parse(trimmedValue);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch {
+            return [];
+        }
+    }
+
+    return [];
+}
+
+function resolvePetInfoForRequest(req, requestedPetScope = "all", requestedPetIndexes = []) {
+    const userPets = Array.isArray(req.user?.pets) ? req.user.pets : [];
+
+    if (!req.user?.hasPets || userPets.length === 0) {
+        return null;
+    }
+
+    const parsedSelectedIndexes = Array.from(new Set(
+        parseSelectedPetIndexes(requestedPetIndexes)
+            .map((value) => Number.parseInt(String(value), 10))
+            .filter((value) => Number.isInteger(value) && value >= 0 && value < userPets.length)
+    ));
+
+    if (parsedSelectedIndexes.length > 0) {
+        return {
+            hasPets: true,
+            pets: parsedSelectedIndexes.map((index) => userPets[index]),
+        };
+    }
+
+    const normalizedScope = String(requestedPetScope || "all").trim().toLowerCase();
+    if (normalizedScope === "all") {
+        return { hasPets: true, pets: userPets };
+    }
+
+    const selectedIndex = Number.parseInt(normalizedScope, 10);
+    if (Number.isInteger(selectedIndex) && selectedIndex >= 0 && selectedIndex < userPets.length) {
+        return { hasPets: true, pets: [userPets[selectedIndex]] };
+    }
+
+    return { hasPets: true, pets: userPets };
+}
+
 function tokenizeText(value) {
     return normalizeText(value)
         .replace(/[^a-z0-9]+/g, " ")
@@ -778,9 +833,7 @@ router.post("/", attachUserIfPresent, async (req, res) => {
     }
 
     try {
-        const petInfo = req.user
-            ? { hasPets: req.user.hasPets, pets: req.user.pets }
-            : null;
+        const petInfo = resolvePetInfoForRequest(req, req.body?.petScope, req.body?.selectedPetIndexes);
 
         const { data, resultForDb } = await analyzeText(text, petInfo, {
             detailLevel: normalizedDetailLevel,
@@ -813,3 +866,4 @@ router.post("/", attachUserIfPresent, async (req, res) => {
 
 module.exports = router;
 module.exports.analyzeText = analyzeText;
+module.exports.resolvePetInfoForRequest = resolvePetInfoForRequest;

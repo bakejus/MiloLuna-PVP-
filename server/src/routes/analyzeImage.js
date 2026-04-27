@@ -1,7 +1,7 @@
 const express = require("express");
 const multer = require("multer");
 const Analysis = require("../models/analysis");
-const { analyzeText } = require("./analyzeText.js");
+const { analyzeText, resolvePetInfoForRequest } = require("./analyzeText.js");
 const { attachUserIfPresent, getUserPlan } = require("../middleware/auth");
 const heicConvert = require("heic-convert");
 
@@ -108,9 +108,7 @@ router.post("/", attachUserIfPresent, upload.array("images", 4), async (req, res
             }
         })();
 
-        const petInfo = req.user
-            ? { hasPets: req.user.hasPets, pets: req.user.pets }
-            : null;
+        const petInfo = resolvePetInfoForRequest(req, req.body?.petScope, req.body?.selectedPetIndexes);
 
         const { data, resultForDb } = await analyzeText(textToAnalyze, petInfo, {
             detailLevel,

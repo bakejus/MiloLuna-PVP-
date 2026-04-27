@@ -68,8 +68,23 @@ function getPetAssessmentKey(name, type) {
     return `${String(name || "").trim().toLowerCase()}::${normalizePetType(type)}`;
 }
 
+function getDefaultSelectedPetIndexes(pets) {
+    return Array.isArray(pets) ? pets.map((_, index) => String(index)) : [];
+}
+
+function normalizeSelectedPetIndexes(selectedIndexes, petsLength) {
+    const validIndexes = new Set(
+        Array.from({ length: petsLength }, (_, index) => String(index))
+    );
+
+    return Array.from(new Set(
+        (Array.isArray(selectedIndexes) ? selectedIndexes : [])
+            .map((value) => String(value))
+            .filter((value) => validIndexes.has(value))
+    ));
+}
+
 export default function Chat() {
-    const [modelVersion, setModelVersion] = useState('v1');
     const [inputText, setInputText] = useState('');
     const [imageFiles, setImageFiles] = useState([]);
     const [imageDataUrls, setImageDataUrls] = useState([]);
@@ -81,11 +96,14 @@ export default function Chat() {
     const [submittedMessage, setSubmittedMessage] = useState(null);
     const [activeHighlight, setActiveHighlight] = useState(null);
     const [previewImageUrl, setPreviewImageUrl] = useState("");
+    const [selectedPetIndexes, setSelectedPetIndexes] = useState(() => getDefaultSelectedPetIndexes(getStoredUser()?.pets));
+    const [isPetPickerOpen, setIsPetPickerOpen] = useState(false);
     const [isMobileHighlightMode, setIsMobileHighlightMode] = useState(
         typeof window !== "undefined" ? window.innerWidth <= 768 : false
     );
     const fileInputRef = useRef(null);
     const floatingHighlightCardRef = useRef(null);
+    const petPickerRef = useRef(null);
     const location = useLocation();
 
     const hasAnalysisError = !!result?.error;
@@ -93,19 +111,22 @@ export default function Chat() {
     const currentPlan = storedUser?.plan === "paid" ? "paid" : "free";
     const isPaidPlan = currentPlan === "paid";
     const userPets = Array.isArray(storedUser?.pets) ? storedUser.pets : [];
+    const hasPetScopeOptions = userPets.length > 1;
+    const normalizedSelectedPetIndexes = normalizeSelectedPetIndexes(selectedPetIndexes, userPets.length);
+    const isAllPetsSelected = normalizedSelectedPetIndexes.length === userPets.length;
     const hasCat = userPets.some((pet) => {
         const normalizedType = normalizePetType(pet?.type);
         return normalizedType === "kate" || normalizedType === "cat";
     });
     const assistantAvatarSrc = getAssistantAvatarByRating(hasCat, result?.rating);
     const assistantAvatarAlt = hasCat ? "Katės asistentas" : "Šuns asistentas";
+    const modelVersion = "v1";
 
     useEffect(() => {
         const historyAnalysis = location.state?.historyAnalysis;
         if (!historyAnalysis) return;
 
         setLoading(false);
-        setModelVersion('v1');
         setImageFiles([]);
         const historyUrls = Array.isArray(historyAnalysis.imageDataUrl)
                 ? historyAnalysis.imageDataUrl
@@ -135,6 +156,28 @@ export default function Chat() {
 
         setResult(historyAnalysis.result || null);
     }, [location.state]);
+
+    useEffect(() => {
+        if (userPets.length === 0) {
+            setSelectedPetIndexes([]);
+            setIsPetPickerOpen(false);
+            return;
+        }
+
+        if (!hasPetScopeOptions) {
+            setSelectedPetIndexes(getDefaultSelectedPetIndexes(userPets));
+            setIsPetPickerOpen(false);
+            return;
+        }
+
+        const nextIndexes = normalizeSelectedPetIndexes(selectedPetIndexes, userPets.length);
+        if (
+            nextIndexes.length !== selectedPetIndexes.length ||
+            nextIndexes.some((value, index) => value !== selectedPetIndexes[index])
+        ) {
+            setSelectedPetIndexes(nextIndexes);
+        }
+    }, [hasPetScopeOptions, selectedPetIndexes, userPets]);
 
     useEffect(() => {
         if (typeof window === "undefined") {
@@ -203,6 +246,21 @@ export default function Chat() {
         };
     }, [previewImageUrl]);
 
+    useEffect(() => {
+        if (!isPetPickerOpen || typeof window === "undefined") {
+            return undefined;
+        }
+
+        function handleClickOutside(event) {
+            if (petPickerRef.current && !petPickerRef.current.contains(event.target)) {
+                setIsPetPickerOpen(false);
+            }
+        }
+
+        window.addEventListener("click", handleClickOutside);
+        return () => window.removeEventListener("click", handleClickOutside);
+    }, [isPetPickerOpen]);
+
     function handleImageChange(e) {
         const files = Array.from(e.target.files);
         if (files.length === 0) return;
@@ -237,6 +295,8 @@ export default function Chat() {
 
     async function handleAnalyze() {
         if (!inputText.trim() && imageFiles.length === 0) return;
+
+        setIsPetPickerOpen(false);
 
         const currentMessage = imageFiles.length > 0
             ? {
@@ -274,6 +334,8 @@ export default function Chat() {
                         modelVersion,
                         inputMode: "text",
                         detailLevel: "brief",
+                        petScope: isAllPetsSelected ? "all" : "custom",
+                        selectedPetIndexes: normalizedSelectedPetIndexes,
                         saveAnalysis: true,
                     }),
                 });
@@ -289,6 +351,8 @@ export default function Chat() {
                 formData.append("inputText", inputText.trim());
                 formData.append("modelVersion", modelVersion);
                 formData.append("detailLevel", "brief");
+                formData.append("petScope", isAllPetsSelected ? "all" : "custom");
+                formData.append("selectedPetIndexes", JSON.stringify(normalizedSelectedPetIndexes));
                 formData.append("saveAnalysis", "true");
 
                 res = await fetch("/analyzeImage", {
@@ -334,7 +398,7 @@ export default function Chat() {
         setInputText('');
         setImageFiles([]);
         setImageDataUrls([]);
-        setModelVersion('v1');
+        setIsPetPickerOpen(false);
         setDetailLoading(false);
         setDetailError("");
         setActiveHighlight(null);
@@ -376,6 +440,8 @@ export default function Chat() {
                 imageFileName: submittedMessage.content || "",
                 imageDataUrl: "",
                 detailLevel: "full",
+                petScope: isAllPetsSelected ? "all" : "custom",
+                selectedPetIndexes: normalizedSelectedPetIndexes,
                 existingClaims,
                 saveAnalysis: false,
             };
@@ -389,6 +455,8 @@ export default function Chat() {
             imageFileName: "",
             imageDataUrl: "",
             detailLevel: "full",
+            petScope: isAllPetsSelected ? "all" : "custom",
+            selectedPetIndexes: normalizedSelectedPetIndexes,
             existingClaims,
             saveAnalysis: false,
         };
@@ -467,6 +535,45 @@ export default function Chat() {
         if (type === "suo") return "šuo";
         if (type === "kate") return "katė";
         return type || "augintinis";
+    }
+
+    function petScopeLabelForOption(pet, index) {
+        const name = String(pet?.name || "").trim() || `Augintinis ${index + 1}`;
+        return `${name} (${petTypeLabel(pet?.type)})`;
+    }
+
+    function getPetPickerSummaryLabel() {
+        if (userPets.length === 0 || isAllPetsSelected) {
+            return "Visi augintiniai";
+        }
+
+        if (normalizedSelectedPetIndexes.length === 0) {
+            return "Pasirinkite augintinius";
+        }
+
+        if (normalizedSelectedPetIndexes.length === 1) {
+            const selectedPet = userPets[Number(normalizedSelectedPetIndexes[0])];
+            return petScopeLabelForOption(selectedPet, Number(normalizedSelectedPetIndexes[0]));
+        }
+
+        return `${normalizedSelectedPetIndexes.length} augintiniai`;
+    }
+
+    function togglePetSelection(index) {
+        const indexKey = String(index);
+
+        setSelectedPetIndexes((prev) => {
+            const current = normalizeSelectedPetIndexes(prev, userPets.length);
+            if (current.includes(indexKey)) {
+                return current.filter((value) => value !== indexKey);
+            }
+
+            return [...current, indexKey];
+        });
+    }
+
+    function selectAllPets() {
+        setSelectedPetIndexes(getDefaultSelectedPetIndexes(userPets));
     }
 
     function ltRiskLevel(level) {
@@ -1111,7 +1218,8 @@ export default function Chat() {
         : [];
     const detailLevel = result?.detail_level || "brief";
     const isDetailedAnalysis = detailLevel === "full";
-    const canSubmit = !!inputText.trim() || imageFiles.length > 0;
+    const hasPetSelection = !hasPetScopeOptions || normalizedSelectedPetIndexes.length > 0;
+    const canSubmit = (!!inputText.trim() || imageFiles.length > 0) && hasPetSelection;
     const showDetailedAnalysisUpgradeHint = !isDetailedAnalysis && !isPaidPlan;
 
     function getDesktopHighlightCardStyle() {
@@ -1646,14 +1754,49 @@ export default function Chat() {
                                     </button>
                                 </div>
 
-                                <div className="aiComposerRight">
-                                    <select
-                                        className="aiMiniSelect"
-                                        value={modelVersion}
-                                        onChange={(e) => setModelVersion(e.target.value)}
-                                    >
-                                        <option value="v1">v1</option>
-                                    </select>
+                                <div className="aiComposerActions">
+                                    {hasPetScopeOptions && (
+                                        <div
+                                            ref={petPickerRef}
+                                            className="aiPetPicker"
+                                            onClick={(event) => event.stopPropagation()}
+                                        >
+                                            <button
+                                                type="button"
+                                                className={`aiPetPickerBtn ${isPetPickerOpen ? "open" : ""}`}
+                                                onClick={() => setIsPetPickerOpen((prev) => !prev)}
+                                                title="Pasirinkite, kuriems augintiniams analizuoti"
+                                            >
+                                                <span className="aiPetPickerBtnLabel">{getPetPickerSummaryLabel()}</span>
+                                                <span className={`aiPetPickerChevron ${isPetPickerOpen ? "open" : ""}`} aria-hidden="true" />
+                                            </button>
+
+                                            {isPetPickerOpen && (
+                                                <div className="aiPetPickerDropdown">
+                                                    <button
+                                                        type="button"
+                                                        className={`aiPetPickerAllBtn ${isAllPetsSelected ? "active" : ""}`}
+                                                        onClick={selectAllPets}
+                                                    >
+                                                        Visi augintiniai
+                                                    </button>
+
+                                                    <div className="aiPetPickerList">
+                                                        {userPets.map((pet, index) => (
+                                                            <label key={`${pet.name || "pet"}-${index}`} className="aiPetPickerOption">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={normalizedSelectedPetIndexes.includes(String(index))}
+                                                                    onChange={() => togglePetSelection(index)}
+                                                                />
+                                                                <span>{petScopeLabelForOption(pet, index)}</span>
+                                                            </label>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
 
                                     <button
                                         type="button"
