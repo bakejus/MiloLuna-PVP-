@@ -255,8 +255,12 @@ export default function Chat() {
 
     useEffect(() => {
         if (userPets.length === 0) {
-            setSelectedPetIndexes([]);
-            setIsPetPickerOpen(false);
+            if (selectedPetIndexes.length > 0) {
+                setSelectedPetIndexes([]);
+            }
+            if (isPetPickerOpen) {
+                setIsPetPickerOpen(false);
+            }
             return;
         }
 
@@ -267,7 +271,7 @@ export default function Chat() {
         ) {
             setSelectedPetIndexes(nextIndexes);
         }
-    }, [selectedPetIndexes, userPets]);
+    }, [isPetPickerOpen, selectedPetIndexes, userPets]);
 
     useEffect(() => {
         if (typeof window === "undefined") {
