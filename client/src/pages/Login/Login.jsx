@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { apiFetch } from "../../services/api";
 
-export default function Login({ onClose, onOpenRegister }) {
+export default function Login({ onClose, onOpenRegister, notice = "" }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [message, setMessage] = useState("");
@@ -44,6 +44,8 @@ export default function Login({ onClose, onOpenRegister }) {
                 <h1>Prisijungti</h1>
                 <p>Prisijunkite prie savo paskyros</p>
             </div>
+
+            {notice && <div className="loginNotice">{notice}</div>}
 
             <form onSubmit={handleLogin} className="loginForm">
                 <div className="loginField">

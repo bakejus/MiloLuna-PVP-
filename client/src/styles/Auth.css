@@ -65,6 +65,18 @@
     color: var(--login-subheader-text);
 }
 
+.loginNotice {
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+    color: var(--color-text-light);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
 .loginForm {
     display: flex;
     flex-direction: column;

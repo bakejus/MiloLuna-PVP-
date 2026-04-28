@@ -1,7 +1,7 @@
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "../styles/App.css";
-import { apiFetch } from "../services/api";
+import { AUTH_EXPIRED_EVENT, apiFetch } from "../services/api";
 import Login from "../pages/Login/Login.jsx";
 import Register from "../pages/Register/Register.jsx";
 import PetProfileModal from "../pages/PetProfile/PetProfile.jsx";
@@ -34,6 +34,18 @@ function getChatTitle(inputText) {
 
 const CHAT_HISTORY_ANALYSIS_STORAGE_KEY = "chatHistoryAnalysis";
 const CHAT_HISTORY_SELECTED_EVENT = "history-analysis-selected";
+
+function getStoredUser() {
+    if (typeof window === "undefined") {
+        return null;
+    }
+
+    try {
+        return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+        return null;
+    }
+}
 
 function getHistoryAnalysisDisplayTitle(chat) {
     const explicitTitle = String(chat?.title || "").trim();
@@ -83,10 +95,11 @@ export default function MainLayout() {
     const [renameValue, setRenameValue] = useState("");
     const [renameSaving, setRenameSaving] = useState(false);
     const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+    const [loginNotice, setLoginNotice] = useState("");
+    const [user, setUser] = useState(() => getStoredUser());
 
     const navigate = useNavigate();
     const location = useLocation();
-    const user = JSON.parse(localStorage.getItem("user") || "null");
 
     function navigateWithChatEscape(nextPath, options = {}) {
         const targetPath = String(nextPath || "").trim();
@@ -195,11 +208,37 @@ export default function MainLayout() {
         }
     }, [historyOpen]);
 
+    useEffect(() => {
+        function handleAuthExpired() {
+            setUser(null);
+            setChatHistory([]);
+            setHistoryOpen(false);
+            setOpenMenuId(null);
+            setRenamingChatId(null);
+            setRenameValue("");
+            setRenameSaving(false);
+            setShowPetProfileModal(false);
+            setShowRegisterModal(false);
+            setLoginNotice("J\u016bs\u0173 sesija baig\u0117si. Prisijunkite i\u0161 naujo.");
+            setShowLoginModal(true);
+        }
+
+        window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+        return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+    }, []);
+
     async function fetchHistory() {
         if (!user?.email) { setChatHistory([]); return; }
+
+        const token = localStorage.getItem("token");
+        if (!token) {
+            setUser(null);
+            setChatHistory([]);
+            return;
+        }
+
         try {
             setHistoryLoading(true);
-            const token = localStorage.getItem("token");
             const res = await apiFetch("/analysisHistory", {
                 headers: token ? { Authorization: `Bearer ${token}` } : {},
             });
@@ -589,7 +628,10 @@ export default function MainLayout() {
                                 onClick={() => {
                                     localStorage.removeItem("token");
                                     localStorage.removeItem("user");
+                                    setUser(null);
+                                    setChatHistory([]);
                                     setHistoryOpen(false);
+                                    setLoginNotice("");
                                     navigateWithChatEscape("/");
                                     window.location.reload();
                                 }}
@@ -603,6 +645,7 @@ export default function MainLayout() {
                             type="button"
                             onClick={() => {
                                 setHistoryOpen(false);
+                                setLoginNotice("");
                                 setShowLoginModal(true);
                             }}
                         >
@@ -678,9 +721,20 @@ export default function MainLayout() {
             </div>
 
             {showLoginModal && (
-                <div className="loginModalOverlay" onClick={() => setShowLoginModal(false)}>
+                <div
+                    className="loginModalOverlay"
+                    onClick={() => {
+                        setLoginNotice("");
+                        setShowLoginModal(false);
+                    }}
+                >
                     <Login
-                        onClose={() => setShowLoginModal(false)}
+                        onClose={() => {
+                            setUser(getStoredUser());
+                            setLoginNotice("");
+                            setShowLoginModal(false);
+                        }}
+                        notice={loginNotice}
                         onOpenRegister={() => setShowRegisterModal(true)}
                     />
                 </div>
