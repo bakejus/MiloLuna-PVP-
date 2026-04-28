@@ -32,21 +32,62 @@ function normalizeStringList(values) {
         .filter(Boolean);
 }
 
+function normalizeGender(value) {
+    const normalized = String(value || "").trim().toLowerCase();
+
+    if (["male", "m", "patinas", "stud", "sutinas"].includes(normalized)) {
+        return "male";
+    }
+
+    if (["female", "f", "patelė", "patele", "patelė"].includes(normalized)) {
+        return "female";
+    }
+
+    return "male";
+}
+
+function estimateBirthDateFromAge(ageValue) {
+    const age = Number(ageValue);
+    if (!Number.isFinite(age) || age < 0) {
+        return null;
+    }
+
+    const date = new Date();
+    date.setUTCHours(12, 0, 0, 0);
+    date.setUTCFullYear(date.getUTCFullYear() - age);
+    return date;
+}
+
+function parseBirthDateValue(pet) {
+    const rawBirthDate = pet?.birthDate ?? pet?.birthdate ?? pet?.bornAt ?? null;
+
+    if (rawBirthDate) {
+        const parsed = new Date(rawBirthDate);
+        if (!Number.isNaN(parsed.getTime())) {
+            parsed.setUTCHours(12, 0, 0, 0);
+            return parsed;
+        }
+    }
+
+    return estimateBirthDateFromAge(pet?.age);
+}
+
 function sanitizePets(pets) {
     if (!Array.isArray(pets)) {
         return [];
     }
 
     return pets.map((pet) => {
-        const parsedAge = Number(pet?.age);
         const parsedWeightRaw = pet?.weight;
         const hasWeight = parsedWeightRaw !== "" && parsedWeightRaw !== null && typeof parsedWeightRaw !== "undefined";
         const parsedWeight = hasWeight ? Number(parsedWeightRaw) : null;
+        const birthDate = parseBirthDateValue(pet);
 
         return {
             type: pet?.type === "kate" ? "kate" : "suo",
             name: String(pet?.name || "").trim(),
-            age: Number.isFinite(parsedAge) ? parsedAge : -1,
+            birthDate,
+            gender: normalizeGender(pet?.gender ?? pet?.sex ?? pet?.lytis),
             breed: String(pet?.breed || "").trim(),
             weight: hasWeight && Number.isFinite(parsedWeight) ? parsedWeight : null,
             allergies: normalizeStringList(pet?.allergies),
@@ -66,8 +107,8 @@ function validatePets(pets) {
             return "Kiekvienas augintinis turi turėti vardą.";
         }
 
-        if (!Number.isFinite(pet.age) || pet.age < 0) {
-            return "Kiekvienam augintiniui nurodykite teisingą amžių.";
+        if (!(pet.birthDate instanceof Date) || Number.isNaN(pet.birthDate.getTime())) {
+            return "Kiekvienam augintiniui nurodykite teisingą gimimo datą.";
         }
 
         if (pet.weight !== null && (!Number.isFinite(pet.weight) || pet.weight < 0)) {

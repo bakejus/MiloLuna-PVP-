@@ -1,13 +1,30 @@
 import { useState } from "react";
 import { apiFetch } from "../../services/api";
 
+function formatDateForInput(value) {
+    if (!value) {
+        return "";
+    }
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return "";
+    }
+
+    const year = date.getUTCFullYear();
+    const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(date.getUTCDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
 export default function PetProfileModal({ user, onComplete }) {
     const [hasPets, setHasPets] = useState(null);
     const [pets, setPets] = useState([
         {
             type: "suo",
             name: "",
-            age: "",
+            birthDate: "",
+            gender: "male",
             breed: "",
             weight: "",
             allergies: "",
@@ -26,7 +43,7 @@ export default function PetProfileModal({ user, onComplete }) {
         setErrors((prev) => ({
             ...prev,
             [`name-${index}`]: false,
-            [`age-${index}`]: false,
+            [`birthDate-${index}`]: false,
             [`weight-${index}`]: false,
         }));
     }
@@ -37,7 +54,8 @@ export default function PetProfileModal({ user, onComplete }) {
             {
                 type: "suo",
                 name: "",
-                age: "",
+                birthDate: "",
+                gender: "male",
                 breed: "",
                 weight: "",
                 allergies: "",
@@ -56,7 +74,7 @@ export default function PetProfileModal({ user, onComplete }) {
         setErrors((prev) => {
             const newErrors = { ...prev };
             delete newErrors[`name-${indexToRemove}`];
-            delete newErrors[`age-${indexToRemove}`];
+            delete newErrors[`birthDate-${indexToRemove}`];
             delete newErrors[`weight-${indexToRemove}`];
             return newErrors;
         });
@@ -77,7 +95,7 @@ export default function PetProfileModal({ user, onComplete }) {
 
             pets.forEach((pet, index) => {
                 if (!pet.name.trim()) newErrors[`name-${index}`] = true;
-                if (!pet.age) newErrors[`age-${index}`] = true;
+                if (!pet.birthDate) newErrors[`birthDate-${index}`] = true;
                 if (pet.weight && Number(pet.weight) < 0) newErrors[`weight-${index}`] = true;
             });
 
@@ -99,7 +117,8 @@ export default function PetProfileModal({ user, onComplete }) {
                 payload.pets = pets.map((pet) => ({
                     type: pet.type,
                     name: pet.name.trim(),
-                    age: Number(pet.age),
+                    birthDate: pet.birthDate,
+                    gender: pet.gender,
                     breed: String(pet.breed || "").trim(),
                     weight: pet.weight === "" ? null : Number(pet.weight),
                     allergies: pet.allergies
@@ -208,14 +227,24 @@ export default function PetProfileModal({ user, onComplete }) {
                                 </div>
 
                                 <div className="loginField">
-                                    <label>Amžius *</label>
+                                    <label>Gimimo data *</label>
                                     <input
-                                        type="number"
-                                        placeholder="Augintinio amžius"
-                                        className={errors[`age-${index}`] ? "inputError" : ""}
-                                        value={pet.age}
-                                        onChange={(e) => updatePet(index, "age", e.target.value)}
+                                        type="date"
+                                        className={errors[`birthDate-${index}`] ? "inputError" : ""}
+                                        value={formatDateForInput(pet.birthDate)}
+                                        onChange={(e) => updatePet(index, "birthDate", e.target.value)}
                                     />
+                                </div>
+
+                                <div className="loginField">
+                                    <label>Lytis *</label>
+                                    <select
+                                        value={pet.gender}
+                                        onChange={(e) => updatePet(index, "gender", e.target.value)}
+                                    >
+                                        <option value="male">Patinas</option>
+                                        <option value="female">Patelė</option>
+                                    </select>
                                 </div>
 
                                 <div className="loginField">

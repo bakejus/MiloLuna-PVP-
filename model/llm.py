@@ -33,7 +33,18 @@ app = FastAPI()
 class Pet(BaseModel):
     type: Literal["suo", "kate"]
     name: str
-    age: int
+    birthDate: Optional[str] = Field(
+        default=None,
+        description="Pet birth date from the provided petInfo, ideally as an ISO date string",
+    )
+    gender: Optional[Literal["male", "female"]] = Field(
+        default=None,
+        description="Pet gender/sex from the provided petInfo",
+    )
+    age: Optional[int] = Field(
+        default=None,
+        description="Legacy age field kept for backward compatibility",
+    )
     breed: str = ""
     weight: Optional[float] = None
     allergies: List[str] = []
@@ -162,6 +173,7 @@ SVARBU:
   `medium` = dalis išvadų pagrįstos, bet trūksta konteksto;
   `low` = tekstas neaiškus, labai neišsamus arba trūksta pagrindo.
 - Jei pateikta augintinio informacija, naudok ją kaip papildomą kontekstą.
+- Jei pateikta augintinio informacija, joje gali būti `birthDate` ir `gender`; naudok juos kaip papildomą kontekstą.
 - Jei pateikta kelių augintinių informacija, kiekvieną augintinį vertink atskirai.
 - `summary` pateik aukšto lygio 2-3 sakiniais: bendras įvertinimas ir, jei aktualu, ar produktas tinka pateiktiems augintiniams. Neperkelk ten ilgų ingredientų, alergijų ar pasikartojančių rizikų sąrašų.
 - `pet_assessments` lauke grąžink po vieną elementą kiekvienam pateiktam augintiniui ta pačia tvarka, išlaikant tą patį `name` ir `type`.

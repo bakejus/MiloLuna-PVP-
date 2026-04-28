@@ -12,10 +12,19 @@ const PetSchema = new mongoose.Schema(
             required: true,
             trim: true,
         },
+        birthDate: {
+            type: Date,
+            required: true,
+        },
         age: {
             type: Number,
-            required: true,
+            default: null,
             min: 0,
+        },
+        gender: {
+            type: String,
+            enum: ["male", "female"],
+            default: "male",
         },
         breed: {
             type: String,

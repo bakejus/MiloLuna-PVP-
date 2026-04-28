@@ -2,11 +2,40 @@ import { useEffect, useMemo, useState } from "react";
 import "../../styles/App.css";
 import { apiFetch } from "../../services/api";
 
+function formatDateForInput(value) {
+    if (!value) {
+        return "";
+    }
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return "";
+    }
+
+    const year = date.getUTCFullYear();
+    const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(date.getUTCDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function ageToBirthDateInput(ageValue) {
+    const age = Number(ageValue);
+    if (!Number.isFinite(age) || age < 0) {
+        return "";
+    }
+
+    const date = new Date();
+    date.setUTCHours(12, 0, 0, 0);
+    date.setUTCFullYear(date.getUTCFullYear() - age);
+    return formatDateForInput(date);
+}
+
 function createEmptyPet(type = "suo") {
     return {
         type,
         name: "",
-        age: "",
+        birthDate: "",
+        gender: "male",
         breed: "",
         weight: "",
         allergies: [],
@@ -26,7 +55,8 @@ function mapUserToForm(user) {
             ? user.pets.map((pet) => ({
                 type: pet.type || "suo",
                 name: pet.name || "",
-                age: pet.age ?? "",
+                birthDate: formatDateForInput(pet.birthDate) || ageToBirthDateInput(pet.age),
+                gender: pet.gender || "male",
                 breed: pet.breed || "",
                 weight: pet.weight ?? "",
                 allergies: Array.isArray(pet.allergies) ? pet.allergies : [],
@@ -48,7 +78,8 @@ function normalizeFormForCompare(form) {
             ? form.pets.map((pet) => ({
                 type: pet.type,
                 name: pet.name.trim(),
-                age: Number(pet.age),
+                birthDate: pet.birthDate,
+                gender: pet.gender,
                 breed: String(pet.breed || "").trim(),
                 weight: pet.weight === "" || pet.weight === null || typeof pet.weight === "undefined"
                     ? null
@@ -163,8 +194,12 @@ export default function Profile() {
                     setError("Kiekvienas augintinis turi turėti vardą.");
                     return;
                 }
-                if (pet.age === "" || Number(pet.age) < 0) {
-                    setError("Kiekvienam augintiniui nurodykite teisingą amžių.");
+                if (!pet.birthDate) {
+                    setError("Kiekvienam augintiniui nurodykite gimimo datą.");
+                    return;
+                }
+                if (Number.isNaN(Date.parse(pet.birthDate))) {
+                    setError("Kiekvienam augintiniui nurodykite teisingą gimimo datą.");
                     return;
                 }
                 if (pet.weight !== "" && Number(pet.weight) < 0) {
@@ -186,7 +221,8 @@ export default function Profile() {
                     ? form.pets.map((pet) => ({
                         type: pet.type,
                         name: pet.name.trim(),
-                        age: Number(pet.age),
+                        birthDate: pet.birthDate,
+                        gender: pet.gender,
                         breed: String(pet.breed || "").trim(),
                         weight: pet.weight === "" || pet.weight === null || typeof pet.weight === "undefined"
                             ? null
@@ -468,14 +504,25 @@ export default function Profile() {
                                         </div>
 
                                         <div className="profileFieldGroup">
-                                            <label className="profileLabel">Amžius</label>
+                                            <label className="profileLabel">Gimimo data</label>
                                             <input
                                                 className="profileInput"
-                                                type="number"
-                                                min="0"
-                                                value={pet.age}
-                                                onChange={(e) => updatePet(index, "age", e.target.value)}
+                                                type="date"
+                                                value={pet.birthDate}
+                                                onChange={(e) => updatePet(index, "birthDate", e.target.value)}
                                             />
+                                        </div>
+
+                                        <div className="profileFieldGroup">
+                                            <label className="profileLabel">Lytis</label>
+                                            <select
+                                                className="profileSelect"
+                                                value={pet.gender}
+                                                onChange={(e) => updatePet(index, "gender", e.target.value)}
+                                            >
+                                                <option value="male">Patinas</option>
+                                                <option value="female">Patelė</option>
+                                            </select>
                                         </div>
 
                                         <div className="profileFieldGroup">
