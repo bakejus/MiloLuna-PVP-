@@ -101,6 +101,7 @@ function getRequestedPetScope(selectedIndexes, petsLength) {
 
 const CHAT_HISTORY_ANALYSIS_STORAGE_KEY = "chatHistoryAnalysis";
 const CHAT_HISTORY_SELECTED_EVENT = "history-analysis-selected";
+const COLLAPSIBLE_TEXT_LIMIT = 700;
 
 export default function Chat() {
     const [storedUser, setStoredUser] = useState(() => getStoredUser());
@@ -114,6 +115,7 @@ export default function Chat() {
     const [detailError, setDetailError] = useState("");
     const [submittedMessage, setSubmittedMessage] = useState(null);
     const [activeHighlight, setActiveHighlight] = useState(null);
+    const [expandedTextBlocks, setExpandedTextBlocks] = useState({});
     const [previewImageUrl, setPreviewImageUrl] = useState("");
     const [selectedPetIndexes, setSelectedPetIndexes] = useState(() => getDefaultSelectedPetIndexes(getStoredUser()?.pets));
     const [isPetPickerOpen, setIsPetPickerOpen] = useState(false);
@@ -140,6 +142,7 @@ export default function Chat() {
         setDetailLoading(false);
         setDetailError("");
         setActiveHighlight(null);
+        setExpandedTextBlocks({});
         setHighlightBaseline(historyAnalysis.result || null);
         setPreviewImageUrl("");
         setIsPetPickerOpen(false);
@@ -420,6 +423,7 @@ export default function Chat() {
         setResult(null);
         setHighlightBaseline(null);
         setActiveHighlight(null);
+        setExpandedTextBlocks({});
 
         try {
             const token = localStorage.getItem("token");
@@ -506,6 +510,7 @@ export default function Chat() {
         setDetailLoading(false);
         setDetailError("");
         setActiveHighlight(null);
+        setExpandedTextBlocks({});
         setPreviewImageUrl("");
         setHighlightBaseline(null);
         if (fileInputRef.current) {
@@ -1473,6 +1478,36 @@ export default function Chat() {
         );
     }
 
+    function renderCollapsibleHighlightedBlock(text, items, sourceKey, className = "") {
+        const value = String(text || "");
+        const canCollapse = value.length > COLLAPSIBLE_TEXT_LIMIT;
+        const isExpanded = !!expandedTextBlocks[sourceKey] || !canCollapse;
+
+        return (
+            <div className="aiCollapsibleTextWrap">
+                <div className={isExpanded ? "aiCollapsibleText expanded" : "aiCollapsibleText collapsed"}>
+                    {renderHighlightedBlock(value, items, sourceKey, className)}
+                </div>
+
+                {canCollapse && (
+                    <button
+                        type="button"
+                        className="aiTextExpandBtn"
+                        onClick={() => {
+                            setExpandedTextBlocks((prev) => ({
+                                ...prev,
+                                [sourceKey]: !prev[sourceKey],
+                            }));
+                        }}
+                        aria-expanded={isExpanded}
+                    >
+                        {isExpanded ? "Rodyti mažiau" : "Tekstas sutrumpintas - rodyti visą"}
+                    </button>
+                )}
+            </div>
+        );
+    }
+
     return (
         <main className="aiChatPage">
             <div className="aiChatShell">
@@ -1534,13 +1569,13 @@ export default function Chat() {
                                                 {submittedMessage.ocrText && (
                                                     <div className="aiExtractedTextCard">
                                                         <div className="aiExtractedTextLabel">Atpažintas tekstas</div>
-                                                        {renderHighlightedBlock(formatOcrPreview(submittedMessage.ocrText), highlightItems, "ocr-text", "aiExtractedTextValue")}
+                                                        {renderCollapsibleHighlightedBlock(formatOcrPreview(submittedMessage.ocrText), highlightItems, "ocr-text", "aiExtractedTextValue")}
                                                     </div>
                                                 )}
                                                 {submittedMessage.extraText && (
                                                     <div className="aiExtractedTextCard aiUserInputTextCard">
                                                         <div className="aiExtractedTextLabel">Papildomas tekstas</div>
-                                                        {renderHighlightedBlock(submittedMessage.extraText, highlightItems, "extra-text", "aiUserTextBlock")}
+                                                        {renderCollapsibleHighlightedBlock(submittedMessage.extraText, highlightItems, "extra-text", "aiUserTextBlock")}
                                                     </div>
                                                 )}
                                             </div>
@@ -1551,7 +1586,7 @@ export default function Chat() {
                                 {submittedMessage.type === 'text' && (
                                     <div className="aiExtractedTextCard aiUserInputTextCard">
                                         <div className="aiExtractedTextLabel">Įvestas tekstas</div>
-                                        {renderHighlightedBlock(submittedMessage.content, highlightItems, "input-text", "aiUserTextBlock")}
+                                        {renderCollapsibleHighlightedBlock(submittedMessage.content, highlightItems, "input-text", "aiUserTextBlock")}
                                     </div>
                                 )}
 

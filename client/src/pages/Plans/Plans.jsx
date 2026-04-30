@@ -16,7 +16,7 @@ const planOptions = [
     {
         id: "paid",
         name: "Mokamas",
-        price: "0 EUR",
+        price: "5 EUR",
         description: "Pilnas planas su išsamesnės analizės funkcija.",
         features: [
             "Visos nemokamo plano funkcijos",

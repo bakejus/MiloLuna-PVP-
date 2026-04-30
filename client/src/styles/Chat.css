@@ -309,6 +309,52 @@
     white-space: normal;
 }
 
+.aiCollapsibleTextWrap {
+    display: grid;
+    gap: 8px;
+}
+
+.aiCollapsibleText {
+    position: relative;
+}
+
+.aiCollapsibleText.collapsed {
+    max-height: 9.8em;
+    overflow: hidden;
+}
+
+.aiCollapsibleText.collapsed::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2.8em;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent 0%, var(--theme-option-bg) 88%);
+}
+
+.aiTextExpandBtn {
+    justify-self: start;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 999px;
+    background: var(--theme-option-bg);
+    color: inherit;
+    padding: 7px 11px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+.aiTextExpandBtn:hover {
+    background: var(--theme-option-hover);
+    border-color: var(--color-accent);
+    transform: translateY(-1px);
+}
+
 .aiHighlightedTextButton {
     display: inline;
     padding: 0 0.12em;
