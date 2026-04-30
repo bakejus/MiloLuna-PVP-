@@ -329,19 +329,21 @@ router.put("/plan", requireAuth, async (req, res) => {
             return res.status(400).json({ error: "Neteisingas plano pasirinkimas." });
         }
 
-        const user = await User.findById(req.user.userId || req.user._id);
-        if (!user) {
+        const updatedUser = await User.findByIdAndUpdate(
+            req.user.userId || req.user._id,
+            { $set: { plan: requestedPlan } },
+            { returnDocument: "after", runValidators: true }
+        );
+
+        if (!updatedUser) {
             return res.status(404).json({ error: "Vartotojas nerastas." });
         }
-
-        user.plan = requestedPlan;
-        await user.save();
 
         return res.json({
             message: requestedPlan === "paid"
                 ? "Mokamas planas aktyvuotas."
                 : "Nemokamas planas aktyvuotas.",
-            user: serializeUser(user),
+            user: serializeUser(updatedUser),
         });
     } catch (err) {
         console.error("Update plan error:", err);

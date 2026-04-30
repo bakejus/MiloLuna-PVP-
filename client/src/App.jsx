@@ -1,5 +1,5 @@
 import './styles/App.css'
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route } from 'react-router-dom'
 
 import MainLayout from './layouts/MainLayout.jsx';
 
@@ -14,10 +14,8 @@ import Register from './pages/Register/Register.jsx'
 import Profile from './pages/Profile/Profile.jsx'
 
 function App() {
-    const location = useLocation()
-
     return (
-        <Routes location={location} key={location.pathname}>
+        <Routes>
             <Route element={<MainLayout />}>
                 <Route index element={<Home />} />
                 <Route path="faq" element={<FAQ />} />

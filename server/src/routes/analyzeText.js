@@ -155,9 +155,9 @@ function collectMatchedAllergens(sourceText, allergies) {
             allergyTokens.some((allergyToken) => tokensLooselyMatch(sourceToken, allergyToken))
         );
 
-        if (matchedToken && !seen.has(matchedToken)) {
-            seen.add(matchedToken);
-            matches.push(matchedToken);
+        if (matchedToken && !seen.has(normalizedAllergy)) {
+            seen.add(normalizedAllergy);
+            matches.push(allergy);
         }
     });
 
