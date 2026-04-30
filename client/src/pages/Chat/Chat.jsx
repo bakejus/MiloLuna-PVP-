@@ -1538,12 +1538,20 @@ export default function Chat() {
                                                     </div>
                                                 )}
                                                 {submittedMessage.extraText && (
-                                                    <div className="aiUserExtraText">
+                                                    <div className="aiExtractedTextCard aiUserInputTextCard">
+                                                        <div className="aiExtractedTextLabel">Papildomas tekstas</div>
                                                         {renderHighlightedBlock(submittedMessage.extraText, highlightItems, "extra-text", "aiUserTextBlock")}
                                                     </div>
                                                 )}
                                             </div>
                                         </div>
+                                    </div>
+                                )}
+
+                                {submittedMessage.type === 'text' && (
+                                    <div className="aiExtractedTextCard aiUserInputTextCard">
+                                        <div className="aiExtractedTextLabel">Įvestas tekstas</div>
+                                        {renderHighlightedBlock(submittedMessage.content, highlightItems, "input-text", "aiUserTextBlock")}
                                     </div>
                                 )}
 

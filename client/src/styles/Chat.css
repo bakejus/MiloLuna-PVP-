@@ -261,6 +261,15 @@
     border: 1px solid var(--color-panel-border-soft);
 }
 
+.aiUserInputTextCard:first-child {
+    margin-top: 0;
+}
+
+.aiUserInputTextCard .aiUserTextBlock {
+    font-size: 14px;
+    line-height: 1.6;
+}
+
 .aiExtractedTextLabel {
     margin-bottom: 6px;
     font-size: 12px;
