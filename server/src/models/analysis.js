@@ -74,6 +74,8 @@ const AnalysisSchema = new mongoose.Schema(
         ocrText: { type: String, default: "" },
         imageFileName: { type: [String], default: [] },
         imageDataUrl: { type: [String], default: [] },
+        petScope: { type: String, enum: ["none", "all", "custom"], default: "all" },
+        selectedPetIndexes: { type: [String], default: [] },
 
         title: { type: String, default: "" },
         userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: false },

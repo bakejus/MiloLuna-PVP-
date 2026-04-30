@@ -146,6 +146,7 @@ export default function Chat() {
         setHighlightBaseline(historyAnalysis.result || null);
         setPreviewImageUrl("");
         setIsPetPickerOpen(false);
+        setSelectedPetIndexes(resolveHistorySelectedPetIndexes(historyAnalysis));
 
         setSubmittedMessage(
             historyAnalysis.inputMode === "image"
@@ -187,6 +188,35 @@ export default function Chat() {
     const assistantAvatarAlt = hasCat ? "Katės asistentas" : "Šuns asistentas";
     const modelVersion = "v1";
 
+    function resolveHistorySelectedPetIndexes(historyAnalysis) {
+        if (!historyAnalysis || userPets.length === 0) {
+            return [];
+        }
+
+        if (historyAnalysis.petScope === "none") {
+            return [];
+        }
+
+        const storedIndexes = normalizeSelectedPetIndexes(historyAnalysis.selectedPetIndexes, userPets.length);
+        if (storedIndexes.length > 0) {
+            return storedIndexes;
+        }
+
+        const resultPets = [
+            ...(Array.isArray(historyAnalysis.result?.pet_assessments) ? historyAnalysis.result.pet_assessments : []),
+            ...(Array.isArray(historyAnalysis.result?.allergen_check?.pets) ? historyAnalysis.result.allergen_check.pets : []),
+        ];
+
+        const inferredIndexes = resultPets
+            .map((resultPet) => userPets.findIndex((userPet) =>
+                getPetAssessmentKey(userPet?.name, userPet?.type) === getPetAssessmentKey(resultPet?.name, resultPet?.type)
+            ))
+            .filter((index) => index >= 0)
+            .map((index) => String(index));
+
+        return normalizeSelectedPetIndexes(inferredIndexes, userPets.length);
+    }
+
     useEffect(() => {
         const token = localStorage.getItem("token");
 
@@ -227,10 +257,12 @@ export default function Chat() {
     useEffect(() => {
         let historyAnalysis = location.state?.historyAnalysis;
 
-        if (!historyAnalysis && typeof window !== "undefined") {
+        if (typeof window !== "undefined") {
             try {
-                const storedHistoryAnalysis = sessionStorage.getItem(CHAT_HISTORY_ANALYSIS_STORAGE_KEY);
-                historyAnalysis = storedHistoryAnalysis ? JSON.parse(storedHistoryAnalysis) : null;
+                if (!historyAnalysis) {
+                    const storedHistoryAnalysis = sessionStorage.getItem(CHAT_HISTORY_ANALYSIS_STORAGE_KEY);
+                    historyAnalysis = storedHistoryAnalysis ? JSON.parse(storedHistoryAnalysis) : null;
+                }
             } catch {
                 historyAnalysis = null;
             } finally {

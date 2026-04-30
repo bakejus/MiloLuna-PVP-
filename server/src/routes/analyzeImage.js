@@ -1,7 +1,13 @@
 const express = require("express");
 const multer = require("multer");
 const Analysis = require("../models/analysis");
-const { analyzeText, resolvePetInfoForRequest, buildAnalysisTitle } = require("./analyzeText.js");
+const {
+    analyzeText,
+    resolvePetInfoForRequest,
+    getValidSelectedPetIndexes,
+    normalizePetScopeForHistory,
+    buildAnalysisTitle,
+} = require("./analyzeText.js");
 const { attachUserIfPresent, getUserPlan } = require("../middleware/auth");
 const heicConvert = require("heic-convert");
 
@@ -108,7 +114,10 @@ router.post("/", attachUserIfPresent, upload.array("images", 4), async (req, res
             }
         })();
 
-        const petInfo = resolvePetInfoForRequest(req, req.body?.petScope, req.body?.selectedPetIndexes);
+        const userPetsLength = Array.isArray(req.user?.pets) ? req.user.pets.length : 0;
+        const selectedPetIndexesForHistory = getValidSelectedPetIndexes(req.body?.selectedPetIndexes, userPetsLength);
+        const petScopeForHistory = normalizePetScopeForHistory(req.body?.petScope, selectedPetIndexesForHistory, userPetsLength);
+        const petInfo = resolvePetInfoForRequest(req, petScopeForHistory, selectedPetIndexesForHistory);
 
         const { data, resultForDb } = await analyzeText(textToAnalyze, petInfo, {
             detailLevel,
@@ -122,6 +131,8 @@ router.post("/", attachUserIfPresent, upload.array("images", 4), async (req, res
                 ocrText: combinedOcrText,
                 imageFileName: fileNames,      
                 imageDataUrl: processedImageUrls, 
+                petScope: petScopeForHistory,
+                selectedPetIndexes: selectedPetIndexesForHistory,
                 result: resultForDb,
                 title: buildAnalysisTitle(data.title, data.summary, inputText, combinedOcrText),
                 ...(req.user?._id ? { userId: req.user._id } : {}),

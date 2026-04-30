@@ -47,6 +47,29 @@ function parseSelectedPetIndexes(requestedPetIndexes) {
     return [];
 }
 
+function getValidSelectedPetIndexes(requestedPetIndexes, petsLength) {
+    return Array.from(new Set(
+        parseSelectedPetIndexes(requestedPetIndexes)
+            .map((value) => Number.parseInt(String(value), 10))
+            .filter((value) => Number.isInteger(value) && value >= 0 && value < petsLength)
+            .map((value) => String(value))
+    ));
+}
+
+function normalizePetScopeForHistory(requestedPetScope, selectedPetIndexes, petsLength) {
+    const normalizedScope = String(requestedPetScope || "all").trim().toLowerCase();
+
+    if (normalizedScope === "none") {
+        return "none";
+    }
+
+    if (selectedPetIndexes.length > 0 && selectedPetIndexes.length < petsLength) {
+        return "custom";
+    }
+
+    return "all";
+}
+
 function resolvePetInfoForRequest(req, requestedPetScope = "all", requestedPetIndexes = []) {
     const userPets = Array.isArray(req.user?.pets) ? req.user.pets : [];
 
@@ -59,11 +82,8 @@ function resolvePetInfoForRequest(req, requestedPetScope = "all", requestedPetIn
         return null;
     }
 
-    const parsedSelectedIndexes = Array.from(new Set(
-        parseSelectedPetIndexes(requestedPetIndexes)
-            .map((value) => Number.parseInt(String(value), 10))
-            .filter((value) => Number.isInteger(value) && value >= 0 && value < userPets.length)
-    ));
+    const parsedSelectedIndexes = getValidSelectedPetIndexes(requestedPetIndexes, userPets.length)
+        .map((value) => Number.parseInt(value, 10));
 
     if (parsedSelectedIndexes.length > 0) {
         return {
@@ -856,7 +876,10 @@ router.post("/", attachUserIfPresent, async (req, res) => {
     }
 
     try {
-        const petInfo = resolvePetInfoForRequest(req, req.body?.petScope, req.body?.selectedPetIndexes);
+        const userPetsLength = Array.isArray(req.user?.pets) ? req.user.pets.length : 0;
+        const selectedPetIndexesForHistory = getValidSelectedPetIndexes(req.body?.selectedPetIndexes, userPetsLength);
+        const petScopeForHistory = normalizePetScopeForHistory(req.body?.petScope, selectedPetIndexesForHistory, userPetsLength);
+        const petInfo = resolvePetInfoForRequest(req, petScopeForHistory, selectedPetIndexesForHistory);
 
         const { data, resultForDb } = await analyzeText(text, petInfo, {
             detailLevel: normalizedDetailLevel,
@@ -874,6 +897,8 @@ router.post("/", attachUserIfPresent, async (req, res) => {
                 imageDataUrl: Array.isArray(imageDataUrl)
                     ? imageDataUrl.filter(Boolean)
                     : (imageDataUrl ? [String(imageDataUrl)] : []),
+                petScope: petScopeForHistory,
+                selectedPetIndexes: selectedPetIndexesForHistory,
                 title: buildAnalysisTitle(
                     data.title,
                     data.summary,
@@ -899,4 +924,6 @@ router.post("/", attachUserIfPresent, async (req, res) => {
 module.exports = router;
 module.exports.analyzeText = analyzeText;
 module.exports.resolvePetInfoForRequest = resolvePetInfoForRequest;
+module.exports.getValidSelectedPetIndexes = getValidSelectedPetIndexes;
+module.exports.normalizePetScopeForHistory = normalizePetScopeForHistory;
 module.exports.buildAnalysisTitle = buildAnalysisTitle;
