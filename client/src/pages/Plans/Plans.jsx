@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { apiFetch } from "../../services/api";
 
 const planOptions = [
     {
@@ -73,10 +74,9 @@ export default function Plans() {
             setSavingPlan(planId);
 
             const token = localStorage.getItem("token");
-            const res = await fetch("/auth/plan", {
+            const res = await apiFetch("/auth/plan", {
                 method: "PUT",
                 headers: {
-                    "Content-Type": "application/json",
                     ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 },
                 body: JSON.stringify({ plan: planId }),
