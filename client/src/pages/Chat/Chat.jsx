@@ -1625,8 +1625,13 @@ export default function Chat() {
                                 <div className="aiAssistantAvatarBubble" aria-hidden="true">
                                     <img src={assistantAvatarSrc} alt={assistantAvatarAlt} className="aiAssistantAvatarImage" />
                                 </div>
-                                <div className="aiMessageBubble">
-                                    Analizuojama...
+                                <div className="aiMessageBubble aiLoadingBubble" role="status" aria-live="polite">
+                                    <span className="aiLoadingText">Analizuojama</span>
+                                    <span className="aiLoadingDots" aria-hidden="true">
+                                        <span>.</span>
+                                        <span>.</span>
+                                        <span>.</span>
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -1767,7 +1772,18 @@ export default function Chat() {
                                             disabled={detailLoading || !isPaidPlan}
                                             title={!isPaidPlan ? "Tik mokamo plano vartotojams" : undefined}
                                         >
-                                            {detailLoading ? "Generuojama..." : "Sugeneruoti išsamesnę analizę"}
+                                            {detailLoading ? (
+                                                <span className="aiInlineLoadingText" role="status" aria-live="polite">
+                                                    <span className="aiLoadingText">Generuojama</span>
+                                                    <span className="aiLoadingDots" aria-hidden="true">
+                                                        <span>.</span>
+                                                        <span>.</span>
+                                                        <span>.</span>
+                                                    </span>
+                                                </span>
+                                            ) : (
+                                                "Sugeneruoti išsamesnę analizę"
+                                            )}
                                         </button>
                                     )}
 

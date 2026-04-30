@@ -8,8 +8,8 @@ import PetProfileModal from "../pages/PetProfile/PetProfile.jsx";
 import logo from "../assets/logo.jpg";
 
 const THEMES = [
-    { id: "warm", label: "Karamelė" },
-    { id: "pastel", label: "Pastelinė" },
+    { id: "warm", label: "Tamsi" },
+    { id: "pastel", label: "Šviesi" },
     { id: "gray", label: "Pilka" },
 ];
 
@@ -381,7 +381,7 @@ export default function MainLayout() {
 
     const displayName = user?.name?.trim() || user?.email?.split("@")[0] || "Naudotojas";
     const userInitials = displayName.charAt(0).toUpperCase();
-    const activeThemeLabel = THEMES.find((theme) => theme.id === activeTheme)?.label || "Karamelė";
+    const activeThemeLabel = THEMES.find((theme) => theme.id === activeTheme)?.label || "Tamsi";
 
     const filteredHistory = chatHistory.filter((chat) => {
         const query = historySearch.trim().toLowerCase();
