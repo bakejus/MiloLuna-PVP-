@@ -291,7 +291,7 @@ router.put("/plan", requireAuth, async (req, res) => {
         const updatedUser = await User.findByIdAndUpdate(
             req.user.userId || req.user._id,
             { $set: { plan: requestedPlan } },
-            { new: true, runValidators: true }
+            { returnDocument: "after", runValidators: true }
         );
 
         if (!updatedUser) {

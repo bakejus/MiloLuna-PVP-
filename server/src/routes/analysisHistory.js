@@ -57,7 +57,7 @@ async function renameAnalysisTitle(req, res) {
             },
             { title },
             {
-                new: true,
+                returnDocument: "after",
                 runValidators: true,
             }
         )

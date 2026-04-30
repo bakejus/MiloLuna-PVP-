@@ -117,16 +117,6 @@ export default function MainLayout() {
             }
         }
 
-        const shouldHardNavigate =
-            targetPath === "/chat"
-                ? location.pathname !== "/chat" || !!historyAnalysis
-                : location.pathname === "/chat" && targetPath !== location.pathname;
-
-        if (shouldHardNavigate) {
-            window.location.assign(targetPath);
-            return;
-        }
-
         navigate(targetPath, options);
     }
 
@@ -151,11 +141,11 @@ export default function MainLayout() {
                 // Ignore storage failures and fall back to route state if needed.
             }
 
-            window.location.assign(buildHistoryAnalysisUrl(chat));
+            navigate(buildHistoryAnalysisUrl(chat), { state: { historyAnalysis: chat } });
             return;
         }
 
-        navigate("/chat", { state: { historyAnalysis: chat } });
+        navigate(buildHistoryAnalysisUrl(chat), { state: { historyAnalysis: chat } });
     }
 
     function selectTheme(themeId) {
