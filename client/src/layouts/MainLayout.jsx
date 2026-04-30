@@ -680,6 +680,7 @@ export default function MainLayout() {
                                         alt="Logo"
                                         className="navLogoImg"
                                     />
+                                    <span className="navBrandName">Milo&amp;Luna</span>
                                 </button>
                             </div>
 

@@ -108,7 +108,6 @@ export default function Plans() {
                         <p className="plansEyebrow">Planai</p>
                         <h1>Pasirinkite savo planą</h1>
                         <p className="plansIntro">
-                            Kiekvienas vartotojas pagal nutylėjimą gauna nemokamą planą.
                             Jei norite, bet kada galite laisvai persijungti į mokamą planą
                             ir vėl grįžti atgal.
                         </p>
