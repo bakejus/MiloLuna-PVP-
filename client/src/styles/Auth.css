@@ -190,3 +190,39 @@
     border-color: var(--color-error-text) !important;
     background: var(--color-error-bg);
 }
+
+.loginPasswordInputWrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.loginPasswordInput {
+    width: 100%;
+    padding-right: 42px;
+}
+
+.loginPasswordEyeBtn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.loginPasswordEyeIcon {
+    width: 18px;
+    height: 18px;
+    opacity: 0.7;
+}
+
+.loginPasswordEyeBtn:hover .loginPasswordEyeIcon {
+    opacity: 1;
+}

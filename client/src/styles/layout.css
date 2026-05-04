@@ -421,7 +421,7 @@
 
 .historySearchWrap {
     position: relative;
-    margin-bottom: 24px;
+    margin-bottom: 8px;
     flex-shrink: 0;
 }
 
@@ -582,16 +582,14 @@
 }
 
 .historyItemDropdown {
-    position: absolute;
-    top: 0;
-    right: calc(100% + 8px);
-    min-width: 140px;
+    position: fixed;
+    min-width: 150px;
     background: var(--color-surface-strong);
     border: 1px solid var(--history-item-border);
     border-radius: 12px;
     box-shadow: 0 10px 24px var(--theme-switcher-shadow);
     padding: 6px;
-    z-index: 100;
+    z-index: 300;
 }
 
 .historyItemDropdownBtn {
@@ -692,7 +690,195 @@
     justify-content: center;
 }
 
+.historyFiltersWrap {
+    position: relative;
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--color-panel-border-soft);
+    flex-shrink: 0;
+}
+
+.historyFilterToggle {
+    width: 100%;
+    min-height: 40px;
+    border: 1px solid var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-text-dark);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    text-align: center;
+}
+
+.historyFilterToggle:hover {
+    background: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+    transform: translateY(-1px);
+}
+
+.historyFilterToggle.active {
+    border-color: var(--color-accent-hover);
+    background: var(--color-accent-hover);
+}
+
+.historyFilterBadge {
+    min-width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--color-text-dark);
+    color: var(--color-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+}
+
+.historyFiltersPanel {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid var(--history-item-border);
+    background: var(--color-surface-strong);
+    display: grid;
+    gap: 12px;
+}
+
+.historyFilterGroup {
+    display: grid;
+    gap: 8px;
+}
+
+.historyFilterTitle {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--color-text-light);
+}
+
+.historyFilterSelect {
+    width: 100%;
+    min-height: 38px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    border: 1px solid var(--history-item-border);
+    background: var(--history-item-bg);
+    color: var(--color-text-light);
+    padding: 8px 10px;
+    font-size: 13px;
+    outline: none;
+    color-scheme: dark;
+}
+
+.historyFilterSelect:focus {
+    border-color: var(--color-accent);
+}
+
+.historyPetFilterList {
+    display: grid;
+    gap: 8px;
+}
+
+.historyPetFilterOption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--history-item-border);
+    background: var(--history-item-bg);
+    color: var(--color-text-light);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.historyPetFilterOption:hover {
+    background: var(--history-item-hover);
+    border-color: var(--color-accent);
+}
+
+.historyPetFilterOption input {
+    accent-color: var(--color-accent);
+}
+
+.historyFilterClearBtn {
+    width: 100%;
+    min-height: 36px;
+    border: 1px solid var(--color-panel-border-soft);
+    background: transparent;
+    color: var(--color-text-light);
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.historyFilterClearBtn:hover {
+    background: var(--history-item-hover);
+    border-color: var(--color-accent);
+    transform: translateY(-1px);
+}
+
+.dateInputWrap {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.datePlaceholder {
+    display: none;
+}
+
+.historyFilterDateInput {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: 38px;
+    box-sizing: border-box;
+    display: block;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--history-item-border);
+    background: var(--history-item-bg);
+    color: var(--color-text-light);
+    font-size: 13px;
+    outline: none;
+    color-scheme: dark;
+
+    display: block;
+    flex: 1 1 auto;
+    -webkit-appearance: none;
+}
+
+.historyFilterDateInput:focus {
+    border-color: var(--color-accent);
+}
+
 @media (max-width: 768px) {
+    .datePlaceholder {
+        display: block;
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--color-chat-input-placeholder);
+        font-size: 13px;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .historyFilterDateInput {
+        padding-right: 36px;
+    }
+
     .sidebarAccountRow {
         gap: 8px;
     }

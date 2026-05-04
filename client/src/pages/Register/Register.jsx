@@ -7,6 +7,8 @@ export default function Register({ onClose, onOpenLogin }) {
     const [message, setMessage] = useState("");
     const [repeatPassword, setRepeatPassword] = useState("");
     const [name, setName] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [showRepeatPassword, setShowRepeatPassword] = useState(false);
 
     function validatePassword(password) {
         const hasMinLength = password.length >= 6;
@@ -95,24 +97,56 @@ export default function Register({ onClose, onOpenLogin }) {
 
                 <div className="loginField">
                     <label htmlFor="register-password">Slaptažodis</label>
-                    <input
-                        id="register-password"
-                        type="password"
-                        placeholder="Įveskite slaptažodį"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                    />
+
+                    <div className="loginPasswordInputWrap">
+                        <input
+                            id="register-password"
+                            type={showPassword ? "text" : "password"}
+                            placeholder="Įveskite slaptažodį"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            className="loginPasswordInput"
+                        />
+
+                        <button
+                            type="button"
+                            className="loginPasswordEyeBtn"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                        >
+                            <img
+                                src={showPassword ? "/eye.svg" : "/hidden.svg"}
+                                alt=""
+                                className="loginPasswordEyeIcon"
+                            />
+                        </button>
+                    </div>
                 </div>
 
                 <div className="loginField">
                     <label htmlFor="register-password-repeat">Pakartokite slaptažodį</label>
-                    <input
-                        id="register-password-repeat"
-                        type="password"
-                        placeholder="Pakartokite slaptažodį"
-                        value={repeatPassword}
-                        onChange={(e) => setRepeatPassword(e.target.value)}
-                    />
+
+                    <div className="loginPasswordInputWrap">
+                        <input
+                            id="register-password-repeat"
+                            type={showRepeatPassword ? "text" : "password"}
+                            placeholder="Pakartokite slaptažodį"
+                            value={repeatPassword}
+                            onChange={(e) => setRepeatPassword(e.target.value)}
+                            className="loginPasswordInput"
+                        />
+
+                        <button
+                            type="button"
+                            className="loginPasswordEyeBtn"
+                            onClick={() => setShowRepeatPassword((prev) => !prev)}
+                        >
+                            <img
+                                src={showRepeatPassword ? "/eye.svg" : "/hidden.svg"}
+                                alt=""
+                                className="loginPasswordEyeIcon"
+                            />
+                        </button>
+                    </div>
                 </div>
 
                 <button type="submit" className="loginPrimaryBtn">

@@ -13,6 +13,7 @@ router.get("/", requireAuth, async (req, res) => {
 
         const analyses = await Analysis.find({ userEmail })
             .sort({ createdAt: -1 })
+            .limit(50)
             .select("_id title inputText inputMode ocrText imageFileName imageDataUrl petScope selectedPetIndexes createdAt result userEmail")
             .lean();
 

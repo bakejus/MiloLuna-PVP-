@@ -5,6 +5,7 @@ export default function Login({ onClose, onOpenRegister, notice = "" }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [message, setMessage] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
 
     async function handleLogin(e) {
         e.preventDefault();
@@ -61,13 +62,29 @@ export default function Login({ onClose, onOpenRegister, notice = "" }) {
 
                 <div className="loginField">
                     <label htmlFor="login-password">Slaptažodis</label>
-                    <input
-                        id="login-password"
-                        type="password"
-                        placeholder="Įveskite slaptažodį"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                    />
+
+                    <div className="loginPasswordInputWrap">
+                        <input
+                            id="login-password"
+                            type={showPassword ? "text" : "password"}
+                            placeholder="Įveskite slaptažodį"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            className="loginPasswordInput"
+                        />
+
+                        <button
+                            type="button"
+                            className="loginPasswordEyeBtn"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                        >
+                            <img
+                                src={showPassword ? "/eye.svg" : "/hidden.svg"}
+                                alt=""
+                                className="loginPasswordEyeIcon"
+                            />
+                        </button>
+                    </div>
                 </div>
 
                 <button type="submit" className="loginPrimaryBtn">

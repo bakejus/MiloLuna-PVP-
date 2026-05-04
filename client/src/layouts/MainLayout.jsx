@@ -97,6 +97,12 @@ export default function MainLayout() {
     const [themeMenuOpen, setThemeMenuOpen] = useState(false);
     const [loginNotice, setLoginNotice] = useState("");
     const [user, setUser] = useState(() => getStoredUser());
+    const [historyFiltersOpen, setHistoryFiltersOpen] = useState(false);
+    const [historySelectedPetIndexes, setHistorySelectedPetIndexes] = useState([]);
+    const [historyDateFilter, setHistoryDateFilter] = useState("all");
+    const [historyExactDate, setHistoryExactDate] = useState("");
+    const [openMenuDirection, setOpenMenuDirection] = useState("down");
+    const [openMenuPosition, setOpenMenuPosition] = useState({ top: 0, left: 0 });
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -375,13 +381,18 @@ export default function MainLayout() {
 
     const filteredHistory = chatHistory.filter((chat) => {
         const query = historySearch.trim().toLowerCase();
-        if (!query) return true;
 
         const title = getHistoryAnalysisDisplayTitle(chat).toLowerCase();
         const inputText = String(chat.inputText || "").toLowerCase();
         const ocrText = String(chat.ocrText || "").toLowerCase();
 
-        return title.includes(query) || inputText.includes(query) || ocrText.includes(query);
+        const matchesSearch =
+            !query ||
+            title.includes(query) ||
+            inputText.includes(query) ||
+            ocrText.includes(query);
+
+        return matchesSearch && matchesPetFilter(chat) && matchesDateFilter(chat);
     });
 
     function renderThemePicker(extraClassName = "") {
@@ -418,6 +429,87 @@ export default function MainLayout() {
             </div>
         );
     }
+
+    const userPets = Array.isArray(user?.pets) ? user.pets : [];
+
+    function petTypeLabel(type) {
+        if (type === "suo") return "šuo";
+        if (type === "kate") return "katė";
+        return type || "augintinis";
+    }
+
+    function petFilterLabel(pet, index) {
+        const name = String(pet?.name || "").trim() || `Augintinis ${index + 1}`;
+        return `${name} (${petTypeLabel(pet?.type)})`;
+    }
+
+    function toggleHistoryPetFilter(index) {
+        const indexKey = String(index);
+
+        setHistorySelectedPetIndexes((prev) => {
+            if (prev.includes(indexKey)) {
+                return prev.filter((value) => value !== indexKey);
+            }
+
+            return [...prev, indexKey];
+        });
+    }
+
+    function clearHistoryFilters() {
+        setHistorySelectedPetIndexes([]);
+        setHistoryDateFilter("all");
+        setHistoryExactDate("");
+    }
+
+    function matchesDateFilter(chat) {
+        if (historyDateFilter === "all") return true;
+
+        const createdAt = new Date(chat.createdAt);
+        if (Number.isNaN(createdAt.getTime())) return false;
+
+        const now = new Date();
+        const start = new Date();
+
+        if (historyDateFilter === "today") {
+            return createdAt.toDateString() === now.toDateString();
+        }
+
+        if (historyDateFilter === "week") {
+            start.setDate(now.getDate() - 7);
+            return createdAt >= start;
+        }
+
+        if (historyDateFilter === "month") {
+            start.setMonth(now.getMonth() - 1);
+            return createdAt >= start;
+        }
+
+        if (historyDateFilter === "exact") {
+            if (!historyExactDate) return true;
+
+            const selectedDate = new Date(historyExactDate);
+            return createdAt.toDateString() === selectedDate.toDateString();
+        }
+
+        return true;
+    }
+
+    function matchesPetFilter(chat) {
+        if (historySelectedPetIndexes.length === 0) return true;
+
+        if (chat.petScope === "all") return true;
+
+        const selectedIndexes = Array.isArray(chat.selectedPetIndexes)
+            ? chat.selectedPetIndexes.map((value) => String(value))
+            : [];
+
+        return historySelectedPetIndexes.some((index) => selectedIndexes.includes(String(index)));
+    }
+
+    const hasActiveHistoryFilters =
+        historySelectedPetIndexes.length > 0 ||
+        historyDateFilter !== "all" ||
+        !!historyExactDate;
 
     return (
         <div className="site homeSite">
@@ -458,6 +550,95 @@ export default function MainLayout() {
                             )}
                         </div>
                     )}
+                    {user && !historyLoading && chatHistory.length > 0 && (
+                        <div className="historyFiltersWrap">
+                            <button
+                                type="button"
+                                className={`historyFilterToggle ${historyFiltersOpen ? "open" : ""} ${hasActiveHistoryFilters ? "active" : ""}`}
+                                onClick={() => setHistoryFiltersOpen((prev) => !prev)}
+                            >
+                                <span>Filtruoti</span>
+                                {hasActiveHistoryFilters && (
+                                    <span className="historyFilterBadge">
+                    {historySelectedPetIndexes.length + (historyDateFilter !== "all" ? 1 : 0)}
+                                    </span>
+                                )}
+                            </button>
+
+                            {historyFiltersOpen && (
+                                <div className="historyFiltersPanel">
+                                    <div className="historyFilterGroup">
+                                        <div className="historyFilterTitle">Pagal datą</div>
+
+                                        <select
+                                            className="historyFilterSelect"
+                                            value={historyDateFilter}
+                                            onChange={(e) => {
+                                                setHistoryDateFilter(e.target.value);
+
+                                                if (e.target.value !== "exact") {
+                                                    setHistoryExactDate("");
+                                                }
+                                            }}
+                                        >
+                                            <option value="all">Visos datos</option>
+                                            <option value="today">Šiandien</option>
+                                            <option value="week">Paskutinės 7 dienos</option>
+                                            <option value="month">Paskutinis mėnuo</option>
+                                            <option value="exact">Tiksli data</option>
+                                        </select>
+
+                                        {historyDateFilter === "exact" && (
+                                            <div className="dateInputWrap">
+                                                {!historyExactDate && (
+                                                    <span className="datePlaceholder">dd/mm/yyyy</span>
+                                                )}
+
+                                                <input
+                                                    type="date"
+                                                    className="historyFilterDateInput"
+                                                    value={historyExactDate}
+                                                    onChange={(e) => setHistoryExactDate(e.target.value)}
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {userPets.length > 0 && (
+                                        <div className="historyFilterGroup">
+                                            <div className="historyFilterTitle">Pagal augintinį</div>
+
+                                            <div className="historyPetFilterList">
+                                                {userPets.map((pet, index) => (
+                                                    <label
+                                                        key={`${pet?.name || "pet"}-${index}`}
+                                                        className="historyPetFilterOption"
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={historySelectedPetIndexes.includes(String(index))}
+                                                            onChange={() => toggleHistoryPetFilter(index)}
+                                                        />
+                                                        <span>{petFilterLabel(pet, index)}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {hasActiveHistoryFilters && (
+                                        <button
+                                            type="button"
+                                            className="historyFilterClearBtn"
+                                            onClick={clearHistoryFilters}
+                                        >
+                                            Išvalyti filtrus
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
                     <div className="historyList">
                         {!user && (
                             <div className="historyItem" style={{ cursor: "default" }}>
@@ -472,7 +653,7 @@ export default function MainLayout() {
                         )}
                         {user && !historyLoading && filteredHistory.length === 0 && chatHistory.length > 0 && (
                             <div className="historyItem" style={{ cursor: "default" }}>
-                                Nieko nerasta
+                                Nėra analizių, atitinkančių paieškos kriterijus ar filtrus
                             </div>
                         )}
                         {user && !historyLoading && filteredHistory.map((chat) => (
@@ -541,6 +722,22 @@ export default function MainLayout() {
                                         disabled={renamingChatId === chat._id}
                                         onClick={(e) => {
                                             e.stopPropagation();
+
+                                            const rect = e.currentTarget.getBoundingClientRect();
+                                            const dropdownHeight = 96;
+                                            const dropdownWidth = 150;
+                                            const spaceBelow = window.innerHeight - rect.bottom;
+
+                                            const shouldOpenUp = spaceBelow < dropdownHeight + 20;
+
+                                            setOpenMenuPosition({
+                                                top: shouldOpenUp
+                                                    ? rect.top - dropdownHeight - 8
+                                                    : rect.bottom + 8,
+                                                left: rect.right - dropdownWidth,
+                                            });
+
+                                            setOpenMenuDirection(shouldOpenUp ? "up" : "down");
                                             setOpenMenuId((prev) => (prev === chat._id ? null : chat._id));
                                         }}
                                     >
@@ -550,6 +747,10 @@ export default function MainLayout() {
                                     {openMenuId === chat._id && (
                                         <div
                                             className="historyItemDropdown"
+                                            style={{
+                                                top: openMenuPosition.top,
+                                                left: openMenuPosition.left,
+                                            }}
                                             onClick={(e) => e.stopPropagation()}
                                         >
                                             <button
