@@ -100,15 +100,17 @@ const UserSchema = new mongoose.Schema(
             type: Boolean,
             default: false,
         },
-        isVerified: {
+        emailVerified: {
             type: Boolean,
             default: false,
         },
-        verificationToken: {
+        emailVerificationToken: {
             type: String,
+            default: "",
         },
-        verificationTokenExpires: {
+        emailVerificationExpires: {
             type: Date,
+            default: null,
         },
         hasPets: {
             type: Boolean,
