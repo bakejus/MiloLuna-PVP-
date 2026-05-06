@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { apiFetch } from "../../services/api";
-import "../styles/App.css";
 
 export default function VerifyEmail() {
     const { token } = useParams();
