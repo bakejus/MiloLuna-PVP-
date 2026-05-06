@@ -83,7 +83,7 @@ export default function About() {
                     <div className="aboutIntro">
                         <h1>Kas mes esame?</h1>
                         <p className="aboutCopy">
-                            Svetainės pavadinimas - dirbtiniu intelektu grįsta svetainė,
+                            Milo&Luna - dirbtiniu intelektu grįsta svetainė,
                             kurios tikslas padėti augintinių savininkams geriau suprasti
                             gyvūnų maisto produktus ir paskatinti kritiškai vertinti ant
                             augintinių maisto pakuočių pateikiamus teiginius. Šiais laikais

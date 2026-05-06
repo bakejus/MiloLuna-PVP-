@@ -74,6 +74,10 @@ const PetSchema = new mongoose.Schema(
             type: [String],
             default: [],
         },
+        products: {
+            type: [ProductSchema],
+            default: [],
+        },
     },
     { _id: false }
 );

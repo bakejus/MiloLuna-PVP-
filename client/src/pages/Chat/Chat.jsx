@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiFetch } from "../../services/api";
 import cat1Avatar from "../../assets/cat1.jpg";
 import cat2Avatar from "../../assets/cat2.jpg";
@@ -69,8 +69,33 @@ function getPetAssessmentKey(name, type) {
     return `${String(name || "").trim().toLowerCase()}::${normalizePetType(type)}`;
 }
 
-function normalizeProductName(value) {
-    return String(value || "").trim().toLowerCase();
+function getHistorySavedProduct(historyAnalysis) {
+    if (!historyAnalysis) {
+        return null;
+    }
+
+    const savedProduct = historyAnalysis.savedProduct;
+    if (!savedProduct || typeof savedProduct !== "object") {
+        return null;
+    }
+
+    const name = String(savedProduct.name || "").trim();
+    if (!name) {
+        return null;
+    }
+
+    return {
+        name,
+        components: Array.isArray(savedProduct.components)
+            ? savedProduct.components.map((component) => String(component || "").trim()).filter(Boolean)
+            : [],
+        rating: Number.isFinite(Number(savedProduct.rating)) ? Number(savedProduct.rating) : null,
+        petScope: String(savedProduct.petScope || historyAnalysis.petScope || "all").trim().toLowerCase(),
+        selectedPetIndexes: Array.isArray(savedProduct.selectedPetIndexes)
+            ? savedProduct.selectedPetIndexes.map((index) => String(index))
+            : [],
+        savedAt: savedProduct.savedAt || null,
+    };
 }
 
 function getDefaultSelectedPetIndexes(pets) {
@@ -104,8 +129,32 @@ function getRequestedPetScope(selectedIndexes, petsLength) {
 }
 
 const CHAT_HISTORY_ANALYSIS_STORAGE_KEY = "chatHistoryAnalysis";
+const CHAT_PRODUCT_DRAFT_STORAGE_KEY = "chatProductDraft";
 const CHAT_HISTORY_SELECTED_EVENT = "history-analysis-selected";
 const COLLAPSIBLE_TEXT_LIMIT = 700;
+
+function cloneHistoryAnalysisWithSavedProduct(historyAnalysis, savedProduct) {
+    if (!historyAnalysis || !savedProduct) {
+        return historyAnalysis || null;
+    }
+
+    return {
+        ...historyAnalysis,
+        savedProduct: {
+            ...savedProduct,
+        },
+    };
+}
+
+function normalizeShortTitle(value) {
+    const title = String(value || "").trim();
+    return title.replace(/\.{3,}$/g, "").trim();
+}
+
+function getProductDraftStorageKey(analysisId) {
+    const id = String(analysisId || "").trim();
+    return id ? `${CHAT_PRODUCT_DRAFT_STORAGE_KEY}:${id}` : CHAT_PRODUCT_DRAFT_STORAGE_KEY;
+}
 
 export default function Chat() {
     const [storedUser, setStoredUser] = useState(() => getStoredUser());
@@ -121,6 +170,9 @@ export default function Chat() {
     const [activeHighlight, setActiveHighlight] = useState(null);
     const [expandedTextBlocks, setExpandedTextBlocks] = useState({});
     const [previewImageUrl, setPreviewImageUrl] = useState("");
+    const [currentAnalysisId, setCurrentAnalysisId] = useState("");
+    const [savedProduct, setSavedProduct] = useState(null);
+    const [currentHistoryAnalysis, setCurrentHistoryAnalysis] = useState(null);
     const [selectedPetIndexes, setSelectedPetIndexes] = useState(() => getDefaultSelectedPetIndexes(getStoredUser()?.pets));
     const [isPetPickerOpen, setIsPetPickerOpen] = useState(false);
     const [productDraft, setProductDraft] = useState({ name: "" });
@@ -133,11 +185,14 @@ export default function Chat() {
     const floatingHighlightCardRef = useRef(null);
     const petPickerRef = useRef(null);
     const location = useLocation();
+    const navigate = useNavigate();
 
     function applyHistoryAnalysis(historyAnalysis) {
         if (!historyAnalysis) {
             return;
         }
+
+        const historySavedProduct = getHistorySavedProduct(historyAnalysis);
 
         setLoading(false);
         setImageFiles([]);
@@ -153,6 +208,9 @@ export default function Chat() {
         setHighlightBaseline(historyAnalysis.result || null);
         setPreviewImageUrl("");
         setIsPetPickerOpen(false);
+        setCurrentAnalysisId(String(historyAnalysis._id || historyAnalysis.id || ""));
+        setCurrentHistoryAnalysis(historyAnalysis);
+        setSavedProduct(historySavedProduct);
         setSelectedPetIndexes(resolveHistorySelectedPetIndexes(historyAnalysis));
 
         setSubmittedMessage(
@@ -173,6 +231,44 @@ export default function Chat() {
         );
 
         setResult(historyAnalysis.result || null);
+
+        // Try to restore product draft name from sessionStorage, otherwise use saved product or result title
+        let productDraftName = historySavedProduct?.name
+            || normalizeShortTitle(historyAnalysis.fullTitle)
+            || normalizeShortTitle(historyAnalysis.result?.title)
+            || normalizeShortTitle(historyAnalysis.title);
+        if (typeof window !== "undefined") {
+            try {
+                const draftKey = getProductDraftStorageKey(historyAnalysis._id || historyAnalysis.id);
+                const storedProductDraft = sessionStorage.getItem(draftKey);
+                if (storedProductDraft) {
+                    const parsed = JSON.parse(storedProductDraft);
+                    if (parsed?.name) {
+                        productDraftName = parsed.name;
+                    }
+                }
+            } catch {
+                // ignore
+            }
+        }
+
+        setProductDraft({
+            name: productDraftName,
+            rating: "",
+        });
+
+        if (typeof window !== "undefined") {
+            try {
+                const draftKey = getProductDraftStorageKey(historyAnalysis._id || historyAnalysis.id);
+                sessionStorage.setItem(
+                    draftKey,
+                    JSON.stringify({ name: productDraftName })
+                );
+            } catch {
+                // ignore
+            }
+        }
+        setProductSaveMessage(historySavedProduct?.name ? "Produktas išsaugotas šiam augintiniui." : "");
 
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
@@ -197,13 +293,18 @@ export default function Chat() {
 
     useEffect(() => {
         if (result && !hasAnalysisError) {
-            setProductDraft({
-                name: String(result.title || "").trim(),
-                rating: "",
-            });
-            setProductSaveMessage("");
+            const productName = normalizeShortTitle(savedProduct?.name || result.title);
+
+            if (productName) {
+                setProductDraft({
+                    name: productName,
+                    rating: "",
+                });
+            }
+
+            setProductSaveMessage(savedProduct?.name ? "Produktas išsaugotas šiam augintiniui." : "");
         }
-    }, [result, hasAnalysisError]);
+    }, [result, hasAnalysisError, savedProduct]);
 
     function resolveHistorySelectedPetIndexes(historyAnalysis) {
         if (!historyAnalysis || userPets.length === 0) {
@@ -276,21 +377,50 @@ export default function Chat() {
 
         if (typeof window !== "undefined") {
             try {
+                const searchParams = new URLSearchParams(location.search);
+                const isNewChat = searchParams.has("new");
+                const isFreshStart = sessionStorage.getItem("chat-fresh-start") === "true";
+
+                if (isNewChat || isFreshStart) {
+                    sessionStorage.removeItem("chat-fresh-start");
+                    sessionStorage.removeItem(CHAT_HISTORY_ANALYSIS_STORAGE_KEY);
+                    if (currentAnalysisId) {
+                        sessionStorage.removeItem(getProductDraftStorageKey(currentAnalysisId));
+                    }
+                    if (isNewChat) {
+                        navigate("/chat", { replace: true });
+                    }
+                    return; // Don't load any history
+                }
+
                 if (!historyAnalysis) {
                     const storedHistoryAnalysis = sessionStorage.getItem(CHAT_HISTORY_ANALYSIS_STORAGE_KEY);
-                    historyAnalysis = storedHistoryAnalysis ? JSON.parse(storedHistoryAnalysis) : null;
+                    if (storedHistoryAnalysis) {
+                        historyAnalysis = JSON.parse(storedHistoryAnalysis);
+                        // Keep the stored analysis in sessionStorage for future navigation
+
+                        // Also restore the product draft name
+                        try {
+                            const draftKey = getProductDraftStorageKey(historyAnalysis._id || historyAnalysis.id);
+                            const storedProductDraft = sessionStorage.getItem(draftKey);
+                            if (storedProductDraft) {
+                                const productDraft = JSON.parse(storedProductDraft);
+                                setProductDraft(productDraft);
+                            }
+                        } catch {
+                            // ignore
+                        }
+                    }
                 }
             } catch {
                 historyAnalysis = null;
-            } finally {
-                sessionStorage.removeItem(CHAT_HISTORY_ANALYSIS_STORAGE_KEY);
             }
         }
 
         if (!historyAnalysis) return;
 
         applyHistoryAnalysis(historyAnalysis);
-    }, [location.search, location.state]);
+    }, [location.search, location.state, navigate, currentAnalysisId]);
 
     useEffect(() => {
         if (typeof window === "undefined") {
@@ -474,6 +604,15 @@ export default function Chat() {
         setActiveHighlight(null);
         setExpandedTextBlocks({});
 
+        // Clear any stored history analysis when starting a new analysis
+        if (typeof window !== "undefined") {
+            try {
+                sessionStorage.removeItem(CHAT_HISTORY_ANALYSIS_STORAGE_KEY);
+            } catch {
+                // ignore storage errors
+            }
+        }
+
         try {
             const token = localStorage.getItem("token");
             let res;
@@ -533,6 +672,9 @@ export default function Chat() {
                             ocrText: data.ocrText || "",
                         });
                     }
+                    setCurrentAnalysisId(String(data.analysisId || ""));
+                    setSavedProduct(null);
+                    setCurrentHistoryAnalysis(null);
                     setResult(data);
                     setHighlightBaseline(data);
                     window.dispatchEvent(new Event("analysis-created"));
@@ -562,18 +704,45 @@ export default function Chat() {
         setExpandedTextBlocks({});
         setPreviewImageUrl("");
         setHighlightBaseline(null);
+        setCurrentAnalysisId("");
+        setSavedProduct(null);
+        setCurrentHistoryAnalysis(null);
         setProductDraft({ name: "" });
         setProductSaveMessage("");
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
         }
+
+        // Clear sessionStorage and navigate to clean chat URL without any query params
+        if (typeof window !== "undefined") {
+            try {
+                sessionStorage.removeItem(CHAT_HISTORY_ANALYSIS_STORAGE_KEY);
+                if (currentAnalysisId) {
+                    sessionStorage.removeItem(getProductDraftStorageKey(currentAnalysisId));
+                }
+                // Mark that we're starting fresh
+                sessionStorage.setItem("chat-fresh-start", "true");
+                // Force clean URL in browser history
+                window.history.replaceState({}, "", "/chat");
+            } catch {
+                // ignore storage errors
+            }
+        }
+
+        navigate('/chat?new=1', { replace: true, state: { historyAnalysis: null } });
     }
 
     async function handleSaveAnalyzedProduct() {
-        const name = String(productDraft.name || "").trim();
+        const name = String(productDraft.name || "")
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 10)
+            .join(" ");
+        const token = localStorage.getItem("token");
 
-        if (!storedUser) {
-            setProductSaveMessage("Prisijunkite, kad galėtumėte išsaugoti produktą.");
+        if (!token) {
+            setProductSaveMessage("Prisijunkite, kad galėtumėte išsaugoti produkto istoriją.");
             return;
         }
 
@@ -582,40 +751,33 @@ export default function Chat() {
             return;
         }
 
-        const existingProducts = Array.isArray(storedUser?.products) ? storedUser.products : [];
-        const nextProducts = [...existingProducts];
-        const targetName = normalizeProductName(name);
         const newComponents = Array.isArray(result?.components) ? result.components.map((c) => String(c || "").trim()).filter(Boolean) : [];
-        const nextProduct = { name, components: newComponents };
-        const existingIndex = nextProducts.findIndex((product) => normalizeProductName(product?.name) === targetName);
+        const targetAnalysisId = String(currentAnalysisId || "").trim();
 
-        if (existingIndex >= 0) {
-            const existing = nextProducts[existingIndex];
-            const mergedComponents = Array.from(new Set([...(Array.isArray(existing.components) ? existing.components : []), ...newComponents]));
-            nextProducts[existingIndex] = {
-                ...existing,
-                ...nextProduct,
-                components: mergedComponents,
-            };
-        } else {
-            nextProducts.unshift(nextProduct);
+        if (!targetAnalysisId) {
+            setProductSaveMessage("Nepavyko nustatyti šios analizės istorijos įrašo.");
+            return;
+        }
+
+        if (normalizedSelectedPetIndexes.length === 0) {
+            setProductSaveMessage("Pasirinkite bent vieną augintinį, kad galėtumėte išsaugoti produktą.");
+            return;
         }
 
         try {
             setSavingProduct(true);
             setProductSaveMessage("");
 
-            const token = localStorage.getItem("token");
-            const res = await apiFetch("/auth/profile/update", {
+            const res = await apiFetch(`/analysisHistory/${targetAnalysisId}/product`, {
                 method: "POST",
                 headers: {
                     ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 },
                 body: JSON.stringify({
-                    name: storedUser?.name || "",
-                    hasPets: typeof storedUser?.hasPets === "boolean" ? storedUser.hasPets : false,
-                    pets: Array.isArray(storedUser?.pets) ? storedUser.pets : [],
-                    products: nextProducts,
+                    name,
+                    components: newComponents,
+                    petScope: requestedPetScope,
+                    selectedPetIndexes: normalizedSelectedPetIndexes,
                 }),
             });
 
@@ -626,11 +788,57 @@ export default function Chat() {
                 return;
             }
 
-            localStorage.setItem("user", JSON.stringify(data.user));
-            setStoredUser(data.user);
-            setProductSaveMessage("Produktas išsaugotas jūsų produktų sąraše.");
+            setSavedProduct(data.analysis?.savedProduct || {
+                name,
+                components: newComponents,
+                petScope: requestedPetScope,
+                selectedPetIndexes: normalizedSelectedPetIndexes,
+            });
+            setProductDraft((prev) => ({ ...prev, name }));
+
+            if (currentHistoryAnalysis && typeof window !== "undefined") {
+                const updatedHistoryAnalysis = cloneHistoryAnalysisWithSavedProduct(
+                    currentHistoryAnalysis,
+                    data.analysis?.savedProduct || {
+                        name,
+                        components: newComponents,
+                        petScope: requestedPetScope,
+                        selectedPetIndexes: normalizedSelectedPetIndexes,
+                    }
+                );
+
+                setCurrentHistoryAnalysis(updatedHistoryAnalysis);
+
+                try {
+                    sessionStorage.setItem(
+                        CHAT_HISTORY_ANALYSIS_STORAGE_KEY,
+                        JSON.stringify(updatedHistoryAnalysis)
+                    );
+                    // Also save the product draft name scoped to this analysis
+                    sessionStorage.setItem(
+                        getProductDraftStorageKey(currentHistoryAnalysis?._id || currentHistoryAnalysis?.id || currentAnalysisId),
+                        JSON.stringify({ name })
+                    );
+                } catch {
+                    // ignore storage failures
+                }
+            }
+
+            if (token) {
+                const profileRes = await apiFetch("/auth/profile", {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                const profileData = await profileRes.json();
+                if (profileRes.ok && profileData.user) {
+                    localStorage.setItem("user", JSON.stringify(profileData.user));
+                    setStoredUser(profileData.user);
+                }
+            }
+
+            window.dispatchEvent(new Event("analysis-created"));
+            setProductSaveMessage("Produktas pridėtas prie pasirinkto augintinio.");
         } catch {
-            setProductSaveMessage("Serverio klaida išsaugant produktą.");
+            setProductSaveMessage("Serverio klaida išsaugant produkto istoriją.");
         } finally {
             setSavingProduct(false);
         }
@@ -1922,15 +2130,16 @@ export default function Chat() {
                                             </div>
                                         )}
 
-                                        {result?.title && (
+                                        {result && !hasAnalysisError && !savedProduct?.name && (
                                             <div className="aiAnalysisSection aiSavedProductSection">
                                                 <h3>Mano produktai</h3>
-                                                <p>Įrašykite šį produktą į savo sąrašą. Įvertinimą galite nurodyti savo profilio puslapyje.</p>
+                                                <p>Pridėkite šį produktą prie pasirinkto augintinio. Įvertinimą galėsite įrašyti profilyje.</p>
                                                 <div className="aiSavedProductCard">
                                                     <label className="aiSavedProductField">
                                                         <span>Produkto pavadinimas</span>
-                                                        <input
-                                                            type="text"
+                                                        <textarea
+                                                            rows={2}
+                                                            className="aiSavedProductNameInput"
                                                             value={productDraft.name}
                                                             onChange={(e) => setProductDraft((prev) => ({ ...prev, name: e.target.value }))}
                                                             placeholder="Produkto pavadinimas"
@@ -1944,7 +2153,7 @@ export default function Chat() {
                                                         onClick={handleSaveAnalyzedProduct}
                                                         disabled={savingProduct}
                                                     >
-                                                        {savingProduct ? "Išsaugoma..." : "Išsaugoti į mano produktus"}
+                                                        {savingProduct ? "Pridedama..." : "Pridėti prie augintinio"}
                                                     </button>
 
                                                     {productSaveMessage && (

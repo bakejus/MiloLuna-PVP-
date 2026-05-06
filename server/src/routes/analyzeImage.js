@@ -7,6 +7,7 @@ const {
     getValidSelectedPetIndexes,
     normalizePetScopeForHistory,
     buildAnalysisTitle,
+    collectRatedProductsFromPets,
 } = require("./analyzeText.js");
 const { attachUserIfPresent, getUserPlan } = require("../middleware/auth");
 const heicConvert = require("heic-convert");
@@ -118,7 +119,10 @@ router.post("/", attachUserIfPresent, upload.array("images", 4), async (req, res
         const selectedPetIndexesForHistory = getValidSelectedPetIndexes(req.body?.selectedPetIndexes, userPetsLength);
         const petScopeForHistory = normalizePetScopeForHistory(req.body?.petScope, selectedPetIndexesForHistory, userPetsLength);
         const petInfo = resolvePetInfoForRequest(req, petScopeForHistory, selectedPetIndexesForHistory);
-        const savedProducts = Array.isArray(req.user?.products) ? req.user.products : [];
+        const savedProducts = collectRatedProductsFromPets(
+            req.user?.pets,
+            selectedPetIndexesForHistory
+        );
 
         const { data, resultForDb } = await analyzeText(textToAnalyze, petInfo, {
             detailLevel,
@@ -127,7 +131,7 @@ router.post("/", attachUserIfPresent, upload.array("images", 4), async (req, res
         });
 
         if (saveAnalysis) {
-            await Analysis.create({
+            const doc = await Analysis.create({
                 inputText: inputText || "",
                 inputMode: "image",
                 ocrText: combinedOcrText,
@@ -141,11 +145,17 @@ router.post("/", attachUserIfPresent, upload.array("images", 4), async (req, res
                 ...(req.user?.email ? { userEmail: req.user.email.trim().toLowerCase() } : {}),
             });
 
-            console.log("Saved batch image analysis to MongoDB.");
+            console.log("Saved batch image analysis to MongoDB.", doc._id.toString());
+            return res.json({
+                ...data,
+                ocrText: combinedOcrText,
+                analysisId: doc._id.toString(),
+            });
         }
 
         return res.json({
             ...data,
+                           fullTitle: String(data.title || "").trim(),
             ocrText: combinedOcrText
         });
 

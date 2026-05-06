@@ -33,7 +33,7 @@ export default function Home() {
                     <button
                         type="button"
                         className="startBtn"
-                        onClick={() => navigate("/chat", { replace: false })}
+                        onClick={() => navigate("/chat?new=1", { replace: false })}
                     >
                         Pradėti
                     </button>

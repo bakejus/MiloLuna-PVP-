@@ -84,6 +84,33 @@ function normalizeProducts(products) {
         .filter(Boolean);
 }
 
+function normalizePetProducts(products) {
+    if (!Array.isArray(products)) {
+        return [];
+    }
+
+    return products
+        .map((product) => {
+            const name = String(product?.name || product?.title || "").trim();
+            if (!name) {
+                return null;
+            }
+
+            const ratingValue = normalizeProductRating(product?.rating);
+            const addedAt = product?.addedAt ? new Date(product.addedAt) : new Date();
+
+            return {
+                name,
+                rating: ratingValue === null ? null : ratingValue,
+                components: Array.isArray(product?.components)
+                    ? product.components.map((c) => String(c || "").trim()).filter(Boolean)
+                    : [],
+                addedAt: Number.isNaN(addedAt.getTime()) ? new Date() : addedAt,
+            };
+        })
+        .filter(Boolean);
+}
+
 function estimateBirthDateFromAge(ageValue) {
     const age = Number(ageValue);
     if (!Number.isFinite(age) || age < 0) {
@@ -131,6 +158,7 @@ function sanitizePets(pets) {
             allergies: normalizeStringList(pet?.allergies),
             intolerances: normalizeStringList(pet?.intolerances),
             diseases: normalizeStringList(pet?.diseases),
+            products: normalizePetProducts(pet?.products),
         };
     });
 }

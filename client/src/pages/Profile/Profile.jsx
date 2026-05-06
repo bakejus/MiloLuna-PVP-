@@ -41,6 +41,7 @@ function createEmptyPet(type = "suo") {
         allergies: [],
         diseases: [],
         intolerances: [],
+        products: [],
         allergiesInput: "",
         diseasesInput: "",
         intolerancesInput: "",
@@ -50,7 +51,7 @@ function createEmptyPet(type = "suo") {
 function createEmptyProduct() {
     return {
         name: "",
-        rating: 5,
+        rating: "",
     };
 }
 
@@ -69,15 +70,15 @@ function mapUserToForm(user) {
                 allergies: Array.isArray(pet.allergies) ? pet.allergies : [],
                 diseases: Array.isArray(pet.diseases) ? pet.diseases : [],
                 intolerances: Array.isArray(pet.intolerances) ? pet.intolerances : [],
+                products: Array.isArray(pet.products)
+                    ? pet.products.map((product) => ({
+                        name: product?.name || "",
+                        rating: product?.rating ?? "",
+                    }))
+                    : [],
                 allergiesInput: Array.isArray(pet.allergies) ? pet.allergies.join(", ") : "",
                 diseasesInput: Array.isArray(pet.diseases) ? pet.diseases.join(", ") : "",
                 intolerancesInput: Array.isArray(pet.intolerances) ? pet.intolerances.join(", ") : "",
-            }))
-            : [],
-        products: Array.isArray(user?.products)
-            ? user.products.map((product) => ({
-                name: product?.name || "",
-                rating: product?.rating ?? "",
             }))
             : [],
     };
@@ -109,12 +110,14 @@ function normalizeFormForCompare(form) {
                     .split(",")
                     .map((x) => x.trim())
                     .filter(Boolean),
-            }))
-            : [],
-        products: Array.isArray(form.products)
-            ? form.products.map((product) => ({
-                name: String(product.name || "").trim(),
-                rating: Number(product.rating),
+                products: Array.isArray(pet.products)
+                    ? pet.products.map((product) => ({
+                        name: String(product.name || "").trim(),
+                        rating: product.rating === "" || product.rating === null || typeof product.rating === "undefined"
+                            ? null
+                            : Number(product.rating),
+                    }))
+                    : [],
             }))
             : [],
     };
@@ -178,11 +181,18 @@ export default function Profile() {
         }));
     }
 
-    function updateProduct(index, field, value) {
+    function updateProduct(petIndex, productIndex, field, value) {
         setForm((prev) => ({
             ...prev,
-            products: prev.products.map((product, i) =>
-                i === index ? { ...product, [field]: value } : product
+            pets: prev.pets.map((pet, i) =>
+                i === petIndex
+                    ? {
+                        ...pet,
+                        products: Array.isArray(pet.products)
+                            ? pet.products.map((product, i2) => (i2 === productIndex ? { ...product, [field]: value } : product))
+                            : [],
+                    }
+                    : pet
             ),
         }));
     }
@@ -195,10 +205,14 @@ export default function Profile() {
         }));
     }
 
-    function addProduct() {
+    function addProduct(petIndex) {
         setForm((prev) => ({
             ...prev,
-            products: [...prev.products, createEmptyProduct()],
+            pets: prev.pets.map((pet, i) =>
+                i === petIndex
+                    ? { ...pet, products: [...(Array.isArray(pet.products) ? pet.products : []), createEmptyProduct()] }
+                    : pet
+            ),
         }));
     }
 
@@ -213,10 +227,19 @@ export default function Profile() {
         });
     }
 
-    function removeProduct(index) {
+    function removeProduct(petIndex, productIndex) {
         setForm((prev) => ({
             ...prev,
-            products: prev.products.filter((_, i) => i !== index),
+            pets: prev.pets.map((pet, i) =>
+                i === petIndex
+                    ? {
+                        ...pet,
+                        products: Array.isArray(pet.products)
+                            ? pet.products.filter((_, i2) => i2 !== productIndex)
+                            : [],
+                    }
+                    : pet
+            ),
         }));
     }
 
@@ -248,19 +271,21 @@ export default function Profile() {
                     setError("Augintinio svoris negali būti neigiamas.");
                     return;
                 }
-            }
-        }
 
-        for (const product of form.products) {
-            if (!String(product.name || "").trim()) {
-                setError("Kiekvienas produktas turi turėti pavadinimą.");
-                return;
-            }
+                for (const product of Array.isArray(pet.products) ? pet.products : []) {
+                    if (!String(product.name || "").trim()) {
+                        setError("Kiekvienas produkto įrašas turi turėti pavadinimą.");
+                        return;
+                    }
 
-            const rating = Number(product.rating);
-            if (!Number.isFinite(rating) || rating < 1 || rating > 10) {
-                setError("Kiekvienam produktui nurodykite įvertinimą nuo 1 iki 10.");
-                return;
+                    if (product.rating !== "" && product.rating !== null && typeof product.rating !== "undefined") {
+                        const rating = Number(product.rating);
+                        if (!Number.isFinite(rating) || rating < 1 || rating > 10) {
+                            setError("Jei nurodote įvertinimą, jis turi būti nuo 1 iki 10.");
+                            return;
+                        }
+                    }
+                }
             }
         }
 
@@ -294,12 +319,17 @@ export default function Profile() {
                             .split(",")
                             .map((x) => x.trim())
                             .filter(Boolean),
+                        products: Array.isArray(pet.products)
+                            ? pet.products.map((product) => ({
+                                name: String(product.name || "").trim(),
+                                rating: product.rating === "" || product.rating === null || typeof product.rating === "undefined"
+                                    ? null
+                                    : Number(product.rating),
+                            }))
+                            : [],
                     }))
                     : [],
-                    products: form.products.map((product) => ({
-                        name: String(product.name || "").trim(),
-                        rating: Number(product.rating),
-                    })),
+
             };
 
             const res = await apiFetch("/auth/profile/update", {
@@ -641,6 +671,73 @@ export default function Profile() {
                                             />
                                         </div>
                                     </div>
+
+                                    <div className="profileNestedProductsSection">
+                                        <div className="profilePetsHeader">
+                                            <div>
+                                                <h4>Šio augintinio produktai</h4>
+                                                <p>Čia saugomi produktai, susieti su šiuo augintiniu. Įvertinimą galite pridėti vėliau.</p>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                className="profileAddProductBtn"
+                                                onClick={() => addProduct(index)}
+                                            >
+                                                + Pridėti produktą
+                                            </button>
+                                        </div>
+
+                                        <div className="profileNestedProductList">
+                                            {Array.isArray(pet.products) && pet.products.length > 0 ? (
+                                                pet.products.map((product, productIndex) => (
+                                                    <div key={productIndex} className="profileNestedProductCard">
+                                                        <div className="profilePetCardHeader">
+                                                            <h5>Produktas #{productIndex + 1}</h5>
+                                                            <button
+                                                                type="button"
+                                                                className="profileRemovePetBtn"
+                                                                onClick={() => removeProduct(index, productIndex)}
+                                                            >
+                                                                Pašalinti
+                                                            </button>
+                                                        </div>
+
+                                                        <div className="profileGridTwo">
+                                                            <div className="profileFieldGroup profileFieldGroupFull">
+                                                                <label className="profileLabel">Pavadinimas</label>
+                                                                <input
+                                                                    className="profileInput"
+                                                                    type="text"
+                                                                    value={product.name}
+                                                                    onChange={(e) => updateProduct(index, productIndex, "name", e.target.value)}
+                                                                    placeholder="Produkto pavadinimas"
+                                                                />
+                                                            </div>
+
+                                                            <div className="profileFieldGroup">
+                                                                <label className="profileLabel">Įvertinimas</label>
+                                                                <select
+                                                                    className="profileSelect"
+                                                                    value={product.rating}
+                                                                    onChange={(e) => updateProduct(index, productIndex, "rating", e.target.value)}
+                                                                >
+                                                                    <option value="">Nėra</option>
+                                                                    {Array.from({ length: 10 }, (_, valueIndex) => valueIndex + 1).map((value) => (
+                                                                        <option key={value} value={value}>{value}/10</option>
+                                                                    ))}
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                ))
+                                            ) : (
+                                                <div className="profilePetCard profileNestedProductEmptyCard">
+                                                    <p className="profileEmptyText">Dar nėra produktų šiam augintiniui.</p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
                                 </div>
                             ))}
 
@@ -649,67 +746,6 @@ export default function Profile() {
                             </button>
                         </div>
                     )}
-                </section>
-
-                <section className="profileSection">
-                    <div className="profilePetsHeader">
-                        <div>
-                            <h2>Mano produktai</h2>
-                            <p>Produktai, kuriuos išsaugojote po analizės, ir jų įvertinimai pagal tai, kaip tiko augintiniui.</p>
-                        </div>
-
-                        <button type="button" className="profileAddProductBtn" onClick={addProduct}>
-                            + Pridėti produktą
-                        </button>
-                    </div>
-
-                    <div className="profilePetsList">
-                        {form.products.length === 0 ? (
-                            <div className="profilePetCard">
-                                <p className="profileEmptyText">Dar neturite išsaugotų produktų.</p>
-                            </div>
-                        ) : form.products.map((product, index) => (
-                            <div key={index} className="profilePetCard">
-                                <div className="profilePetCardHeader">
-                                    <h3>Produktas #{index + 1}</h3>
-                                    <button
-                                        type="button"
-                                        className="profileRemovePetBtn"
-                                        onClick={() => removeProduct(index)}
-                                    >
-                                        Pašalinti
-                                    </button>
-                                </div>
-
-                                <div className="profileGridTwo">
-                                    <div className="profileFieldGroup profileFieldGroupFull">
-                                        <label className="profileLabel">Pavadinimas</label>
-                                        <input
-                                            className="profileInput"
-                                            type="text"
-                                            value={product.name}
-                                            onChange={(e) => updateProduct(index, "name", e.target.value)}
-                                            placeholder="Produkto pavadinimas"
-                                        />
-                                    </div>
-
-                                    <div className="profileFieldGroup">
-                                        <label className="profileLabel">Įvertinimas</label>
-                                        <select
-                                            className="profileSelect"
-                                            value={product.rating}
-                                            onChange={(e) => updateProduct(index, "rating", e.target.value)}
-                                        >
-                                            <option value="">Pasirinkite</option>
-                                            {Array.from({ length: 10 }, (_, valueIndex) => valueIndex + 1).map((value) => (
-                                                <option key={value} value={value}>{value}/10</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
                 </section>
 
                 {(message || error) && (

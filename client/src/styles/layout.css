@@ -498,9 +498,10 @@
     font-size: 12px;
     cursor: pointer;
 
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    overflow: visible;
+    white-space: normal;
+    text-overflow: unset;
+    word-break: break-word;
 }
 
 .historyItemRenameWrap {

@@ -630,8 +630,51 @@ function buildAnalysisTitle(...candidates) {
     }
 
     const words = sourceText.split(/\s+/).filter(Boolean);
-    const shortTitle = words.slice(0, 5).join(" ");
-    return words.length > 5 ? `${shortTitle}...` : shortTitle;
+    const shortTitle = words.slice(0, 6).join(" ");
+    return shortTitle;
+}
+
+function collectRatedProductsFromPets(pets, selectedPetIndexes = []) {
+    const selectedSet = new Set(
+        Array.isArray(selectedPetIndexes)
+            ? selectedPetIndexes.map((value) => String(value))
+            : []
+    );
+    const restrictToSelected = selectedSet.size > 0;
+    const result = [];
+
+    (Array.isArray(pets) ? pets : []).forEach((pet, index) => {
+        if (restrictToSelected && !selectedSet.has(String(index))) {
+            return;
+        }
+
+        const petProducts = Array.isArray(pet?.products) ? pet.products : [];
+        petProducts.forEach((product) => {
+            const name = String(product?.name || "").trim();
+            if (!name) {
+                return;
+            }
+
+            const rating = Number(product?.rating);
+            if (!Number.isFinite(rating)) {
+                return;
+            }
+
+            result.push({
+                name,
+                rating,
+
+                components: Array.isArray(product?.components)
+                    ? product.components.map((component) => String(component || "").trim()).filter(Boolean)
+                    : [],
+                addedAt: product?.addedAt || null,
+                petName: String(pet?.name || "").trim(),
+                petType: String(pet?.type || "").trim(),
+            });
+        });
+    });
+
+    return result;
 }
 
 function findClaimPosition(sourceText, claimText) {
@@ -902,7 +945,10 @@ router.post("/", attachUserIfPresent, async (req, res) => {
         const selectedPetIndexesForHistory = getValidSelectedPetIndexes(req.body?.selectedPetIndexes, userPetsLength);
         const petScopeForHistory = normalizePetScopeForHistory(req.body?.petScope, selectedPetIndexesForHistory, userPetsLength);
         const petInfo = resolvePetInfoForRequest(req, petScopeForHistory, selectedPetIndexesForHistory);
-        const savedProducts = Array.isArray(req.user?.products) ? req.user.products : [];
+        const savedProducts = collectRatedProductsFromPets(
+            req.user?.pets,
+            selectedPetIndexesForHistory
+        );
 
         const { data, resultForDb } = await analyzeText(text, petInfo, {
             detailLevel: normalizedDetailLevel,
@@ -929,12 +975,17 @@ router.post("/", attachUserIfPresent, async (req, res) => {
                     inputText,
                     inputMode === "image" ? ocrText : text
                 ),
+                fullTitle: String(data.title || "").trim(),
                 ...(req.user?._id ? { userId: req.user._id } : {}),
                 ...(req.user?.email ? { userEmail: req.user.email.trim().toLowerCase() } : {}),
                 result: resultForDb,
             });
 
             console.log("Saved analysis to MongoDB:", doc._id.toString());
+            return res.json({
+                ...data,
+                analysisId: doc._id.toString(),
+            });
         }
         return res.json(data);
     } catch (err) {
@@ -951,3 +1002,4 @@ module.exports.resolvePetInfoForRequest = resolvePetInfoForRequest;
 module.exports.getValidSelectedPetIndexes = getValidSelectedPetIndexes;
 module.exports.normalizePetScopeForHistory = normalizePetScopeForHistory;
 module.exports.buildAnalysisTitle = buildAnalysisTitle;
+module.exports.collectRatedProductsFromPets = collectRatedProductsFromPets;

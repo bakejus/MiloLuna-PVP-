@@ -4,6 +4,7 @@ const SourceSchema = new mongoose.Schema(
     {
         id: { type: String, default: "" },
         title: { type: String, default: "" },
+        fullTitle: { type: String, default: "" },
         uri: { type: String, default: "" },
         source_link: { type: String, default: "" },
         domain: { type: String, default: "" },
@@ -81,6 +82,14 @@ const AnalysisSchema = new mongoose.Schema(
         userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: false },
         userEmail: { type: String, default: "" },
         chatId: { type: mongoose.Schema.Types.ObjectId, ref: "Chat", required: false },
+        savedProduct: {
+            name: { type: String, default: "" },
+            components: { type: [String], default: [] },
+            rating: { type: Number, min: 1, max: 10, default: null },
+            petScope: { type: String, enum: ["none", "all", "custom"], default: "all" },
+            selectedPetIndexes: { type: [String], default: [] },
+            savedAt: { type: Date, default: null },
+        },
 
         result: { type: ResultSchema, required: true },
     },
