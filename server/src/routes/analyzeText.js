@@ -817,13 +817,33 @@ async function analyzeText(text, petInfo, options = {}) {
     const {
         detailLevel = "brief",
         existingClaims = [],
+        savedProducts = [],
     } = options;
     const maxClaims = MAX_STABLE_CLAIMS;
+
+    // Limit savedProducts to the most recent 5 entries to avoid sending too much data to the model
+    const limitedSavedProducts = (Array.isArray(savedProducts) ? savedProducts.slice() : [])
+        .map((p) => ({
+            name: String(p?.name || "").trim(),
+            rating: (typeof p?.rating === "number" ? p.rating : (p?.rating ? Number(p.rating) : null)),
+            components: Array.isArray(p?.components) ? p.components.map((c) => String(c || "").trim()).filter(Boolean) : [],
+            addedAt: p?.addedAt || null,
+        }))
+        .sort((a, b) => {
+            const ta = a.addedAt ? new Date(a.addedAt).getTime() : 0;
+            const tb = b.addedAt ? new Date(b.addedAt).getTime() : 0;
+            return tb - ta;
+        })
+        .slice(0, 5);
 
     const response = await fetch("http://model:8000/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(petInfo ? { text, petInfo, detailLevel, existingClaims } : { text, detailLevel, existingClaims }),
+        body: JSON.stringify(
+            petInfo
+                ? { text, petInfo, detailLevel, existingClaims, savedProducts: limitedSavedProducts }
+                : { text, detailLevel, existingClaims, savedProducts: limitedSavedProducts }
+        ),
     });
 
     const data = await response.json();
@@ -839,6 +859,8 @@ async function analyzeText(text, petInfo, options = {}) {
 
     data.allergen_check = allergenCheck;
     data.rating = calculateOverallReliabilityRating(data);
+
+    // NOTE: history-based rating adjustments are handled by the model itself (LLM).
 
     const resultForDb = {
         ...data,
@@ -880,10 +902,12 @@ router.post("/", attachUserIfPresent, async (req, res) => {
         const selectedPetIndexesForHistory = getValidSelectedPetIndexes(req.body?.selectedPetIndexes, userPetsLength);
         const petScopeForHistory = normalizePetScopeForHistory(req.body?.petScope, selectedPetIndexesForHistory, userPetsLength);
         const petInfo = resolvePetInfoForRequest(req, petScopeForHistory, selectedPetIndexesForHistory);
+        const savedProducts = Array.isArray(req.user?.products) ? req.user.products : [];
 
         const { data, resultForDb } = await analyzeText(text, petInfo, {
             detailLevel: normalizedDetailLevel,
             existingClaims: Array.isArray(existingClaims) ? existingClaims : [],
+            savedProducts,
         });
 
         if (toBoolean(saveAnalysis, true)) {

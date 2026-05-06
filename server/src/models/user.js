@@ -1,5 +1,31 @@
 const mongoose = require("mongoose");
 
+const ProductSchema = new mongoose.Schema(
+    {
+        name: {
+            type: String,
+            required: true,
+            trim: true,
+        },
+        rating: {
+            type: Number,
+            required: false,
+            min: 1,
+            max: 10,
+            default: null,
+        },
+        components: {
+            type: [String],
+            default: [],
+        },
+        addedAt: {
+            type: Date,
+            default: Date.now,
+        },
+    },
+    { _id: false }
+);
+
 const PetSchema = new mongoose.Schema(
     {
         type: {
@@ -90,6 +116,10 @@ const UserSchema = new mongoose.Schema(
         },
         pets: {
             type: [PetSchema],
+            default: [],
+        },
+        products: {
+            type: [ProductSchema],
             default: [],
         },
         plan: {

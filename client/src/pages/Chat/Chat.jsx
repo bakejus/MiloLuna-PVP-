@@ -69,6 +69,10 @@ function getPetAssessmentKey(name, type) {
     return `${String(name || "").trim().toLowerCase()}::${normalizePetType(type)}`;
 }
 
+function normalizeProductName(value) {
+    return String(value || "").trim().toLowerCase();
+}
+
 function getDefaultSelectedPetIndexes(pets) {
     return Array.isArray(pets) ? pets.map((_, index) => String(index)) : [];
 }
@@ -119,6 +123,9 @@ export default function Chat() {
     const [previewImageUrl, setPreviewImageUrl] = useState("");
     const [selectedPetIndexes, setSelectedPetIndexes] = useState(() => getDefaultSelectedPetIndexes(getStoredUser()?.pets));
     const [isPetPickerOpen, setIsPetPickerOpen] = useState(false);
+    const [productDraft, setProductDraft] = useState({ name: "" });
+    const [productSaveMessage, setProductSaveMessage] = useState("");
+    const [savingProduct, setSavingProduct] = useState(false);
     const [isMobileHighlightMode, setIsMobileHighlightMode] = useState(
         typeof window !== "undefined" ? window.innerWidth <= 768 : false
     );
@@ -187,6 +194,16 @@ export default function Chat() {
     const assistantAvatarSrc = getAssistantAvatarByRating(hasCat, result?.rating);
     const assistantAvatarAlt = hasCat ? "Katės asistentas" : "Šuns asistentas";
     const modelVersion = "v1";
+
+    useEffect(() => {
+        if (result && !hasAnalysisError) {
+            setProductDraft({
+                name: String(result.title || "").trim(),
+                rating: "",
+            });
+            setProductSaveMessage("");
+        }
+    }, [result, hasAnalysisError]);
 
     function resolveHistorySelectedPetIndexes(historyAnalysis) {
         if (!historyAnalysis || userPets.length === 0) {
@@ -545,8 +562,77 @@ export default function Chat() {
         setExpandedTextBlocks({});
         setPreviewImageUrl("");
         setHighlightBaseline(null);
+        setProductDraft({ name: "" });
+        setProductSaveMessage("");
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
+        }
+    }
+
+    async function handleSaveAnalyzedProduct() {
+        const name = String(productDraft.name || "").trim();
+
+        if (!storedUser) {
+            setProductSaveMessage("Prisijunkite, kad galėtumėte išsaugoti produktą.");
+            return;
+        }
+
+        if (!name) {
+            setProductSaveMessage("Įveskite produkto pavadinimą.");
+            return;
+        }
+
+        const existingProducts = Array.isArray(storedUser?.products) ? storedUser.products : [];
+        const nextProducts = [...existingProducts];
+        const targetName = normalizeProductName(name);
+        const newComponents = Array.isArray(result?.components) ? result.components.map((c) => String(c || "").trim()).filter(Boolean) : [];
+        const nextProduct = { name, components: newComponents };
+        const existingIndex = nextProducts.findIndex((product) => normalizeProductName(product?.name) === targetName);
+
+        if (existingIndex >= 0) {
+            const existing = nextProducts[existingIndex];
+            const mergedComponents = Array.from(new Set([...(Array.isArray(existing.components) ? existing.components : []), ...newComponents]));
+            nextProducts[existingIndex] = {
+                ...existing,
+                ...nextProduct,
+                components: mergedComponents,
+            };
+        } else {
+            nextProducts.unshift(nextProduct);
+        }
+
+        try {
+            setSavingProduct(true);
+            setProductSaveMessage("");
+
+            const token = localStorage.getItem("token");
+            const res = await apiFetch("/auth/profile/update", {
+                method: "POST",
+                headers: {
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: JSON.stringify({
+                    name: storedUser?.name || "",
+                    hasPets: typeof storedUser?.hasPets === "boolean" ? storedUser.hasPets : false,
+                    pets: Array.isArray(storedUser?.pets) ? storedUser.pets : [],
+                    products: nextProducts,
+                }),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok || data.error) {
+                setProductSaveMessage(data.error || "Nepavyko išsaugoti produkto.");
+                return;
+            }
+
+            localStorage.setItem("user", JSON.stringify(data.user));
+            setStoredUser(data.user);
+            setProductSaveMessage("Produktas išsaugotas jūsų produktų sąraše.");
+        } catch {
+            setProductSaveMessage("Serverio klaida išsaugant produktą.");
+        } finally {
+            setSavingProduct(false);
         }
     }
 
@@ -1833,6 +1919,38 @@ export default function Chat() {
                                                         );
                                                     })}
                                                 </ul>
+                                            </div>
+                                        )}
+
+                                        {result?.title && (
+                                            <div className="aiAnalysisSection aiSavedProductSection">
+                                                <h3>Mano produktai</h3>
+                                                <p>Įrašykite šį produktą į savo sąrašą. Įvertinimą galite nurodyti savo profilio puslapyje.</p>
+                                                <div className="aiSavedProductCard">
+                                                    <label className="aiSavedProductField">
+                                                        <span>Produkto pavadinimas</span>
+                                                        <input
+                                                            type="text"
+                                                            value={productDraft.name}
+                                                            onChange={(e) => setProductDraft((prev) => ({ ...prev, name: e.target.value }))}
+                                                            placeholder="Produkto pavadinimas"
+                                                        />
+                                                    </label>
+
+
+                                                    <button
+                                                        type="button"
+                                                        className="newAnalysisBtn"
+                                                        onClick={handleSaveAnalyzedProduct}
+                                                        disabled={savingProduct}
+                                                    >
+                                                        {savingProduct ? "Išsaugoma..." : "Išsaugoti į mano produktus"}
+                                                    </button>
+
+                                                    {productSaveMessage && (
+                                                        <p className="aiSavedProductMessage">{productSaveMessage}</p>
+                                                    )}
+                                                </div>
                                             </div>
                                         )}
                                     </div>

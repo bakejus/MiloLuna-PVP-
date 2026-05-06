@@ -118,10 +118,12 @@ router.post("/", attachUserIfPresent, upload.array("images", 4), async (req, res
         const selectedPetIndexesForHistory = getValidSelectedPetIndexes(req.body?.selectedPetIndexes, userPetsLength);
         const petScopeForHistory = normalizePetScopeForHistory(req.body?.petScope, selectedPetIndexesForHistory, userPetsLength);
         const petInfo = resolvePetInfoForRequest(req, petScopeForHistory, selectedPetIndexesForHistory);
+        const savedProducts = Array.isArray(req.user?.products) ? req.user.products : [];
 
         const { data, resultForDb } = await analyzeText(textToAnalyze, petInfo, {
             detailLevel,
             existingClaims,
+            savedProducts,
         });
 
         if (saveAnalysis) {
@@ -129,8 +131,8 @@ router.post("/", attachUserIfPresent, upload.array("images", 4), async (req, res
                 inputText: inputText || "",
                 inputMode: "image",
                 ocrText: combinedOcrText,
-                imageFileName: fileNames,      
-                imageDataUrl: processedImageUrls, 
+                imageFileName: fileNames,
+                imageDataUrl: processedImageUrls,
                 petScope: petScopeForHistory,
                 selectedPetIndexes: selectedPetIndexesForHistory,
                 result: resultForDb,
