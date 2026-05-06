@@ -6,6 +6,8 @@ services:
     environment:
       - SERVER_PORT=${SERVER_PORT}
       - MONGO_URI=${MONGO_URI}
+      - RESEND_API_KEY=${RESEND_API_KEY}
+      - CLIENT_URL=${CLIENT_URL}
     volumes:
       - ./server:/app
       - /app/node_modules

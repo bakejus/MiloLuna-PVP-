@@ -12,10 +12,13 @@ import Chat from './pages/Chat/Chat.jsx'
 import Login from './pages/Login/Login.jsx'
 import Register from './pages/Register/Register.jsx'
 import Profile from './pages/Profile/Profile.jsx'
+import VerifyEmail from "./pages/VerifyEmail/VerifyEmail.jsx";
 
 function App() {
     return (
         <Routes>
+            <Route path="verify-email/:token" element={<VerifyEmail />} />
+
             <Route element={<MainLayout />}>
                 <Route index element={<Home />} />
                 <Route path="faq" element={<FAQ />} />

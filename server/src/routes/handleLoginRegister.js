@@ -3,6 +3,8 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const {User} = require("../models/user");
 const { requireAuth } = require("../middleware/auth");
+const crypto = require("crypto");
+const { sendVerificationEmail } = require("../services/emailService");
 
 const router = express.Router();
 
@@ -148,15 +150,22 @@ router.post("/register", async (req, res) => {
 
         const passwordHash = await bcrypt.hash(password, 10);
 
+        const emailVerificationToken = crypto.randomBytes(32).toString("hex");
+        const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
         const user = await User.create({
             name: name.trim(),
             email: email.toLowerCase(),
             passwordHash,
+            emailVerified: false,
+            emailVerificationToken,
+            emailVerificationExpires,
         });
 
+        await sendVerificationEmail(user.email, emailVerificationToken);
+
         return res.status(201).json({
-            message: "Registracija sėkminga.",
-            user: serializeUser(user),
+            message: "Registracija sėkminga. Patikrinkite el. paštą ir patvirtinkite paskyrą.",
         });
     } catch (err) {
         console.error("Register error:", err);
@@ -180,6 +189,12 @@ router.post("/login", async (req, res) => {
         const isValidPassword = await bcrypt.compare(password, user.passwordHash);
         if (!isValidPassword) {
             return res.status(400).json({ error: "Neteisingi prisijungimo duomenys." });
+        }
+
+        if (!user.emailVerified) {
+            return res.status(403).json({
+                error: "Paskyra dar nepatvirtinta. Patikrinkite el. paštą."
+            });
         }
 
         const token = jwt.sign(
@@ -401,6 +416,35 @@ router.delete("/delete-account", requireAuth, async (req, res) => {
     } catch (err) {
         console.error("Delete account error:", err);
         return res.status(500).json({ error: "Serverio klaida." });
+    }
+});
+
+router.get("/verify-email", async (req, res) => {
+    try {
+        const token = String(req.query.token || "").trim();
+
+        const user = await User.findOne({
+            emailVerificationToken: token,
+            emailVerificationExpires: { $gt: new Date() },
+        });
+
+        if (!user) {
+            return res.status(400).json({
+                error: "Patvirtinimo nuoroda neteisinga arba nebegalioja.",
+            });
+        }
+
+        user.emailVerified = true;
+        user.emailVerificationToken = "";
+        user.emailVerificationExpires = null;
+        await user.save();
+
+        return res.json({
+            message: "El. paštas sėkmingai patvirtintas. Dabar galite prisijungti.",
+        });
+    } catch (err) {
+        console.error("Verify email error:", err);
+        return res.status(500).json({ error: "Serverio klaida patvirtinant el. paštą." });
     }
 });
 
