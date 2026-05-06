@@ -228,8 +228,17 @@ router.post("/login", async (req, res) => {
         }
 
         if (!user.emailVerified) {
+            const emailVerificationToken = crypto.randomBytes(32).toString("hex");
+
+            user.emailVerificationToken = emailVerificationToken;
+            user.emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+            await user.save();
+
+            await sendVerificationEmail(user.email, emailVerificationToken);
+
             return res.status(403).json({
-                error: "Paskyra dar nepatvirtinta. Patikrinkite el. paštą."
+                error: "Paskyra dar nepatvirtinta. Išsiuntėme naują patvirtinimo laišką.",
             });
         }
 
