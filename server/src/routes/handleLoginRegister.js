@@ -18,6 +18,7 @@ function serializeUser(user) {
         profileCompleted: user.profileCompleted,
         hasPets: user.hasPets,
         pets: user.pets,
+        products: Array.isArray(user.products) ? user.products : [],
         plan: normalizePlan(user.plan),
     };
 }
@@ -44,6 +45,41 @@ function normalizeGender(value) {
     }
 
     return "male";
+}
+
+function normalizeProductRating(value) {
+    const rating = Number(value);
+    if (!Number.isFinite(rating)) {
+        return null;
+    }
+
+    return Math.min(10, Math.max(1, Math.round(rating)));
+}
+
+function normalizeProducts(products) {
+    if (!Array.isArray(products)) {
+        return [];
+    }
+
+    return products
+        .map((product) => {
+            const name = String(product?.name || product?.title || "").trim();
+            const rating = normalizeProductRating(product?.rating);
+
+            if (!name) {
+                return null;
+            }
+
+            const addedAt = product?.addedAt ? new Date(product.addedAt) : new Date();
+
+            return {
+                name,
+                rating: rating === null ? null : rating,
+                components: Array.isArray(product?.components) ? product.components.map((c) => String(c || "").trim()).filter(Boolean) : [],
+                addedAt: Number.isNaN(addedAt.getTime()) ? new Date() : addedAt,
+            };
+        })
+        .filter(Boolean);
 }
 
 function estimateBirthDateFromAge(ageValue) {
@@ -201,7 +237,7 @@ router.post("/login", async (req, res) => {
 
 router.post("/complete-profile", async (req, res) => {
     try {
-        const { email, hasPets, pets } = req.body;
+        const { email, hasPets, pets, products } = req.body;
 
         if (!email) {
             return res.status(400).json({ error: "Trūksta vartotojo el. pašto." });
@@ -218,6 +254,7 @@ router.post("/complete-profile", async (req, res) => {
         }
 
         const normalizedPets = sanitizePets(pets);
+        const normalizedProducts = normalizeProducts(products);
 
         if (hasPets) {
             const petsValidationError = validatePets(normalizedPets);
@@ -232,6 +269,7 @@ router.post("/complete-profile", async (req, res) => {
                 $set: {
                     hasPets,
                     pets: hasPets ? normalizedPets : [],
+                    products: normalizedProducts,
                     profileCompleted: true,
                     plan: normalizePlan(user.plan),
                 },
@@ -270,7 +308,7 @@ router.get("/profile", requireAuth, async (req, res) => {
 
 async function updateProfile(req, res) {
     try {
-        const { name, hasPets, pets } = req.body;
+        const { name, hasPets, pets, products } = req.body;
 
         const user = await User.findById(req.user.userId || req.user._id);
         if (!user) {
@@ -282,6 +320,8 @@ async function updateProfile(req, res) {
         }
 
         const normalizedPets = sanitizePets(pets);
+        const hasProductsField = Object.prototype.hasOwnProperty.call(req.body, "products");
+        const normalizedProducts = hasProductsField ? normalizeProducts(products) : null;
 
         if (hasPets) {
             const petsValidationError = validatePets(normalizedPets);
@@ -297,6 +337,7 @@ async function updateProfile(req, res) {
                     name: (name || "").trim(),
                     hasPets,
                     pets: hasPets ? normalizedPets : [],
+                    ...(hasProductsField ? { products: normalizedProducts } : {}),
                     profileCompleted: true,
                     plan: normalizePlan(user.plan),
                 },

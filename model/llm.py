@@ -52,6 +52,12 @@ class Pet(BaseModel):
     diseases: List[str] = []
 
 
+class SavedProduct(BaseModel):
+    name: str = Field(description="Saved product name from the user's personal list")
+    rating: int = Field(ge=1, le=10, description="How well the product suited the animal according to the user")
+    addedAt: Optional[str] = Field(default=None, description="Optional ISO date when the product was saved")
+
+
 class PetInfo(BaseModel):
     hasPets: Optional[bool] = None
     pets: List[Pet] = []
@@ -109,12 +115,17 @@ class AnalyzeRequest(BaseModel):
     text: str
     domain: Optional[Literal["guidelines", "claims", "regulatory", "ingredients"]] = None
     petInfo: Optional[PetInfo] = None
+    savedProducts: List[SavedProduct] = Field(default_factory=list)
     detailLevel: Literal["brief", "full"] = "brief"
     existingClaims: List[Claim] = Field(default_factory=list)
 
 
 class AnalysisResponse(BaseModel):
     title: str = Field(description="Non-empty product title or name (e.g. 'Whiskas Cat Food')")
+    components: List[str] = Field(
+        default_factory=list,
+        description="Main product components or ingredients as short list strings",
+    )
     rating: int = Field(
         ge=1,
         le=10,
@@ -175,6 +186,9 @@ SVARBU:
 - Jei pateikta augintinio informacija, naudok ją kaip papildomą kontekstą.
 - Jei pateikta augintinio informacija, joje gali būti `birthDate` ir `gender`; naudok juos kaip papildomą kontekstą.
 - Jei pateikta kelių augintinių informacija, kiekvieną augintinį vertink atskirai.
+- Jei pateikti vartotojo išsaugoti produktai, juos naudok kaip asmeninę istoriją: atsižvelk, ar naujas produktas panašus į anksčiau įvertintus, ir į jų įvertinimus, kai formuoji `rating` bei `summary`.
+- `summary` pateik aukšto lygio 2-3 sakiniais: bendras įvertinimas ir, jei aktualu, ar produktas tinka pateiktiems augintiniams. Neperkelk ten ilgų ingredientų, alergijų ar pasikartojančių rizikų sąrašų.
+- `components` grąžink trumpą pagrindinių produkto komponentų (sudedamųjų dalių/ingredientų) sąrašą (maždaug 3-10 elementų, jei įmanoma). Kiekvienas elementas turi būti trumpas pavadinimas, pvz. "vištiena", "kvietinės kruopos", "žuvies riebalai".
 - `summary` pateik aukšto lygio 2-3 sakiniais: bendras įvertinimas ir, jei aktualu, ar produktas tinka pateiktiems augintiniams. Neperkelk ten ilgų ingredientų, alergijų ar pasikartojančių rizikų sąrašų.
 - `pet_assessments` lauke grąžink po vieną elementą kiekvienam pateiktam augintiniui ta pačia tvarka, išlaikant tą patį `name` ir `type`.
 - Į `pet_assessments[].warnings` dėk tik tam konkrečiam augintiniui taikomas rizikas, neatitikimus ar netinkamumą.
@@ -227,6 +241,25 @@ def build_prompt(req: AnalyzeRequest, text: str) -> str:
 
     Jei pateikta `pets`, `pet_assessments` masyve grąžink tiek pat elementų ta pačia tvarka.
     Nenaudok bendrinių perspėjimų keliems augintiniams viename elemente.
+    """
+
+    if req.savedProducts:
+        saved_products_context = [
+            product.model_dump(exclude_none=True) if hasattr(product, "model_dump") else product
+            for product in req.savedProducts
+        ]
+        prompt += f"""
+
+    VARTOTOJO IŠSAUGOTI PRODUKTAI IR JŲ ĮVERTINIMAI:
+    {json.dumps(saved_products_context, ensure_ascii=False, indent=2)}
+
+    Atsižvelk į šiuos įvertinimus kaip į asmeninę augintinio istoriją.
+
+    SPECIALI INSTRUKCIJA DĖL ISTORINIŲ ĮVERTINIMŲ:
+    - Jei matote, kad tarp pateiktų išsaugotų produktų yra elementų su žemu vartotojo įvertinimu (pvz. <= 2), ir tie produktai yra panašūs į nagrinėjamą produktą (pvz. dalinasi pavadinimo dalimis arba turi sutampančių pagrindinių komponentų), ATSIŽVELGKITE į tai kai formuojate galutinį `rating`.
+    - Konkrečiai: sumažinkite `rating` adekvačiai atsižvelgdami į istorinius žemus įvertinimus. Jei bent vienas labai žemas įvertinimas randamas už panašų produktą, galite sumažinti `rating` keliais punktais (pvz. 1–3), priklausomai nuo panašumo ir kiekio.
+    - Nurodykite šią korekciją `summary` lauke NATŪRALIU, žmogaus stiliumi. Nerašykite šablono – rašykite kaip žmogus, kuris žino vartotojo istoriją. Pvz.: "Pastebėjau, kad šie produktai panašūs į anksčiau žemai įvertintus, todėl vertinimas sumažintas." arba "Gali būti rizikinga – vartotojas turėjo neigiamą patirtį su panašiu produktu iš tos pačios linijos."
+    - NEATLIKITE papildomų server-side pakeitimų; ši korekcija turi būti atlikta čia, modelio atsakyme.
     """
 
     if req.detailLevel == "full" and req.existingClaims:
