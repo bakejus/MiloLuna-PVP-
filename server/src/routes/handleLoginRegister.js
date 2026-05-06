@@ -460,9 +460,9 @@ router.delete("/delete-account", requireAuth, async (req, res) => {
     }
 });
 
-router.get("/verify-email", async (req, res) => {
+router.get("/verify-email/:token", async (req, res) => {
     try {
-        const token = String(req.query.token || "").trim();
+        const token = String(req.params.token || "").trim();
 
         const user = await User.findOne({
             emailVerificationToken: token,
