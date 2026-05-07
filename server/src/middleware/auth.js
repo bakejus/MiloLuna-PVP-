@@ -15,14 +15,14 @@ async function requireAuth(req, res, next) {
         const [type, token] = header.split(" ");
 
         if (type !== "Bearer" || !token) {
-            return res.status(401).json({ error: "Missing or invalid Authorization header" });
+            return res.status(401).json({ error: "Prisijunkite, kad galėtumėte tęsti." });
         }
 
         const payload = jwt.verify(token, process.env.JWT_SECRET || "dev_secret_change_me");
         const user = await User.findById(payload.userId).lean();
 
         if (!user) {
-            return res.status(401).json({ error: "User not found" });
+            return res.status(401).json({ error: "Vartotojas nerastas. Prisijunkite iš naujo." });
         }
 
         req.user = {
@@ -32,7 +32,7 @@ async function requireAuth(req, res, next) {
         };
         next();
     } catch (err) {
-        return res.status(401).json({ error: "Invalid or expired token" });
+        return res.status(401).json({ error: "Jūsų prisijungimo sesija baigėsi. Prisijunkite iš naujo." });
     }
 }
 
@@ -60,7 +60,7 @@ async function attachUserIfPresent(req, res, next) {
 
 function requireAdmin(req, res, next) {
     if (getUserRole(req.user) !== "admin") {
-        return res.status(403).json({ error: "Admin access required" });
+        return res.status(403).json({ error: "Neturite administratoriaus teisių." });
     }
 
     return next();

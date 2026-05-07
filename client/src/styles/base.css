@@ -18,6 +18,24 @@ body {
     position: relative;
 }
 
+select {
+    color-scheme: dark;
+}
+
+select option {
+    background: var(--color-surface-strong);
+    color: var(--color-text-light);
+}
+
+:root[data-theme="pastel"] select {
+    color-scheme: light;
+}
+
+:root[data-theme="pastel"] select option {
+    background: var(--color-surface);
+    color: var(--color-text-light);
+}
+
 body::before {
     content: "";
     position: absolute;

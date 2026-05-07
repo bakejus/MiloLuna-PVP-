@@ -139,6 +139,15 @@
     color: var(--color-text-light);
 }
 
+:root[data-theme="pastel"] .loginField select {
+    color-scheme: light;
+}
+
+:root[data-theme="pastel"] .loginField select option {
+    background: var(--color-surface);
+    color: var(--color-text-light);
+}
+
 .loginPrimaryBtn {
     margin-top: 6px;
     width: 100%;
