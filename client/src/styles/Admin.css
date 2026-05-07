@@ -55,6 +55,21 @@
     margin-bottom: 18px;
 }
 
+.adminStatsInsights,
+.adminStatsLists {
+    display: grid;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.adminStatsInsights {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.adminStatsLists {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .adminStatCard,
 .adminPanel {
     border: 1px solid var(--color-panel-border-soft);
@@ -66,6 +81,189 @@
     padding: 18px;
     display: grid;
     gap: 8px;
+}
+
+.adminChartCard {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 14px;
+    background: var(--theme-option-bg);
+}
+
+.adminChartHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.adminChartHeader strong,
+.adminChartHeader span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.adminChartHeader span,
+.adminRatioLegend,
+.adminRankItem em,
+.adminAuditItem span,
+.adminAuditItem time {
+    color: var(--login-subheader-text);
+    font-size: 12px;
+}
+
+.adminMiniChart {
+    height: 150px;
+    display: flex;
+    align-items: end;
+    gap: 5px;
+}
+
+.adminMiniChartBar {
+    flex: 1;
+    min-width: 6px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.adminMiniChartValue {
+    max-width: 38px;
+    color: var(--color-text-light);
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.adminMiniChartBar span {
+    width: 100%;
+    height: var(--barHeight);
+    min-height: 6px;
+    border-radius: 6px 6px 2px 2px;
+    background: var(--color-accent);
+}
+
+.adminMiniChartBar small {
+    max-width: 34px;
+    color: var(--login-subheader-text);
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.adminRatioBar {
+    height: 14px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--theme-option-hover);
+}
+
+.adminRatioBar span {
+    display: block;
+    min-width: 2px;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-accent);
+}
+
+.adminRatioLegend {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.adminRankList,
+.adminAuditList {
+    display: grid;
+    gap: 8px;
+}
+
+.adminRankItem,
+.adminAuditItem {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: var(--theme-option-hover);
+}
+
+.adminRankItem {
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+.adminRankItem span {
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--color-accent);
+    color: var(--color-text-dark);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.adminRankItem strong,
+.adminAuditItem strong,
+.adminAuditItem span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.adminAuditItem {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+.adminAuditItem strong {
+    display: block;
+    margin-bottom: 3px;
+}
+
+.adminAuditRoute {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.adminAuditDetails {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.adminAuditDetails span {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--theme-option-bg);
+    line-height: 1;
+}
+
+.adminAuditDetails strong {
+    display: inline;
+    margin: 0;
+    color: var(--color-text-light);
+    font-size: 11px;
+    line-height: 1;
 }
 
 .adminStatCard span {
@@ -84,6 +282,66 @@
 .adminPanel {
     padding: 20px;
     margin-bottom: 18px;
+}
+
+.adminSectionTabsPanel {
+    margin-bottom: 18px;
+    padding: 12px;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 16px;
+    background: var(--color-panel-overlay);
+}
+
+.adminSectionTabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.adminSectionTab {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 999px;
+    border: 1px solid var(--color-panel-border-soft);
+    background: transparent;
+    color: var(--color-text-light);
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.adminSectionTab:hover {
+    border-color: var(--color-accent);
+    background: var(--theme-option-hover);
+}
+
+.adminSectionTab.active {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-text-dark);
+}
+
+.adminSectionTab em {
+    min-width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--theme-option-hover);
+    color: var(--color-text-light);
+    font-size: 11px;
+    font-style: normal;
+}
+
+.adminSectionTab.active em {
+    background: var(--color-text-dark);
+    color: var(--color-accent);
 }
 
 .adminFilters {
@@ -109,6 +367,28 @@
     outline: none;
 }
 
+.adminSelect,
+.adminMiniSelect {
+    color-scheme: dark;
+}
+
+.adminSelect option,
+.adminMiniSelect option {
+    background: var(--color-surface-strong);
+    color: var(--color-text-light);
+}
+
+:root[data-theme="pastel"] .adminSelect,
+:root[data-theme="pastel"] .adminMiniSelect {
+    color-scheme: light;
+}
+
+:root[data-theme="pastel"] .adminSelect option,
+:root[data-theme="pastel"] .adminMiniSelect option {
+    background: var(--color-surface);
+    color: var(--color-text-light);
+}
+
 .adminInput:focus,
 .adminSelect:focus,
 .adminMiniSelect:focus {
@@ -118,6 +398,10 @@
 
 .adminTableWrap {
     overflow-x: auto;
+}
+
+.adminUserCardList {
+    display: none;
 }
 
 .adminTable {
@@ -152,6 +436,16 @@
 .adminTable td small {
     margin-top: 4px;
     color: var(--login-subheader-text);
+}
+
+.adminTable td strong,
+.adminTable td span,
+.adminTable td small,
+.adminDetailGrid strong,
+.adminInfoCard strong,
+.adminInfoCard span {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .adminMiniSelect {
@@ -212,10 +506,81 @@
     background: var(--color-danger-bg);
 }
 
+.adminSecondaryBtn:disabled,
+.adminDangerBtn:disabled,
+.adminBadgeBtn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
 .adminActionGroup {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+}
+
+.adminUserCard {
+    display: grid;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 14px;
+    background: var(--theme-option-bg);
+}
+
+.adminUserCardHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.adminUserCardHeader > div,
+.adminUserCardHeader strong,
+.adminUserCardHeader span,
+.adminUserCardMeta strong,
+.adminUserCardMeta small {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.adminUserCardHeader strong,
+.adminUserCardHeader span {
+    display: block;
+}
+
+.adminUserCardHeader span,
+.adminUserCardMeta span,
+.adminUserCardMeta small,
+.adminUserCardControls span {
+    color: var(--login-subheader-text);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.adminUserCardMeta {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.adminUserCardMeta > div {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+.adminUserCardControls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.adminUserCardControls label {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
 }
 
 .adminStatus {
@@ -245,10 +610,17 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 12px;
     padding: 10px 12px;
     border-radius: 12px;
     background: var(--theme-option-bg);
+}
+
+.adminRecentItem strong,
+.adminRecentItem span {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .adminRecentItem span {
@@ -256,13 +628,273 @@
     font-size: 13px;
 }
 
+.adminDetailGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.adminDetailGrid > div,
+.adminInfoCard,
+.adminAnalysisItem {
+    border: 1px solid var(--color-panel-border-soft);
+    background: var(--theme-option-bg);
+    border-radius: 14px;
+}
+
+.adminDetailGrid > div {
+    padding: 14px;
+    display: grid;
+    gap: 6px;
+}
+
+.adminDetailGrid span,
+.adminInfoCard span,
+.adminAnalysisItem span {
+    color: var(--login-subheader-text);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.adminSubsection {
+    margin-top: 22px;
+}
+
+.adminSubsection h3 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    color: var(--color-text-light);
+}
+
+.adminCardGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.adminInfoCard {
+    padding: 14px;
+    display: grid;
+    gap: 6px;
+}
+
+.adminAnalysisList {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.adminAnalysisItem {
+    padding: 14px;
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+
+.adminAnalysisItem p {
+    margin: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.adminAnalysisHeader {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.adminAnalysisHeader strong,
+.adminAnalysisHeader span {
+    display: block;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.adminAnalysisHeader strong {
+    line-height: 1.3;
+}
+
+.adminAnalysisMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.adminAnalysisMeta span {
+    display: inline-flex;
+    min-height: 26px;
+    align-items: center;
+    border-radius: 999px;
+    padding: 0 9px;
+    background: var(--theme-option-hover);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.adminAnalysisPreview {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--theme-option-hover);
+}
+
+.adminAnalysisPreview span {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.adminAnalysisPreview p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.adminDrawerOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 180;
+    display: flex;
+    justify-content: flex-end;
+    background: var(--color-modal-overlay);
+}
+
+.adminModalOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 240;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    background: var(--color-modal-overlay);
+}
+
+.adminConfirmModal {
+    width: min(480px, 100%);
+    display: grid;
+    gap: 16px;
+    box-sizing: border-box;
+    padding: 20px;
+    border: 1px solid var(--color-danger-bg);
+    border-radius: 16px;
+    background: var(--color-surface);
+    color: var(--color-text-light);
+    box-shadow: 0 20px 44px var(--theme-switcher-shadow);
+}
+
+.adminConfirmHeader h2 {
+    margin: 0;
+    color: var(--color-danger-text);
+}
+
+.adminConfirmHeader p {
+    margin: 6px 0 0;
+    color: var(--login-subheader-text);
+}
+
+.adminConfirmTarget {
+    display: grid;
+    gap: 4px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--theme-option-bg);
+}
+
+.adminConfirmTarget strong,
+.adminConfirmTarget span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.adminConfirmTarget span,
+.adminConfirmField span {
+    color: var(--login-subheader-text);
+    font-size: 12px;
+}
+
+.adminConfirmField {
+    display: grid;
+    gap: 6px;
+}
+
+.adminConfirmActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.adminDrawer {
+    width: min(760px, 100%);
+    height: 100dvh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-left: 1px solid var(--color-panel-border-soft);
+    background: var(--color-surface);
+    color: var(--color-text-light);
+    box-shadow: -20px 0 44px var(--theme-switcher-shadow);
+}
+
+.adminDrawer .adminDrawerHeader {
+    flex-shrink: 0;
+    padding: 22px;
+    border-bottom: 1px solid var(--color-panel-border-soft);
+    background: var(--color-surface);
+}
+
+.adminDrawerBody {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 22px;
+}
+
+.adminDrawerBody .adminDetailGrid {
+    margin-top: 0;
+}
+
+.adminDrawer .adminDetailGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 @media (max-width: 900px) {
     .adminStatsGrid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .adminStatsInsights,
+    .adminStatsLists {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .adminFilters {
         grid-template-columns: 1fr 1fr;
+    }
+
+    .adminDetailGrid,
+    .adminCardGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .adminDrawer .adminDetailGrid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .adminTableWrap {
+        display: none;
+    }
+
+    .adminUserCardList {
+        display: grid;
+        gap: 12px;
     }
 }
 
@@ -277,11 +909,70 @@
     }
 
     .adminStatsGrid,
+    .adminStatsInsights,
+    .adminStatsLists,
     .adminFilters {
         grid-template-columns: 1fr;
     }
 
     .adminPanel {
         padding: 16px;
+    }
+
+    .adminSectionTabsPanel {
+        padding: 10px;
+    }
+
+    .adminSectionTab {
+        flex: 1 1 calc(50% - 8px);
+    }
+
+    .adminTableWrap {
+        display: none;
+    }
+
+    .adminUserCardList {
+        display: grid;
+        gap: 12px;
+    }
+
+    .adminUserCardHeader,
+    .adminUserCardMeta,
+    .adminUserCardControls {
+        grid-template-columns: 1fr;
+    }
+
+    .adminUserCardHeader {
+        display: grid;
+    }
+
+    .adminUserCard .adminActionGroup > button,
+    .adminUserCardHeader .adminBadgeBtn {
+        width: 100%;
+    }
+
+    .adminAuditItem,
+    .adminRankItem {
+        grid-template-columns: 1fr;
+    }
+
+    .adminConfirmActions {
+        flex-direction: column-reverse;
+    }
+
+    .adminConfirmActions button {
+        width: 100%;
+    }
+
+    .adminDrawer .adminDrawerHeader {
+        padding: 18px 14px;
+    }
+
+    .adminDrawerBody {
+        padding: 18px 14px calc(18px + env(safe-area-inset-bottom));
+    }
+
+    .adminDrawer .adminDrawerHeader .adminSecondaryBtn {
+        width: 100%;
     }
 }
