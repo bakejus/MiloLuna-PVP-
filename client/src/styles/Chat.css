@@ -793,7 +793,8 @@
 }
 
 .aiSavedProductField input,
-.aiSavedProductField select {
+.aiSavedProductField select,
+.aiSavedProductField textarea {
     width: 100%;
     box-sizing: border-box;
     padding: 12px 14px;
@@ -810,9 +811,17 @@
 }
 
 .aiSavedProductField input:focus,
-.aiSavedProductField select:focus {
+.aiSavedProductField select:focus,
+.aiSavedProductField textarea:focus {
     border-color: var(--color-accent);
     box-shadow: 0 0 0 3px rgba(201, 134, 94, 0.18);
+}
+
+.aiSavedProductNameInput {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    min-height: 52px;
 }
 
 .aiSavedProductMessage {

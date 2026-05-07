@@ -673,7 +673,7 @@ export default function Profile() {
                                     </div>
 
                                     <div className="profileNestedProductsSection">
-                                        <div className="profilePetsHeader">
+                                        <div className="profileProductsHeader">
                                             <div>
                                                 <h4>Šio augintinio produktai</h4>
                                                 <p>Čia saugomi produktai, susieti su šiuo augintiniu. Įvertinimą galite pridėti vėliau.</p>

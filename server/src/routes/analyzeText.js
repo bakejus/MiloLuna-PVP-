@@ -656,7 +656,7 @@ function collectRatedProductsFromPets(pets, selectedPetIndexes = []) {
             }
 
             const rating = Number(product?.rating);
-            if (!Number.isFinite(rating)) {
+            if (!Number.isFinite(rating) || rating < 1 || rating > 10) {
                 return;
             }
 
@@ -866,12 +866,19 @@ async function analyzeText(text, petInfo, options = {}) {
 
     // Limit savedProducts to the most recent 5 entries to avoid sending too much data to the model
     const limitedSavedProducts = (Array.isArray(savedProducts) ? savedProducts.slice() : [])
-        .map((p) => ({
-            name: String(p?.name || "").trim(),
-            rating: (typeof p?.rating === "number" ? p.rating : (p?.rating ? Number(p.rating) : null)),
-            components: Array.isArray(p?.components) ? p.components.map((c) => String(c || "").trim()).filter(Boolean) : [],
-            addedAt: p?.addedAt || null,
-        }))
+        .map((p) => {
+            const rating = Number(p?.rating);
+
+            return {
+                name: String(p?.name || "").trim(),
+                rating: Number.isFinite(rating) && rating >= 1 && rating <= 10 ? rating : null,
+                components: Array.isArray(p?.components)
+                    ? p.components.map((c) => String(c || "").trim()).filter(Boolean)
+                    : [],
+                addedAt: p?.addedAt || null,
+            };
+        })
+        .filter((p) => p.name && p.rating !== null)
         .sort((a, b) => {
             const ta = a.addedAt ? new Date(a.addedAt).getTime() : 0;
             const tb = b.addedAt ? new Date(b.addedAt).getTime() : 0;
@@ -889,8 +896,15 @@ async function analyzeText(text, petInfo, options = {}) {
         ),
     });
 
-    const data = await response.json();
-    if (!response.ok) throw new Error("Model error");
+    const modelText = await response.text();
+
+    if (!response.ok) {
+        console.error("Model /analyze error status:", response.status);
+        console.error("Model /analyze error body:", modelText);
+        throw new Error("Model error");
+    }
+
+    const data = JSON.parse(modelText);
 
     data.claims = stabilizeClaims(data.claims, existingClaims, text, maxClaims);
     data.sources = normalizeSources(data.sources);

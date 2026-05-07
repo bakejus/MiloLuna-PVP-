@@ -291,6 +291,22 @@ export default function Chat() {
     const assistantAvatarAlt = hasCat ? "Katės asistentas" : "Šuns asistentas";
     const modelVersion = "v1";
 
+    function isSavedProductStillInProfile() {
+        if (!savedProduct?.name) return false;
+
+        return normalizedSelectedPetIndexes.some((petIndex) => {
+            const pet = userPets[Number(petIndex)];
+            const products = Array.isArray(pet?.products) ? pet.products : [];
+
+            return products.some((product) =>
+                String(product?.name || "").trim().toLowerCase() ===
+                String(savedProduct.name || "").trim().toLowerCase()
+            );
+        });
+    }
+
+    const savedProductExistsInProfile = isSavedProductStillInProfile();
+
     useEffect(() => {
         if (result && !hasAnalysisError) {
             const productName = normalizeShortTitle(savedProduct?.name || result.title);
@@ -302,9 +318,11 @@ export default function Chat() {
                 });
             }
 
-            setProductSaveMessage(savedProduct?.name ? "Produktas išsaugotas šiam augintiniui." : "");
+            setProductSaveMessage(
+                savedProductExistsInProfile ? "Produktas išsaugotas šiam augintiniui." : ""
+            );
         }
-    }, [result, hasAnalysisError, savedProduct]);
+    }, [result, hasAnalysisError, savedProduct, savedProductExistsInProfile]);
 
     function resolveHistorySelectedPetIndexes(historyAnalysis) {
         if (!historyAnalysis || userPets.length === 0) {
@@ -733,12 +751,7 @@ export default function Chat() {
     }
 
     async function handleSaveAnalyzedProduct() {
-        const name = String(productDraft.name || "")
-            .trim()
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 10)
-            .join(" ");
+        const name = String(productDraft.name || "").trim();
         const token = localStorage.getItem("token");
 
         if (!token) {
@@ -2130,7 +2143,7 @@ export default function Chat() {
                                             </div>
                                         )}
 
-                                        {result && !hasAnalysisError && !savedProduct?.name && (
+                                        {result && !hasAnalysisError && !savedProductExistsInProfile && (
                                             <div className="aiAnalysisSection aiSavedProductSection">
                                                 <h3>Mano produktai</h3>
                                                 <p>Pridėkite šį produktą prie pasirinkto augintinio. Įvertinimą galėsite įrašyti profilyje.</p>
