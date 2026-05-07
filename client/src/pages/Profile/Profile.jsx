@@ -147,7 +147,6 @@ export default function Profile() {
     const [passwordSaving, setPasswordSaving] = useState(false);
     const [showOldPassword, setShowOldPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
-    const canClaimAdmin = String(user?.email || "").trim().toLowerCase() === "therealjoritsu@gmail.com" && user?.role !== "admin";
 
     useEffect(() => {
         const storedUser = JSON.parse(localStorage.getItem("user") || "null");
@@ -449,35 +448,6 @@ export default function Profile() {
         }
     }
 
-    async function handleClaimAdmin() {
-        try {
-            setMessage("");
-            setError("");
-
-            const token = localStorage.getItem("token");
-            const res = await apiFetch("/auth/claim-admin", {
-                method: "POST",
-                headers: {
-                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                },
-            });
-            const data = await res.json();
-
-            if (!res.ok) {
-                setError(data.error || "Nepavyko aktyvuoti admin rolės.");
-                return;
-            }
-
-            localStorage.setItem("token", data.token);
-            localStorage.setItem("user", JSON.stringify(data.user));
-            setUser(data.user);
-            setForm(mapUserToForm(data.user));
-            setMessage("Admin rolė aktyvuota. Admin skiltis matoma navigacijoje.");
-        } catch {
-            setError("Serverio klaida.");
-        }
-    }
-
     const displayInitial = form.name?.trim()?.charAt(0)?.toUpperCase() || "U";
 
     return (
@@ -518,23 +488,6 @@ export default function Profile() {
                 </section>
 
                 <section className="profileSection">
-                    {canClaimAdmin && (
-                        <div className="profileActionRow">
-                            <div className="profileActionText">
-                                <h3>Aktyvuoti admin rolę</h3>
-                                <p>Ši parinktis rodoma tik jūsų paskyrai.</p>
-                            </div>
-
-                            <button
-                                type="button"
-                                className="profilePrimaryBtn"
-                                onClick={handleClaimAdmin}
-                            >
-                                Aktyvuoti
-                            </button>
-                        </div>
-                    )}
-
                     <div className="profileActionRow">
                         <div className="profileActionText">
                             <h3>Keisti slaptažodį</h3>

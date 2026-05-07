@@ -7,9 +7,6 @@ const crypto = require("crypto");
 const { sendVerificationEmail, getVerificationClientUrl } = require("../services/emailService");
 
 const router = express.Router();
-const BOOTSTRAP_ADMIN_EMAILS = new Set([
-    "therealjoritsu@gmail.com",
-]);
 
 function normalizePlan(plan) {
     return plan === "paid" ? "paid" : "free";
@@ -449,41 +446,6 @@ router.put("/plan", requireAuth, async (req, res) => {
     } catch (err) {
         console.error("Update plan error:", err);
         return res.status(500).json({ error: "Serverio klaida atnaujinant planą." });
-    }
-});
-
-router.post("/claim-admin", requireAuth, async (req, res) => {
-    try {
-        const email = String(req.user?.email || "").trim().toLowerCase();
-
-        if (!BOOTSTRAP_ADMIN_EMAILS.has(email)) {
-            return res.status(403).json({ error: "Šiai paskyrai admin rolė neprieinama." });
-        }
-
-        const updatedUser = await User.findByIdAndUpdate(
-            req.user.userId || req.user._id,
-            { $set: { role: "admin" } },
-            { returnDocument: "after", runValidators: true }
-        );
-
-        if (!updatedUser) {
-            return res.status(404).json({ error: "Vartotojas nerastas." });
-        }
-
-        const token = jwt.sign(
-            { userId: updatedUser._id, email: updatedUser.email, role: getUserRole(updatedUser) },
-            process.env.JWT_SECRET || "dev_secret_change_me",
-            { expiresIn: "7d" }
-        );
-
-        return res.json({
-            message: "Admin rolė aktyvuota.",
-            token,
-            user: serializeUser(updatedUser),
-        });
-    } catch (err) {
-        console.error("Claim admin error:", err);
-        return res.status(500).json({ error: "Nepavyko aktyvuoti admin rolės." });
     }
 });
 
