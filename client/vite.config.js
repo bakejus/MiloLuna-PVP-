@@ -3,8 +3,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Check environment variable or fallback to 'server' (docker service name) or 'localhost'
-const SERVER_HOST = process.env.SERVER_HOST || 'server';
+// Default to localhost for direct local dev. Docker Compose sets SERVER_HOST=server.
+const SERVER_HOST = process.env.SERVER_HOST || 'localhost';
 const SERVER_PORT = process.env.SERVER_PORT || 3000;
 
 export default defineConfig({
@@ -22,6 +22,10 @@ export default defineConfig({
         changeOrigin: true,
       },
       '/auth': {
+        target: `http://${SERVER_HOST}:${SERVER_PORT}`,
+        changeOrigin: true,
+      },
+      '/admin': {
         target: `http://${SERVER_HOST}:${SERVER_PORT}`,
         changeOrigin: true,
       },

@@ -26,6 +26,7 @@ app.use(express.json());
 app.use('/analyzeText', require('./src/routes/analyzeText'));
 app.use('/analyzeImage', require('./src/routes/analyzeImage'));
 app.use('/auth', require('./src/routes/handleLoginRegister'));
+app.use('/admin', require('./src/routes/admin'));
 app.use('/analysisHistory', require('./src/routes/analysisHistory'));
 app.use('/api/sources', require('./src/routes/sources'));
 

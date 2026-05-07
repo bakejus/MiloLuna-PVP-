@@ -116,6 +116,85 @@ function tokenizeText(value) {
         .filter(Boolean);
 }
 
+function hasLongConsonantRun(token) {
+    return /[bcdfghjklmnpqrstvwxz]{5,}/i.test(token);
+}
+
+function getInputQualityIssue(value) {
+    const rawText = String(value || "").trim();
+    const normalized = normalizeText(rawText);
+    const tokens = tokenizeText(rawText);
+    const alphaTokens = tokens.filter((token) => /[a-z]/.test(token));
+    const joinedAlpha = alphaTokens.join("");
+    const vowelCount = (joinedAlpha.match(/[aeiouy]/g) || []).length;
+    const suspiciousTokens = alphaTokens.filter((token) => {
+        const vowelRatio = (token.match(/[aeiouy]/g) || []).length / Math.max(1, token.length);
+        return token.length >= 7 && (vowelRatio < 0.18 || hasLongConsonantRun(token));
+    });
+    const hasProductSignal = /(\d+\s?%|\b(sudetis|ingredient|ingredients|composition|analitin|protein|baltymai|riebalai|fat|fiber|skaidul|ash|pelenai|moisture|dregme|vitamin|mineral|chicken|vistiena|beef|jautiena|lamb|eriena|salmon|lasisa|tuna|tunas|turkey|kalakutiena|duck|antis|rice|ryziai|grain|grud|free|natural|premium|complete|visavertis|adult|puppy|kitten|cat|dog|suo|kate|maistas|pasaras)\b)/i.test(normalized);
+
+    if (rawText.length < 12 || tokens.length < 2) {
+        return "insufficient";
+    }
+
+    if (alphaTokens.length > 0 && vowelCount === 0) {
+        return "gibberish";
+    }
+
+    if (suspiciousTokens.length > 0 && alphaTokens.length <= 3) {
+        return "gibberish";
+    }
+
+    if (suspiciousTokens.length / Math.max(1, alphaTokens.length) >= 0.5 && !hasProductSignal) {
+        return "gibberish";
+    }
+
+    if (!hasProductSignal && tokens.length < 4) {
+        return "insufficient";
+    }
+
+    return "";
+}
+
+function buildUnusableInputAnalysis(detailLevel, issue) {
+    const isGibberish = issue === "gibberish";
+
+    const data = {
+        rating: 1,
+        confidence: "low",
+        detail_level: detailLevel,
+        title: isGibberish ? "Neatpažintas tekstas" : "Nepakanka produkto informacijos",
+        summary: isGibberish
+            ? "Pateiktas tekstas neatrodo kaip suprantama gyvūnų maisto etiketė ar produkto aprašymas, todėl patikimai įvertinti produkto negalima."
+            : "Pateikta per mažai informacijos gyvūnų maisto produkto analizei, todėl aukšto patikimumo balo skirti negalima.",
+        claims: [],
+        pet_assessments: [],
+        sources: [],
+        missing_info: [
+            "Produkto sudėtis arba ingredientų sąrašas.",
+            "Analitinės sudedamosios dalys arba maistingumo informacija.",
+            "Aiškūs etiketės teiginiai, kuriuos reikia įvertinti.",
+        ],
+        errors: [isGibberish ? "GIBBERISH_INPUT" : "INSUFFICIENT_PRODUCT_TEXT"],
+        allergen_check: {
+            checked: false,
+            has_matches: false,
+            pets: [],
+        },
+    };
+
+    const resultForDb = {
+        ...data,
+        model_errors: data.errors,
+    };
+    delete resultForDb.errors;
+
+    return {
+        data,
+        resultForDb,
+    };
+}
+
 function sharedPrefixLength(left, right) {
     const maxLength = Math.min(left.length, right.length);
     let index = 0;
@@ -589,6 +668,8 @@ function calculateOverallReliabilityRating(analysisResult) {
         const text = String(error || "").toUpperCase();
         return (
             text.includes("EMPTY_INPUT") ||
+            text.includes("GIBBERISH_INPUT") ||
+            text.includes("INSUFFICIENT_PRODUCT_TEXT") ||
             text.includes("UNAVAILABLE") ||
             text.includes("SERVERERROR") ||
             text.includes("MODEL") ||
@@ -863,6 +944,11 @@ async function analyzeText(text, petInfo, options = {}) {
         savedProducts = [],
     } = options;
     const maxClaims = MAX_STABLE_CLAIMS;
+    const inputQualityIssue = getInputQualityIssue(text);
+
+    if (inputQualityIssue) {
+        return buildUnusableInputAnalysis(detailLevel, inputQualityIssue);
+    }
 
     // Limit savedProducts to the most recent 5 entries to avoid sending too much data to the model
     const limitedSavedProducts = (Array.isArray(savedProducts) ? savedProducts.slice() : [])

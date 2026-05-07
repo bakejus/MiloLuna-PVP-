@@ -27,6 +27,16 @@ const panelPages = [
     { id: "aboutus", label: "Apie mus", path: "/aboutus" },
 ];
 
+const adminTab = { id: "admin", label: "Admin", path: "/admin" };
+
+function getVisibleTabs(user) {
+    return user?.role === "admin" ? [...tabs, adminTab] : tabs;
+}
+
+function getVisiblePanelPages(user) {
+    return user?.role === "admin" ? [...panelPages, adminTab] : panelPages;
+}
+
 function getChatTitle(inputText) {
     if (!inputText || typeof inputText !== "string") return "Be pavadinimo";
     const words = inputText.trim().split(/\s+/).slice(0, 5);
@@ -777,7 +787,7 @@ export default function MainLayout() {
                     </div>
 
                     <div className="panelPagesSection">
-                        {isMobile && panelPages.map((page) => (
+                        {isMobile && getVisiblePanelPages(user).map((page) => (
                             <button
                                 key={page.id}
                                 className={`historyItem panelPageItem ${location.pathname === page.path ? "active" : ""}`}
@@ -889,7 +899,7 @@ export default function MainLayout() {
                             <div className="navRight">
                                 {!isMobile && (
                                     <nav className="tabs compactTabs">
-                                        {tabs.map((tab) => (
+                                        {getVisibleTabs(user).map((tab) => (
                                             <button
                                                 key={tab.id}
                                                 className={`tabButton compactTabButton ${location.pathname === tab.path ? "active" : ""}`}

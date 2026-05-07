@@ -13,6 +13,7 @@ import Login from './pages/Login/Login.jsx'
 import Register from './pages/Register/Register.jsx'
 import Profile from './pages/Profile/Profile.jsx'
 import VerifyEmail from "./pages/VerifyEmail/VerifyEmail.jsx";
+import Admin from "./pages/Admin/Admin.jsx";
 
 function App() {
     return (
@@ -29,6 +30,7 @@ function App() {
                 <Route path="login" element={<Login />} />
                 <Route path="register" element={<Register />} />
                 <Route path="profile" element={<Profile />} />
+                <Route path="admin" element={<Admin />} />
             </Route>
         </Routes>
     )

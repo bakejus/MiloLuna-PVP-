@@ -21,6 +21,8 @@ services:
       - "${CLIENT_PORT}:${CLIENT_PORT}"
     environment:
       - CLIENT_PORT=${CLIENT_PORT}
+      - SERVER_HOST=server
+      - SERVER_PORT=${SERVER_PORT}
     volumes:
       - ./client:/app
       - /app/node_modules

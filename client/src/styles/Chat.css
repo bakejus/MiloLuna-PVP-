@@ -95,6 +95,8 @@
     box-sizing: border-box;
     line-height: 1.65;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .aiMessageUser .aiMessageBubble {
@@ -271,6 +273,8 @@
 
 .aiUserTextBlock {
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
     /* background: var(--color-surface-muted);
     border: 2px solid var(--color-accent);
     border-radius: 14px; */
@@ -282,6 +286,8 @@
     border-radius: 14px;
     background: var(--theme-option-bg);
     border: 1px solid var(--color-panel-border-soft);
+    min-width: 0;
+    overflow: hidden;
 }
 
 .aiUserInputTextCard:first-child {
@@ -307,15 +313,21 @@
     line-height: 1.6;
     color: inherit;
     white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .aiCollapsibleTextWrap {
     display: grid;
     gap: 8px;
+    min-width: 0;
 }
 
 .aiCollapsibleText {
     position: relative;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .aiCollapsibleText.collapsed {

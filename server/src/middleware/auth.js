@@ -5,6 +5,10 @@ function getUserPlan(user) {
     return user?.plan === "paid" ? "paid" : "free";
 }
 
+function getUserRole(user) {
+    return user?.role === "admin" ? "admin" : "user";
+}
+
 async function requireAuth(req, res, next) {
     try {
         const header = req.headers.authorization || "";
@@ -24,6 +28,7 @@ async function requireAuth(req, res, next) {
         req.user = {
             ...user,
             plan: getUserPlan(user),
+            role: getUserRole(user),
         };
         next();
     } catch (err) {
@@ -44,6 +49,7 @@ async function attachUserIfPresent(req, res, next) {
             req.user = {
                 ...user,
                 plan: getUserPlan(user),
+                role: getUserRole(user),
             };
         }
     } catch (_) {
@@ -52,4 +58,12 @@ async function attachUserIfPresent(req, res, next) {
     next();
 }
 
-module.exports = { requireAuth, attachUserIfPresent, getUserPlan };
+function requireAdmin(req, res, next) {
+    if (getUserRole(req.user) !== "admin") {
+        return res.status(403).json({ error: "Admin access required" });
+    }
+
+    return next();
+}
+
+module.exports = { requireAuth, requireAdmin, attachUserIfPresent, getUserPlan, getUserRole };

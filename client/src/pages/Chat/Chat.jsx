@@ -276,6 +276,14 @@ export default function Chat() {
     }
 
     const hasAnalysisError = !!result?.error;
+    const resultErrors = [
+        ...(Array.isArray(result?.errors) ? result.errors : []),
+        ...(Array.isArray(result?.model_errors) ? result.model_errors : []),
+    ];
+    const hasUnusableInputIssue = resultErrors.some((error) => {
+        const normalizedError = String(error || "").toUpperCase();
+        return normalizedError.includes("GIBBERISH_INPUT") || normalizedError.includes("INSUFFICIENT_PRODUCT_TEXT");
+    });
     const currentPlan = storedUser?.plan === "paid" ? "paid" : "free";
     const isPaidPlan = currentPlan === "paid";
     const userPets = Array.isArray(storedUser?.pets) ? storedUser.pets : [];
@@ -308,7 +316,7 @@ export default function Chat() {
     const savedProductExistsInProfile = isSavedProductStillInProfile();
 
     useEffect(() => {
-        if (result && !hasAnalysisError) {
+        if (result && !hasAnalysisError && !hasUnusableInputIssue) {
             const productName = normalizeShortTitle(savedProduct?.name || result.title);
 
             if (productName) {
@@ -322,7 +330,7 @@ export default function Chat() {
                 savedProductExistsInProfile ? "Produktas išsaugotas šiam augintiniui." : ""
             );
         }
-    }, [result, hasAnalysisError, savedProduct, savedProductExistsInProfile]);
+    }, [result, hasAnalysisError, hasUnusableInputIssue, savedProduct, savedProductExistsInProfile]);
 
     function resolveHistorySelectedPetIndexes(historyAnalysis) {
         if (!historyAnalysis || userPets.length === 0) {
@@ -2123,7 +2131,7 @@ export default function Chat() {
                                                                 </p>
                                                             )}
                                                             {Array.isArray(pet.matched_allergens) && pet.matched_allergens.length > 0 ? (
-                                                                <p>Rasti galimi alergenai: {pet.matched_allergens.join(", ")}</p>
+                                                                <p>Rastas netoleruojamas maistas: {pet.matched_allergens.join(", ")}</p>
                                                             ) : Array.isArray(warnings) && warnings.length > 0 ? (
                                                                 <p>Aptiktos galimos su šiuo augintiniu susijusios rizikos.</p>
                                                             ) : (
@@ -2143,7 +2151,7 @@ export default function Chat() {
                                             </div>
                                         )}
 
-                                        {result && !hasAnalysisError && !savedProductExistsInProfile && (
+                                        {result && !hasAnalysisError && !hasUnusableInputIssue && !savedProductExistsInProfile && (
                                             <div className="aiAnalysisSection aiSavedProductSection">
                                                 <h3>Mano produktai</h3>
                                                 <p>Pridėkite šį produktą prie pasirinkto augintinio. Įvertinimą galėsite įrašyti profilyje.</p>
