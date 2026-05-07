@@ -43,13 +43,33 @@
     text-wrap: pretty;
 }
 
-.aboutMissionList {
+.aboutMissionLayout {
     display: grid;
-    grid-template-columns: repeat(2, minmax(320px, 460px));
-    justify-content: center;
-    gap: 36px;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: center;
+    gap: 40px;
     max-width: 1120px;
     margin: 0 auto;
+}
+
+.aboutMissionList {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+}
+
+.aboutMissionLogoWrap {
+    display: flex;
+    justify-content: center;
+}
+
+.aboutMissionLogo {
+    width: min(100%, 260px);
+    aspect-ratio: 1;
+    border-radius: 999px;
+    border: 2px solid var(--color-accent);
+    object-fit: cover;
+    box-shadow: 0 16px 34px var(--theme-switcher-shadow);
 }
 
 .aboutFeature {
@@ -541,9 +561,17 @@
         margin-bottom: 24px;
     }
 
-    .aboutMissionList {
+    .aboutMissionLayout {
         grid-template-columns: 1fr;
         gap: 24px;
+    }
+
+    .aboutMissionList {
+        gap: 24px;
+    }
+
+    .aboutMissionLogo {
+        width: min(72vw, 220px);
     }
 
     .aboutFeature {

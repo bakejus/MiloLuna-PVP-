@@ -4,7 +4,7 @@ const jwt = require("jsonwebtoken");
 const {User} = require("../models/user");
 const { requireAuth } = require("../middleware/auth");
 const crypto = require("crypto");
-const { sendVerificationEmail } = require("../services/emailService");
+const { sendVerificationEmail, getVerificationClientUrl } = require("../services/emailService");
 
 const router = express.Router();
 
@@ -226,7 +226,9 @@ router.post("/register", async (req, res) => {
             emailVerificationExpires,
         });
 
-        await sendVerificationEmail(user.email, emailVerificationToken);
+        await sendVerificationEmail(user.email, emailVerificationToken, {
+            clientUrl: getVerificationClientUrl(req),
+        });
 
         return res.status(201).json({
             message: "Registracija sėkminga. Patikrinkite el. paštą ir patvirtinkite paskyrą.",
@@ -263,7 +265,9 @@ router.post("/login", async (req, res) => {
 
             await user.save();
 
-            await sendVerificationEmail(user.email, emailVerificationToken);
+            await sendVerificationEmail(user.email, emailVerificationToken, {
+                clientUrl: getVerificationClientUrl(req),
+            });
 
             return res.status(403).json({
                 error: "Paskyra dar nepatvirtinta. Išsiuntėme naują patvirtinimo laišką.",

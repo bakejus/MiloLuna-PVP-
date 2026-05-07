@@ -1,3 +1,5 @@
+import logo from "../../assets/logo.jpg";
+
 function TargetIcon() {
     return (
         <svg viewBox="0 0 96 96" aria-hidden="true">
@@ -104,33 +106,39 @@ export default function About() {
                 </section>
 
                 <section className="panel subPagePanel aboutSection">
-                    <div className="aboutMissionList">
-                        <article className="aboutFeature">
-                            <div className="aboutFeatureIcon">
-                                <TargetIcon />
-                            </div>
-                            <div>
-                                <h2>Misija</h2>
-                                <p>
-                                    Padėti augintinių savininkams priimti informuotus ir
-                                    pagrįstus sprendimus renkantis maistą savo augintiniui.
-                                </p>
-                            </div>
-                        </article>
+                    <div className="aboutMissionLayout">
+                        <div className="aboutMissionList">
+                            <article className="aboutFeature">
+                                <div className="aboutFeatureIcon">
+                                    <TargetIcon />
+                                </div>
+                                <div>
+                                    <h2>Misija</h2>
+                                    <p>
+                                        Padėti augintinių savininkams priimti informuotus ir
+                                        pagrįstus sprendimus renkantis maistą savo augintiniui.
+                                    </p>
+                                </div>
+                            </article>
 
-                        <article className="aboutFeature">
-                            <div className="aboutFeatureIcon">
-                                <EyeIcon />
-                            </div>
-                            <div>
-                                <h2>Vizija</h2>
-                                <p>
-                                    Tapti patikimu įrankiu, skatinančiu skaidrumą gyvūnų
-                                    maisto rinkoje ir didinančiu vartotojų kritinį
-                                    mąstymą.
-                                </p>
-                            </div>
-                        </article>
+                            <article className="aboutFeature">
+                                <div className="aboutFeatureIcon">
+                                    <EyeIcon />
+                                </div>
+                                <div>
+                                    <h2>Vizija</h2>
+                                    <p>
+                                        Tapti patikimu įrankiu, skatinančiu skaidrumą gyvūnų
+                                        maisto rinkoje ir didinančiu vartotojų kritinį
+                                        mąstymą.
+                                    </p>
+                                </div>
+                            </article>
+                        </div>
+
+                        <div className="aboutMissionLogoWrap" aria-hidden="true">
+                            <img src={logo} alt="" className="aboutMissionLogo" />
+                        </div>
                     </div>
                 </section>
 
