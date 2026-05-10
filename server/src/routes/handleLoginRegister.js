@@ -4,7 +4,7 @@ const jwt = require("jsonwebtoken");
 const {User} = require("../models/user");
 const { requireAuth, getUserRole } = require("../middleware/auth");
 const crypto = require("crypto");
-const { sendVerificationEmail, getVerificationClientUrl } = require("../services/emailService");
+const { sendVerificationEmail, getVerificationClientUrl, sendPasswordResetEmail } = require("../services/emailService");
 
 const router = express.Router();
 
@@ -528,6 +528,88 @@ router.get("/verify-email/:token", async (req, res) => {
     } catch (err) {
         console.error("Verify email error:", err);
         return res.status(500).json({ error: "Serverio klaida patvirtinant el. paštą." });
+    }
+});
+
+router.post("/forgot-password", async (req, res) => {
+    try {
+        const email = String(req.body?.email || "").trim().toLowerCase();
+
+        if (!email) {
+            return res.status(400).json({ error: "Įveskite el. paštą." });
+        }
+
+        const user = await User.findOne({ email });
+
+        // Saugumo sumetimais visada grąžinam tą patį atsakymą
+        if (!user) {
+            return res.json({
+                message: "Jei tokia paskyra egzistuoja, slaptažodžio atkūrimo laiškas išsiųstas.",
+            });
+        }
+
+        const resetToken = crypto.randomBytes(32).toString("hex");
+
+        user.passwordResetToken = resetToken;
+        user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 val.
+        await user.save();
+
+        await sendPasswordResetEmail(user.email, resetToken);
+
+        return res.json({
+            message: "Jei tokia paskyra egzistuoja, slaptažodžio atkūrimo laiškas išsiųstas.",
+        });
+    } catch (err) {
+        console.error("Forgot password error:", err);
+        return res.status(500).json({ error: "Serverio klaida." });
+    }
+});
+
+router.post("/reset-password/:token", async (req, res) => {
+    try {
+        const token = String(req.params.token || "").trim();
+        const { password, confirmPassword } = req.body;
+
+        if (!token) {
+            return res.status(400).json({ error: "Trūksta atkūrimo rakto." });
+        }
+
+        if (!password || !confirmPassword) {
+            return res.status(400).json({ error: "Užpildykite abu slaptažodžio laukus." });
+        }
+
+        if (password !== confirmPassword) {
+            return res.status(400).json({ error: "Slaptažodžiai nesutampa." });
+        }
+
+        if (!validatePassword(password)) {
+            return res.status(400).json({
+                error: "Slaptažodis turi būti bent 6 simbolių, turėti bent vieną didžiąją raidę ir vieną skaičių.",
+            });
+        }
+
+        const user = await User.findOne({
+            passwordResetToken: token,
+            passwordResetExpires: { $gt: new Date() },
+        });
+
+        if (!user) {
+            return res.status(400).json({
+                error: "Slaptažodžio atkūrimo nuoroda neteisinga arba nebegalioja.",
+            });
+        }
+
+        user.passwordHash = await bcrypt.hash(password, 10);
+        user.passwordResetToken = "";
+        user.passwordResetExpires = null;
+        await user.save();
+
+        return res.json({
+            message: "Slaptažodis sėkmingai pakeistas. Dabar galite prisijungti.",
+        });
+    } catch (err) {
+        console.error("Reset password error:", err);
+        return res.status(500).json({ error: "Serverio klaida." });
     }
 });
 

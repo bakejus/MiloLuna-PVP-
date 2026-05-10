@@ -138,6 +138,14 @@ const UserSchema = new mongoose.Schema(
             enum: ["user", "admin"],
             default: "user",
         },
+        passwordResetToken: {
+            type: String,
+            default: "",
+        },
+        passwordResetExpires: {
+            type: Date,
+            default: null,
+        },
     },
     { timestamps: true }
 );

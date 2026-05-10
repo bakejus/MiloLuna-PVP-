@@ -14,11 +14,14 @@ import Register from './pages/Register/Register.jsx'
 import Profile from './pages/Profile/Profile.jsx'
 import VerifyEmail from "./pages/VerifyEmail/VerifyEmail.jsx";
 import Admin from "./pages/Admin/Admin.jsx";
+import ForgotPassword from "./pages/ForgotPassword/ForgotPassword.jsx";
+import ResetPassword from "./pages/ResetPassword/ResetPassword.jsx";
 
 function App() {
     return (
         <Routes>
             <Route path="verify-email/:token" element={<VerifyEmail />} />
+            <Route path="reset-password/:token" element={<ResetPassword />} />
 
             <Route element={<MainLayout />}>
                 <Route index element={<Home />} />
@@ -31,6 +34,7 @@ function App() {
                 <Route path="register" element={<Register />} />
                 <Route path="profile" element={<Profile />} />
                 <Route path="admin" element={<Admin />} />
+                <Route path="forgot-password" element={<ForgotPassword />} />
             </Route>
         </Routes>
     )

@@ -235,3 +235,19 @@
 .loginPasswordEyeBtn:hover .loginPasswordEyeIcon {
     opacity: 1;
 }
+
+.forgotPasswordPage,
+.resetPasswordPage {
+    min-height: calc(100vh - 90px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+    box-sizing: border-box;
+}
+
+.forgotPasswordCard,
+.resetPasswordCard {
+    width: 100%;
+    max-width: 520px;
+}

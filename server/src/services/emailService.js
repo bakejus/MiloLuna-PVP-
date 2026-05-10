@@ -74,4 +74,28 @@ async function sendVerificationEmail(email, token, options = {}) {
     });
 }
 
-module.exports = { sendVerificationEmail, getVerificationClientUrl };
+async function sendPasswordResetEmail(email, token) {
+    const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
+    const resetUrl = `${clientUrl}/reset-password/${token}`;
+
+    console.log("Sending password reset email to:", email);
+    console.log("Reset URL:", resetUrl);
+
+
+    const result = await resend.emails.send({
+        from: "Milo & Luna <noreply@miloluna.lt>",
+        to: email,
+        subject: "Slaptažodžio atkūrimas",
+        html: `
+            <h2>Slaptažodžio atkūrimas</h2>
+            <p>Paspauskite nuorodą:</p>
+            <a href="${resetUrl}">${resetUrl}</a>
+            <p>Nuoroda galioja 1 valandą.</p>
+        `,
+    });
+
+    console.log("Resend password reset result:", result);
+    return result;
+}
+
+module.exports = { sendVerificationEmail, getVerificationClientUrl, sendPasswordResetEmail };

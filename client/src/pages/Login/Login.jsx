@@ -107,7 +107,10 @@ export default function Login({ onClose, onOpenRegister, notice = "" }) {
                 <button
                     type="button"
                     className="loginTextBtn"
-                    onClick={() => alert("Slaptažodžio atkūrimo funkcija bus pridėta vėliau")}
+                    onClick={() => {
+                        if (onClose) onClose();
+                        window.location.href = "/forgot-password";
+                    }}
                 >
                     Pamiršote slaptažodį?
                 </button>
