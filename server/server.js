@@ -12,7 +12,6 @@ const corsOptions = {
         `http://localhost:${process.env.CLIENT_PORT || 5173}`,
         `http://127.0.0.1:${process.env.CLIENT_PORT || 5173}`,
         `http://client:${process.env.CLIENT_PORT || 5173}`,
-        "https://pvpaugustas.isk.ktu.lt",
         process.env.CLIENT_URL,
     ].filter(Boolean),
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
