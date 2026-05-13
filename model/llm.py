@@ -11,6 +11,9 @@ from pathlib import Path
 from urllib.parse import urlparse
 from dotenv import load_dotenv
 import base64
+import math
+import io
+from PIL import Image
 
 from google import genai
 from google.genai import types
