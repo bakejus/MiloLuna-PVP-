@@ -172,7 +172,7 @@ export default function PetProfileModal({ user, onComplete }) {
                         className={`petChoiceBtn ${hasPets === true ? "active" : ""}`}
                         onClick={() => setHasPets(true)}
                     >
-                        Turiu augintinį
+                        Pridėti augintinį
                     </button>
 
                     <button
@@ -180,7 +180,7 @@ export default function PetProfileModal({ user, onComplete }) {
                         className={`petChoiceBtn ${hasPets === false ? "active" : ""}`}
                         onClick={() => setHasPets(false)}
                     >
-                        Neturiu augintinio
+                        Nenoriu pridėti augintinio
                     </button>
                 </div>
 
