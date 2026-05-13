@@ -1,8 +1,23 @@
 import "../../styles/App.css";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 export default function Home() {
     const navigate = useNavigate();
+    const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+
+    const visualPreview = (
+        <div className="visualPlaceholderContent">
+            <video
+                className="assistantDemoVideo"
+                src="/introduction.mp4"
+                autoPlay
+                muted
+                loop
+                playsInline
+            />
+        </div>
+    );
 
     return (
         <main className="homeContent">
@@ -10,14 +25,15 @@ export default function Home() {
 
                 <section className="homeHero">
                     <div className="homeVisual">
-                        <div className="visualPlaceholder">
-                            <div className="visualCircle">GIF / foto</div>
-                            <p>
-                                Čia vėliau bus galima įdėti GIF arba kelias nuotraukas,
-                                kurios parodys kaip naudotis AI asistentu ir kokias
-                                nuotraukas ar tekstą galima įkelti.
-                            </p>
-                        </div>
+                        <button
+                            type="button"
+                            className="visualPlaceholder visualPreviewButton"
+                            onClick={() => setIsPreviewOpen(true)}
+                            aria-label="Atidaryti AI asistento demonstraciją didesniame lange"
+                        >
+                            {visualPreview}
+                            <span className="visualPreviewHint">Padidinti</span>
+                        </button>
                     </div>
 
                     <div className="homeInstructions">
@@ -40,6 +56,28 @@ export default function Home() {
                 </div>
 
             </div>
+
+            {isPreviewOpen && (
+                <div
+                    className="visualModal"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="AI asistento demonstracija"
+                    onClick={() => setIsPreviewOpen(false)}
+                >
+                    <div className="visualModalPanel" onClick={(event) => event.stopPropagation()}>
+                        <button
+                            type="button"
+                            className="visualModalClose"
+                            onClick={() => setIsPreviewOpen(false)}
+                            aria-label="Uždaryti"
+                        >
+                            ×
+                        </button>
+                        {visualPreview}
+                    </div>
+                </div>
+            )}
         </main>
     );
 }

@@ -5,6 +5,7 @@ const planOptions = [
     {
         id: "free",
         name: "Nemokamas",
+        selectLabel: "nemokamą",
         price: "0 EUR",
         description: "Pradinis planas kasdienėms produkto analizėms.",
         features: [
@@ -16,6 +17,7 @@ const planOptions = [
     {
         id: "paid",
         name: "Mokamas",
+        selectLabel: "mokamą",
         price: "5 EUR",
         description: "Pilnas planas su išsamesnės analizės funkcija.",
         features: [
@@ -158,7 +160,7 @@ export default function Plans() {
                                             ? "Saugoma..."
                                             : isActive
                                                 ? "Aktyvus planas"
-                                                : `Pasirinkti ${plan.name.toLowerCase()} planą`}
+                                                : `Pasirinkti ${plan.selectLabel} planą`}
                                     </button>
                                 </article>
                             );

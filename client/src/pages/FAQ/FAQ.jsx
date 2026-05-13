@@ -50,6 +50,51 @@ const faqItems = [
         answer: "Vienai analizei galima įkelti daugiausia 4 produkto nuotraukas.",
     },
     {
+        question: "Ar analizė pateikiama realiu laiku?",
+        answer:
+            "Taip, analizė atliekama automatiškai vos tik įkėlus produkto informaciją ar nuotrauką. Rezultatai pateikiami per kelias sekundes.",
+    },
+    {
+        question: "Iš kur svetainė gauna informaciją analizei?",
+        answer:
+            "Sistema remiasi produkto sudėtimi, ES reglamentais, moksliniais šaltiniais, viešai prieinama gamintojų informacija ir dirbtinio intelekto analize.",
+    },
+    {
+        question: "Kaip apskaičiuojamas produkto įvertinimas?",
+        answer:
+            "Produkto įvertinimas apskaičiuojamas pagal nustatytų klaidinančių teiginių kiekį, jų rizikos lygį, trūkstamą informaciją ir produkto tinkamumą konkrečiam augintiniui.",
+    },
+    {
+        question: "Ar galiu analizuoti produktus iš kitų šalių?",
+        answer:
+            "Taip, sistema gali analizuoti įvairių šalių augintinių maisto produktus, jei pateikiama pakankamai aiški produkto informacija.",
+    },
+    {
+        question: "Ar svetainė veikia mobiliuosiuose įrenginiuose?",
+        answer:
+            "Taip, svetaine galima naudotis tiek kompiuteryje, tiek telefone ar planšetėje.",
+    },
+    {
+        question: "Ką reiškia produkto patikimumo balas?",
+        answer:
+            "Patikimumo balas parodo, kiek produkto informacija atrodo aiški, pagrįsta ir patikima pagal atliktą analizę.",
+    },
+    {
+        question: "Ar galiu palyginti kelis produktus?",
+        answer:
+            "Taip, vartotojai gali analizuoti ir palyginti skirtingus produktus, kad lengviau išsirinktų tinkamiausią variantą savo augintiniui.",
+    },
+    {
+        question: "Ar sistema atpažįsta alergizuojančius ingredientus?",
+        answer:
+            "Taip, sistema gali nustatyti galimus alergenus ir įspėti vartotoją, jei produktas gali būti netinkamas jo augintiniui.",
+    },
+    {
+        question: "Ar ateityje planuojamos papildomos funkcijos?",
+        answer:
+            "Taip, ateityje planuojama pridėti daugiau analizės funkcijų, platesnį produktų duomenų kiekį ir personalizuotas rekomendacijas.",
+    },
+    {
         question: "Ar įkėlus nuotrauką galiu pridėti daugiau informacijos apie produktą?",
         answer:
             "Taip, galite, ir net rekomenduojame tai daryti, nes ne visa informacija nuo pakuotės gali būti tiksliai nuskaityta vien iš nuotraukos.",
