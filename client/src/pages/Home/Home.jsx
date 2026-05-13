@@ -7,16 +7,13 @@ export default function Home() {
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
     const visualPreview = (
-        <div className="visualPlaceholderContent">
-            <video
-                className="assistantDemoVideo"
-                src="/introduction.mp4"
-                autoPlay
-                muted
-                loop
-                playsInline
-            />
-        </div>
+      <div className="visualPlaceholderContent">
+        <img
+          className="assistantDemoVideo"
+          src="/Milo&Luna.gif"
+          alt="Demo animation"
+        />
+      </div>
     );
 
     return (
