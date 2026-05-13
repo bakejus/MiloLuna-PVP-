@@ -939,26 +939,134 @@ def generate_with_retry(
             else:
                 raise last_error
 
+def get_box_pixels(vertices, w, h):
+    xs = [v.x * w for v in vertices]
+    ys = [v.y * h for v in vertices]
+    return min(xs), min(ys), max(xs), max(ys)
 
+
+def shrink_box(box, shrink=0.05):
+    x1, y1, x2, y2 = box
+
+    w = x2 - x1
+    h = y2 - y1
+
+    dx = w * shrink
+    dy = h * shrink
+
+    x1 += dx
+    y1 += dy
+    x2 -= dx
+    y2 -= dy
+
+    if x2 <= x1 or y2 <= y1:
+        return box
+
+    return (x1, y1, x2, y2)
+
+
+def pick_best_object(objects, width, height):
+    image_center = (width / 2, height / 2)
+    image_area = width * height
+
+    best_box = None
+    best_score = float("inf")
+
+    for obj in objects:
+        try:
+            x1, y1, x2, y2 = get_box_pixels(
+                obj.bounding_poly.normalized_vertices,
+                width,
+                height
+            )
+        except Exception:
+            continue
+
+        area = (x2 - x1) * (y2 - y1)
+
+        if area < image_area * 0.02:
+            continue
+        if area > image_area * 0.6:
+            continue
+
+        cx = (x1 + x2) / 2
+        cy = (y1 + y2) / 2
+
+        dist = math.sqrt(
+            (cx - image_center[0])**2 +
+            (cy - image_center[1])**2
+        )
+
+        score = dist + (0.3 * (1 - area / image_area))
+
+        if score < best_score:
+            best_score = score
+            best_box = (x1, y1, x2, y2)
+
+    return best_box
+
+
+def crop_image(image, box):
+    if not box:
+        return image
+
+    w, h = image.size
+    x1, y1, x2, y2 = map(int, box)
+
+    x1 = max(0, min(w, x1))
+    y1 = max(0, min(h, y1))
+    x2 = max(0, min(w, x2))
+    y2 = max(0, min(h, y2))
+
+    if x2 <= x1 or y2 <= y1:
+        return image
+
+    return image.crop((x1, y1, x2, y2))
+    
 @app.post("/imageToText")
 async def image_to_text(file: UploadFile = File(...)):
     if not file:
         raise HTTPException(status_code=400, detail="No file uploaded")
-        if not file.content_type.startswith("image/"):
-            raise HTTPException(status_code=400, detail="Uploaded file is not an image")
+
+    if not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Uploaded file is not an image")
 
     try:
         image_bytes = await file.read()
 
-        image = vision.Image(content=image_bytes)
-        response = vision_client.text_detection(image=image)
+        pil_image = Image.open(io.BytesIO(image_bytes))
+        width, height = pil_image.size
 
-        if response.error.message:
-            raise HTTPException(status_code=500, detail=response.error.message)
+        vision_image = vision.Image(content=image_bytes)
+        obj_response = vision_client.object_localization(image=vision_image)
 
-        texts = response.text_annotations
+        objects = obj_response.localized_object_annotations or []
+
+        cropped_image = pil_image
+
+        if len(objects) > 0:
+            best_box = pick_best_object(objects, width, height)
+
+            if best_box:
+                small_box = shrink_box(best_box, shrink=0.05)
+                cropped_image = crop_image(pil_image, small_box)
+
+        buf = io.BytesIO()
+        cropped_image.save(buf, format="JPEG")
+
+        text_response = vision_client.text_detection(
+            image=vision.Image(content=buf.getvalue())
+        )
+
+        if text_response.error.message:
+            raise HTTPException(status_code=500, detail=text_response.error.message)
+
+        texts = text_response.text_annotations
         extracted_text = texts[0].description if texts else ""
-        return {"text": extracted_text.strip()}
+
+        return {
+            "text": extracted_text.strip()
+        }
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"OCR failed: {str(e)}")
