@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 import base64
 import math
 import io
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 from google import genai
 from google.genai import types
@@ -945,6 +945,21 @@ def generate_with_retry(
             else:
                 raise last_error
 
+MIN_COVERAGE = 0.25     # object must cover at least 25%
+MAX_COVERAGE = 0.85     # ignore full-image false positives
+MIN_SCORE = 0.65        # vision confidence threshold
+
+
+def safe_open_image(image_bytes):
+    try:
+        img = Image.open(io.BytesIO(image_bytes))
+        return img.convert("RGB")
+    except UnidentifiedImageError:
+        raise HTTPException(status_code=400, detail="Invalid image file")
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Image error: {str(e)}")
+
+
 def get_box_pixels(vertices, w, h):
     xs = [v.x * w for v in vertices]
     ys = [v.y * h for v in vertices]
@@ -971,9 +986,34 @@ def shrink_box(box, shrink=0.05):
     return (x1, y1, x2, y2)
 
 
+def should_use_object(obj, box, image_area):
+    x1, y1, x2, y2 = box
+
+    if x2 <= x1 or y2 <= y1:
+        return False
+
+    area = (x2 - x1) * (y2 - y1)
+    coverage = area / image_area
+    score = getattr(obj, "score", 0)
+
+    # confidence filter
+    if score < MIN_SCORE:
+        return False
+
+    # too small (likely barcode / noise)
+    if coverage < MIN_COVERAGE:
+        return False
+
+    # too large (often false detection)
+    if coverage > MAX_COVERAGE:
+        return False
+
+    return True
+
+
 def pick_best_object(objects, width, height):
-    image_center = (width / 2, height / 2)
     image_area = width * height
+    center = (width / 2, height / 2)
 
     best_box = None
     best_score = float("inf")
@@ -988,22 +1028,19 @@ def pick_best_object(objects, width, height):
         except Exception:
             continue
 
-        area = (x2 - x1) * (y2 - y1)
-
-        if area < image_area * 0.02:
-            continue
-        if area > image_area * 0.6:
+        if not should_use_object(obj, (x1, y1, x2, y2), image_area):
             continue
 
         cx = (x1 + x2) / 2
         cy = (y1 + y2) / 2
 
-        dist = math.sqrt(
-            (cx - image_center[0])**2 +
-            (cy - image_center[1])**2
-        )
+        dist = math.sqrt((cx - center[0])**2 + (cy - center[1])**2)
 
-        score = dist + (0.3 * (1 - area / image_area))
+        area = (x2 - x1) * (y2 - y1)
+        coverage = area / image_area
+
+        # scoring: prefer big + centered objects
+        score = dist - (coverage * 1000)
 
         if score < best_score:
             best_score = score
@@ -1029,28 +1066,84 @@ def crop_image(image, box):
 
     return image.crop((x1, y1, x2, y2))
 
-@app.post("/imageToText")
-async def image_to_text(file: UploadFile = File(...)):
-    if not file:
-        raise HTTPException(status_code=400, detail="No file uploaded")
-        if not file.content_type.startswith("image/"):
-            raise HTTPException(status_code=400, detail="Uploaded file is not an image")
 
+def run_ocr(client, image_bytes):
     try:
-        image_bytes = await file.read()
+        response = client.text_detection(
+            image=vision.Image(content=image_bytes)
+        )
 
-        image = vision.Image(content=image_bytes)
-        response = vision_client.text_detection(image=image)
-
-        if response.error.message:
+        if response.error and response.error.message:
             raise HTTPException(status_code=500, detail=response.error.message)
 
-        texts = response.text_annotations
-        extracted_text = texts[0].description if texts else ""
-        return {"text": extracted_text.strip()}
+        texts = response.text_annotations or []
+
+        return texts[0].description.strip() if texts else ""
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"OCR failed: {str(e)}")
+
+
+@app.post("/imageToText")
+async def image_to_text(file: UploadFile = File(...)):
+
+    try:
+
+        if not file:
+            raise HTTPException(status_code=400, detail="No file uploaded")
+
+        if not file.content_type or not file.content_type.startswith("image/"):
+            raise HTTPException(status_code=400, detail="Invalid file type")
+
+        image_bytes = await file.read()
+
+        if not image_bytes:
+            raise HTTPException(status_code=400, detail="Empty file")
+
+
+        pil_image = safe_open_image(image_bytes)
+        width, height = pil_image.size
+
+
+        try:
+            obj_response = vision_client.object_localization(
+                image=vision.Image(content=image_bytes)
+            )
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Vision object detection failed: {str(e)}")
+
+        objects = obj_response.localized_object_annotations or []
+
+        cropped_image = pil_image
+
+        if objects:
+            best_box = pick_best_object(objects, width, height)
+
+            if best_box:
+                small_box = shrink_box(best_box, shrink=0.05)
+                cropped_image = crop_image(pil_image, small_box)
+
+        buf = io.BytesIO()
+        cropped_image.save(buf, format="PNG")
+
+        image_for_ocr = buf.getvalue()
+
+        if not image_for_ocr:
+            raise HTTPException(status_code=500, detail="Failed to encode image")
+
+        text = run_ocr(vision_client, image_for_ocr)
+
+        return {
+            "success": True,
+            "text": text
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Unexpected error: {str(e)}")
+
 
 
 
