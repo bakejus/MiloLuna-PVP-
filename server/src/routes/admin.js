@@ -108,6 +108,16 @@ function trimPreview(value, maxLength) {
     return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
 }
 
+function serializeMetadata(metadata) {
+    if (!metadata || typeof metadata !== "object") return {};
+
+    try {
+        return JSON.parse(JSON.stringify(metadata));
+    } catch {
+        return {};
+    }
+}
+
 function serializeAdminAnalysis(analysis) {
     const userQuery = String(analysis?.inputText || "").trim();
     const ocrText = String(analysis?.ocrText || "").trim();
@@ -138,12 +148,12 @@ function serializeAdminAnalysis(analysis) {
 
 function serializeAuditLog(entry) {
     return {
-        id: entry._id,
+        id: String(entry._id || ""),
         actorEmail: entry.actorEmail || "",
         action: entry.action || "",
         targetType: entry.targetType || "",
         targetEmail: entry.targetEmail || "",
-        metadata: entry.metadata || {},
+        metadata: serializeMetadata(entry.metadata),
         ipAddress: entry.ipAddress || "",
         createdAt: entry.createdAt,
     };
@@ -430,14 +440,29 @@ router.get("/analyses", async (req, res) => {
 router.get("/audit", async (req, res) => {
     try {
         const limit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit || "30"), 10) || 30));
-        const logs = await AdminAuditLog.find()
+        const logs = await AdminAuditLog.collection.find({}, {
+            projection: {
+                actorEmail: 1,
+                action: 1,
+                targetType: 1,
+                targetEmail: 1,
+                metadata: 1,
+                ipAddress: 1,
+                createdAt: 1,
+            },
+        })
             .sort(newestFirstSort)
             .limit(limit)
-            .lean();
+            .toArray();
 
         return res.json({ logs: logs.map(serializeAuditLog) });
     } catch (err) {
-        console.error("Admin audit list error:", err);
+        console.error("Admin audit list error:", {
+            name: err?.name,
+            code: err?.code,
+            message: err?.message,
+            stack: err?.stack,
+        });
         return res.status(500).json({ error: "Nepavyko gauti administratoriaus audito žurnalo." });
     }
 });
