@@ -1033,49 +1033,25 @@ def crop_image(image, box):
 async def image_to_text(file: UploadFile = File(...)):
     if not file:
         raise HTTPException(status_code=400, detail="No file uploaded")
-
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="Uploaded file is not an image")
+        if not file.content_type.startswith("image/"):
+            raise HTTPException(status_code=400, detail="Uploaded file is not an image")
 
     try:
         image_bytes = await file.read()
 
-        pil_image = Image.open(io.BytesIO(image_bytes))
-        width, height = pil_image.size
+        image = vision.Image(content=image_bytes)
+        response = vision_client.text_detection(image=image)
 
-        vision_image = vision.Image(content=image_bytes)
-        obj_response = vision_client.object_localization(image=vision_image)
+        if response.error.message:
+            raise HTTPException(status_code=500, detail=response.error.message)
 
-        objects = obj_response.localized_object_annotations or []
-
-        cropped_image = pil_image
-
-        if len(objects) > 0:
-            best_box = pick_best_object(objects, width, height)
-
-            if best_box:
-                small_box = shrink_box(best_box, shrink=0.05)
-                cropped_image = crop_image(pil_image, small_box)
-
-        buf = io.BytesIO()
-        cropped_image.save(buf, format="JPEG")
-
-        text_response = vision_client.text_detection(
-            image=vision.Image(content=buf.getvalue())
-        )
-
-        if text_response.error.message:
-            raise HTTPException(status_code=500, detail=text_response.error.message)
-
-        texts = text_response.text_annotations
+        texts = response.text_annotations
         extracted_text = texts[0].description if texts else ""
-
-        return {
-            "text": extracted_text.strip()
-        }
+        return {"text": extracted_text.strip()}
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"OCR failed: {str(e)}")
+
 
 
 @app.get("/health")
