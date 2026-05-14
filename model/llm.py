@@ -187,7 +187,9 @@ SVARBU:
   `medium` = dalis išvadų pagrįstos, bet trūksta konteksto;
   `low` = tekstas neaiškus, labai neišsamus arba trūksta pagrindo.
 - Jei pateikta augintinio informacija, naudok ją kaip papildomą kontekstą.
-- Jei pateikta augintinio informacija, joje gali būti `birthDate` ir `gender`; naudok juos kaip papildomą kontekstą.
+- Jei pateikta augintinio informacija, joje gali būti `birthDate`, `gender` ir `breed`; naudok juos kaip papildomą kontekstą.
+- `breed` yra svarbus: skirtingos veislės gali skirtingai toleruoti ar pasisavinti tą patį maistą, todėl gali būti, kad tas pats produktas vienai veislei tinka geriau nei kitai.
+- Jei pagal tekstą, sudėtį ar dokumentų bazę įmanoma, atsižvelk į veislės ypatumus, paveldimas jautrumo rizikas, žinomus virškinimo ar alergijų modelius, ir aiškiai paminėk tai `summary` arba `warnings` laukuose.
 - Jei pateikta kelių augintinių informacija, kiekvieną augintinį vertink atskirai.
 - Jei pateikti vartotojo išsaugoti produktai, juos naudok kaip asmeninę istoriją: atsižvelk, ar naujas produktas panašus į anksčiau įvertintus, ir į jų įvertinimus, kai formuoji `rating` bei `summary`.
 - `summary` pateik aukšto lygio 2-3 sakiniais: bendras įvertinimas ir, jei aktualu, ar produktas tinka pateiktiems augintiniams. Neperkelk ten ilgų ingredientų, alergijų ar pasikartojančių rizikų sąrašų.
@@ -244,6 +246,7 @@ def build_prompt(req: AnalyzeRequest, text: str) -> str:
 
     Jei pateikta `pets`, `pet_assessments` masyve grąžink tiek pat elementų ta pačia tvarka.
     Nenaudok bendrinių perspėjimų keliems augintiniams viename elemente.
+    Jei `breed` yra pateikta, vertink ją kaip svarbų skirtumą tarp panašių augintinių ir nerašyk vienodų rekomendacijų visoms veislėms.
     """
 
     if req.savedProducts:
@@ -1025,7 +1028,7 @@ def crop_image(image, box):
         return image
 
     return image.crop((x1, y1, x2, y2))
-    
+
 @app.post("/imageToText")
 async def image_to_text(file: UploadFile = File(...)):
     if not file:
