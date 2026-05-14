@@ -97,5 +97,6 @@ const AnalysisSchema = new mongoose.Schema(
 );
 
 AnalysisSchema.index({ userEmail: 1, createdAt: -1 });
+AnalysisSchema.index({ createdAt: -1 });
 
 module.exports = mongoose.model("Analysis", AnalysisSchema);

@@ -10,6 +10,8 @@ const router = express.Router();
 
 router.use(requireAuth, requireAdmin);
 
+const newestFirstSort = { _id: -1 };
+
 function normalizePlan(plan) {
     return plan === "paid" ? "paid" : "free";
 }
@@ -414,7 +416,7 @@ router.get("/analyses", async (req, res) => {
         }
 
         const analyses = await Analysis.find(query)
-            .sort({ createdAt: -1 })
+            .sort(newestFirstSort)
             .limit(limit)
             .lean();
 
@@ -429,7 +431,7 @@ router.get("/audit", async (req, res) => {
     try {
         const limit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit || "30"), 10) || 30));
         const logs = await AdminAuditLog.find()
-            .sort({ createdAt: -1 })
+            .sort(newestFirstSort)
             .limit(limit)
             .lean();
 
