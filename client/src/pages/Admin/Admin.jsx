@@ -354,6 +354,7 @@ export default function Admin() {
             }
 
             setMessage(data.message || "Patvirtinimo laiškas išsiųstas.");
+            await refreshAdminData();
         } catch {
             setError("Serverio klaida.");
         }

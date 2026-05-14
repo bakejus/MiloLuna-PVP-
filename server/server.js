@@ -14,7 +14,7 @@ const corsOptions = {
         `http://client:${process.env.CLIENT_PORT || 5173}`,
         process.env.CLIENT_URL,
     ].filter(Boolean),
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
 };
