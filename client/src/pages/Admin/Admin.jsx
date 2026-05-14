@@ -158,6 +158,7 @@ export default function Admin() {
 
     const isAdmin = user?.role === "admin";
     const token = useMemo(() => localStorage.getItem("token") || "", []);
+    const auditEnabled = false;
     const deleteTargetIsAdmin = deleteDialog?.role === "admin";
     const deleteCanSubmit = deleteDialog
         && deleteEmailConfirm.trim().toLowerCase() === String(deleteDialog.email || "").trim().toLowerCase()
@@ -238,7 +239,12 @@ export default function Admin() {
         try {
             setError("");
             setLoading(true);
-            await Promise.all([fetchStats(), fetchUsers(), fetchAnalyses(), fetchAuditLogs()]);
+            await Promise.all([
+                fetchStats(),
+                fetchUsers(),
+                fetchAnalyses(),
+                auditEnabled ? fetchAuditLogs() : Promise.resolve(),
+            ]);
         } catch (err) {
             setError(err.message || "Serverio klaida.");
         } finally {
@@ -562,7 +568,7 @@ export default function Admin() {
                         {renderSectionTab("users", "Vartotojai", users.length)}
                         {renderSectionTab("analyses", "Analizės", analyses.length)}
                         {recentUsers.length > 0 ? renderSectionTab("recentUsers", "Naujausi", recentUsers.length) : null}
-                        {renderSectionTab("audit", "Auditas", auditLogs.length)}
+                        {auditEnabled ? renderSectionTab("audit", "Auditas", auditLogs.length) : null}
                     </div>
                 </section>
 
@@ -879,7 +885,7 @@ export default function Admin() {
                     </section>
                 )}
 
-                {selectedSections.audit && (
+                {auditEnabled && selectedSections.audit && (
                 <section className="adminPanel">
                     {renderSectionHeader("Audito žurnalas", "Paskutiniai administratoriaus veiksmai.")}
                     {selectedSections.audit && (
