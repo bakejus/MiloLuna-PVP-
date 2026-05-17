@@ -129,6 +129,7 @@ export default function Admin() {
     const [commonModelErrors, setCommonModelErrors] = useState([]);
     const [commonMissingInfo, setCommonMissingInfo] = useState([]);
     const [auditLogs, setAuditLogs] = useState([]);
+    const [auditDebug, setAuditDebug] = useState(null);
     const [recentUsers, setRecentUsers] = useState([]);
     const [users, setUsers] = useState([]);
     const [analyses, setAnalyses] = useState([]);
@@ -153,7 +154,7 @@ export default function Admin() {
         analyses: true,
         recentUsers: true,
         audit: true,
-        u2: true,
+        u3: true,
     });
     const detailRequestIdRef = useRef(0);
 
@@ -196,6 +197,10 @@ export default function Admin() {
             throw new Error(getAdminAccessMessage(res.status, data.error || "Nepavyko gauti audito žurnalo."));
         }
         setAuditLogs(Array.isArray(data.logs) ? data.logs : []);
+        setAuditDebug(data.auditUnavailable ? (data.auditError || { message: "Audit log unavailable." }) : null);
+        if (data.auditUnavailable) {
+            console.error("Admin audit log unavailable:", data.auditError || data);
+        }
     }
 
     async function fetchUsers() {
@@ -570,7 +575,7 @@ export default function Admin() {
                         {renderSectionTab("analyses", "Analizės", analyses.length)}
                         {recentUsers.length > 0 ? renderSectionTab("recentUsers", "Naujausi", recentUsers.length) : null}
                         {auditEnabled ? renderSectionTab("audit", "Auditas", auditLogs.length) : null}
-                        {renderSectionTab("u2", "U2")}
+                        {renderSectionTab("u3", "U3")}
                     </div>
                 </section>
 
@@ -921,9 +926,14 @@ export default function Admin() {
                 </section>
                 )}
 
-                {selectedSections.u2 && (
+                {selectedSections.u3 && (
                     <section className="adminPanel">
-                        <p>U2</p>
+                        {renderSectionHeader("U3", "Audito diagnostika")}
+                        {auditDebug ? (
+                            <pre className="adminDebugLog">{JSON.stringify(auditDebug, null, 2)}</pre>
+                        ) : (
+                            <p>Audit log query has not reported an error.</p>
+                        )}
                     </section>
                 )}
             </div>
