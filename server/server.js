@@ -6,6 +6,21 @@ const cors = require('cors');
 const app = express();
 const PORT = process.env.SERVER_PORT || 3000;
 const connectDB = require('./src/repository/db');
+const { getJwtSecret } = require('./src/config/security');
+const { createRateLimiter } = require('./src/middleware/rateLimit');
+
+getJwtSecret();
+
+const authRateLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    message: "Per daug bandymų. Bandykite vėliau.",
+});
+const analysisRateLimiter = createRateLimiter({
+    windowMs: 10 * 60 * 1000,
+    max: 30,
+    message: "Per daug analizės užklausų. Bandykite vėliau.",
+});
 
 const corsOptions = {
     origin: [
@@ -21,6 +36,13 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 app.use(express.json());
+
+app.use('/auth/login', authRateLimiter);
+app.use('/auth/register', authRateLimiter);
+app.use('/auth/forgot-password', authRateLimiter);
+app.use('/auth/reset-password', authRateLimiter);
+app.use('/analyzeText', analysisRateLimiter);
+app.use('/analyzeImage', analysisRateLimiter);
 
 app.use('/analyzeText', require('./src/routes/analyzeText'));
 app.use('/analyzeImage', require('./src/routes/analyzeImage'));

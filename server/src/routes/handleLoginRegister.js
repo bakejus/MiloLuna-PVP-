@@ -3,6 +3,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const {User} = require("../models/user");
 const { requireAuth, getUserRole } = require("../middleware/auth");
+const { getJwtSecret } = require("../config/security");
 const crypto = require("crypto");
 const { sendVerificationEmail, getVerificationClientUrl, sendPasswordResetEmail } = require("../services/emailService");
 
@@ -277,7 +278,7 @@ router.post("/login", async (req, res) => {
 
         const token = jwt.sign(
             { userId: user._id, email: user.email, role: getUserRole(user) },
-            process.env.JWT_SECRET || "dev_secret_change_me",
+            getJwtSecret(),
             { expiresIn: "7d" }
         );
 
@@ -292,15 +293,11 @@ router.post("/login", async (req, res) => {
     }
 });
 
-router.post("/complete-profile", async (req, res) => {
+router.post("/complete-profile", requireAuth, async (req, res) => {
     try {
-        const { email, hasPets, pets, products } = req.body;
+        const { hasPets, pets, products } = req.body;
 
-        if (!email) {
-            return res.status(400).json({ error: "Trūksta vartotojo el. pašto." });
-        }
-
-        const user = await User.findOne({ email: email.toLowerCase() });
+        const user = await User.findById(req.user.userId || req.user._id);
 
         if (!user) {
             return res.status(404).json({ error: "Vartotojas nerastas." });
@@ -321,7 +318,7 @@ router.post("/complete-profile", async (req, res) => {
         }
 
         await User.updateOne(
-            { email: email.toLowerCase() },
+            { _id: user._id },
             {
                 $set: {
                     hasPets,
@@ -333,7 +330,7 @@ router.post("/complete-profile", async (req, res) => {
             }
         );
 
-        const updatedUser = await User.findOne({ email: email.toLowerCase() });
+        const updatedUser = await User.findById(user._id);
 
         return res.json({
             message: "Profilio informacija išsaugota.",

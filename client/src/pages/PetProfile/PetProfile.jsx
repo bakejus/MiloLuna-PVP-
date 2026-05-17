@@ -136,8 +136,10 @@ export default function PetProfileModal({ user, onComplete }) {
                 }));
             }
 
+            const token = localStorage.getItem("token");
             const res = await apiFetch("/auth/complete-profile", {
                 method: "POST",
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
                 body: JSON.stringify(payload),
             });
 

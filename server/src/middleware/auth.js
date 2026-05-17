@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const { User } = require("../models/user");
+const { getJwtSecret } = require("../config/security");
 
 function getUserPlan(user) {
     return user?.plan === "paid" ? "paid" : "free";
@@ -18,7 +19,7 @@ async function requireAuth(req, res, next) {
             return res.status(401).json({ error: "Prisijunkite, kad galėtumėte tęsti." });
         }
 
-        const payload = jwt.verify(token, process.env.JWT_SECRET || "dev_secret_change_me");
+        const payload = jwt.verify(token, getJwtSecret());
         const user = await User.findById(payload.userId).lean();
 
         if (!user) {
@@ -43,7 +44,7 @@ async function attachUserIfPresent(req, res, next) {
     if (type !== "Bearer" || !token) return next();
 
     try {
-        const payload = jwt.verify(token, process.env.JWT_SECRET || "dev_secret_change_me");
+        const payload = jwt.verify(token, getJwtSecret());
         const user = await User.findById(payload.userId).lean();
         if (user) {
             req.user = {
