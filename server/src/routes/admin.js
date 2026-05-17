@@ -440,20 +440,11 @@ router.get("/analyses", async (req, res) => {
 router.get("/audit", async (req, res) => {
     try {
         const limit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit || "30"), 10) || 30));
-        const logs = await AdminAuditLog.collection.find({}, {
-            projection: {
-                actorEmail: 1,
-                action: 1,
-                targetType: 1,
-                targetEmail: 1,
-                metadata: 1,
-                ipAddress: 1,
-                createdAt: 1,
-            },
-        })
+        const logs = await AdminAuditLog.find({})
+            .select("actorEmail action targetType targetEmail metadata ipAddress createdAt")
             .sort(newestFirstSort)
             .limit(limit)
-            .toArray();
+            .lean();
 
         return res.json({ logs: logs.map(serializeAuditLog) });
     } catch (err) {
