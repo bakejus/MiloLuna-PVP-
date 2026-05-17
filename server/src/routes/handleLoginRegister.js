@@ -2,6 +2,7 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const {User} = require("../models/user");
+const Analysis = require("../models/analysis");
 const { requireAuth, getUserRole } = require("../middleware/auth");
 const { getJwtSecret } = require("../config/security");
 const crypto = require("crypto");
@@ -490,7 +491,18 @@ router.delete("/delete-account", requireAuth, async (req, res) => {
             return res.status(404).json({ error: "Vartotojas nerastas." });
         }
 
-        await User.findByIdAndDelete(userId);
+        const userEmail = String(user.email || "").trim().toLowerCase();
+        const analysisDeletionQuery = {
+            $or: [
+                { userId: user._id },
+                ...(userEmail ? [{ userEmail }] : []),
+            ],
+        };
+
+        await Promise.all([
+            Analysis.deleteMany(analysisDeletionQuery),
+            User.findByIdAndDelete(userId),
+        ]);
 
         return res.json({ message: "Paskyra ištrinta." });
     } catch (err) {
