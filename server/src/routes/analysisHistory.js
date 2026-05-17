@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const Analysis = require("../models/analysis");
 const { User } = require("../models/user");
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth, getUserPlan } = require("../middleware/auth");
 const {
     getValidSelectedPetIndexes,
     normalizePetScopeForHistory,
@@ -86,6 +86,10 @@ router.post("/:id/title", requireAuth, renameAnalysisTitle);
 
 async function saveAnalysisProduct(req, res) {
     try {
+        if (getUserPlan(req.user) !== "paid") {
+            return res.status(403).json({ error: "Personalizavimas prieinamas tik mokamo plano vartotojams." });
+        }
+
         const userEmail = req.user?.email?.trim().toLowerCase();
         const analysisId = req.params.id;
         const name = String(req.body?.name || "").trim().slice(0, 120);

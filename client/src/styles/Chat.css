@@ -1011,6 +1011,30 @@
     gap: 10px;
 }
 
+.aiPersonalizationUpgradeHint {
+    max-width: 300px;
+    margin: 0;
+    color: var(--color-chat-input);
+    font-size: 13px;
+    line-height: 1.35;
+    opacity: 0.78;
+    text-align: right;
+}
+
+.aiPersonalizationUpgradeHint a {
+    color: inherit;
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.aiPersonalizationUpgradeSection a {
+    color: inherit;
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
 .aiAddImageBtn {
     min-height: 46px;
     border-radius: 14px;
@@ -1352,6 +1376,12 @@
         margin-left: 0;
         flex: 1 1 100%;
         justify-content: space-between;
+    }
+
+    .aiPersonalizationUpgradeHint {
+        width: 100%;
+        max-width: none;
+        text-align: left;
     }
 
     .aiPetPicker {

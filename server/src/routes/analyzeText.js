@@ -1228,14 +1228,20 @@ router.post("/", attachUserIfPresent, async (req, res) => {
     }
 
     try {
-        const userPetsLength = Array.isArray(req.user?.pets) ? req.user.pets.length : 0;
-        const selectedPetIndexesForHistory = getValidSelectedPetIndexes(req.body?.selectedPetIndexes, userPetsLength);
-        const petScopeForHistory = normalizePetScopeForHistory(req.body?.petScope, selectedPetIndexesForHistory, userPetsLength);
-        const petInfo = resolvePetInfoForRequest(req, petScopeForHistory, selectedPetIndexesForHistory);
-        const savedProducts = collectRatedProductsFromPets(
-            req.user?.pets,
-            selectedPetIndexesForHistory
-        );
+        const canUsePersonalization = getUserPlan(req.user) === "paid";
+        const userPetsLength = canUsePersonalization && Array.isArray(req.user?.pets) ? req.user.pets.length : 0;
+        const selectedPetIndexesForHistory = canUsePersonalization
+            ? getValidSelectedPetIndexes(req.body?.selectedPetIndexes, userPetsLength)
+            : [];
+        const petScopeForHistory = canUsePersonalization
+            ? normalizePetScopeForHistory(req.body?.petScope, selectedPetIndexesForHistory, userPetsLength)
+            : "none";
+        const petInfo = canUsePersonalization
+            ? resolvePetInfoForRequest(req, petScopeForHistory, selectedPetIndexesForHistory)
+            : null;
+        const savedProducts = canUsePersonalization
+            ? collectRatedProductsFromPets(req.user?.pets, selectedPetIndexesForHistory)
+            : [];
 
         const { data, resultForDb } = await analyzeText(text, petInfo, {
             detailLevel: normalizedDetailLevel,

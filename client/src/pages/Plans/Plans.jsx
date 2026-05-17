@@ -23,6 +23,7 @@ const planOptions = [
         features: [
             "Visos nemokamo plano funkcijos",
             "Sugeneruoti išsamesnę analizę",
+            "Personalizuotas vertinimas pagal augintinio profilį",
             "Laisvas plano keitimas bet kuriuo metu",
         ],
     },

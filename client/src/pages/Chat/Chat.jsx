@@ -286,11 +286,13 @@ export default function Chat() {
     });
     const currentPlan = storedUser?.plan === "paid" ? "paid" : "free";
     const isPaidPlan = currentPlan === "paid";
+    const isPersonalizationEnabled = isPaidPlan;
     const userPets = Array.isArray(storedUser?.pets) ? storedUser.pets : [];
-    const hasPetPicker = userPets.length > 0;
-    const normalizedSelectedPetIndexes = normalizeSelectedPetIndexes(selectedPetIndexes, userPets.length);
-    const requestedPetScope = getRequestedPetScope(normalizedSelectedPetIndexes, userPets.length);
-    const isAllPetsSelected = normalizedSelectedPetIndexes.length === userPets.length;
+    const rawSelectedPetIndexes = normalizeSelectedPetIndexes(selectedPetIndexes, userPets.length);
+    const hasPetPicker = isPersonalizationEnabled && userPets.length > 0;
+    const normalizedSelectedPetIndexes = isPersonalizationEnabled ? rawSelectedPetIndexes : [];
+    const requestedPetScope = isPersonalizationEnabled ? getRequestedPetScope(normalizedSelectedPetIndexes, userPets.length) : "none";
+    const isAllPetsSelected = isPersonalizationEnabled && normalizedSelectedPetIndexes.length === userPets.length;
     const hasCat = userPets.some((pet) => {
         const normalizedType = normalizePetType(pet?.type);
         return normalizedType === "kate" || normalizedType === "cat";
@@ -462,7 +464,7 @@ export default function Chat() {
     }, []);
 
     useEffect(() => {
-        if (userPets.length === 0) {
+        if (!isPersonalizationEnabled || userPets.length === 0) {
             if (selectedPetIndexes.length > 0) {
                 setSelectedPetIndexes([]);
             }
@@ -479,7 +481,7 @@ export default function Chat() {
         ) {
             setSelectedPetIndexes(nextIndexes);
         }
-    }, [isPetPickerOpen, selectedPetIndexes, userPets]);
+    }, [isPersonalizationEnabled, isPetPickerOpen, selectedPetIndexes, userPets]);
 
     useEffect(() => {
         if (typeof window === "undefined") {
@@ -761,6 +763,11 @@ export default function Chat() {
     async function handleSaveAnalyzedProduct() {
         const name = String(productDraft.name || "").trim();
         const token = localStorage.getItem("token");
+
+        if (!isPaidPlan) {
+            setProductSaveMessage("Personalizavimas prieinamas tik mokamo plano vartotojams.");
+            return;
+        }
 
         if (!token) {
             setProductSaveMessage("Prisijunkite, kad galėtumėte išsaugoti produkto istoriją.");
@@ -1418,7 +1425,9 @@ export default function Chat() {
         }
 
         const allergenGroups = new Map();
-        const pets = Array.isArray(highlightResult?.allergen_check?.pets) ? highlightResult.allergen_check.pets : [];
+        const pets = isPersonalizationEnabled && Array.isArray(highlightResult?.allergen_check?.pets)
+            ? highlightResult.allergen_check.pets
+            : [];
 
         pets.forEach((pet, petIndex) => {
             const matchedAllergens = Array.isArray(pet?.matched_allergens) ? pet.matched_allergens : [];
@@ -1677,8 +1686,8 @@ export default function Chat() {
         });
     }
 
-    const allergenCheck = result?.allergen_check;
-    const petAssessments = Array.isArray(result?.pet_assessments) ? result.pet_assessments : [];
+    const allergenCheck = isPersonalizationEnabled ? result?.allergen_check : null;
+    const petAssessments = isPersonalizationEnabled && Array.isArray(result?.pet_assessments) ? result.pet_assessments : [];
     const petAssessmentLookup = new Map(
         petAssessments.map((assessment) => [
             getPetAssessmentKey(assessment?.name, assessment?.type),
@@ -2151,7 +2160,18 @@ export default function Chat() {
                                             </div>
                                         )}
 
-                                        {result && !hasAnalysisError && !hasUnusableInputIssue && !savedProductExistsInProfile && (
+                                        {!isPersonalizationEnabled && userPets.length > 0 && !hasAnalysisError && !hasUnusableInputIssue && (
+                                            <div className="aiAnalysisSection aiPersonalizationUpgradeSection">
+                                                <h3>Personalizuotas vertinimas</h3>
+                                                <p>
+                                                    Su mokamu planu analizė gali įvertinti produktą pagal jūsų augintinio profilį,
+                                                    alergijas, netoleravimus ir sveikatos informaciją.{" "}
+                                                    <Link to="/plans">Keisti planą</Link>.
+                                                </p>
+                                            </div>
+                                        )}
+
+                                        {isPersonalizationEnabled && result && !hasAnalysisError && !hasUnusableInputIssue && !savedProductExistsInProfile && (
                                             <div className="aiAnalysisSection aiSavedProductSection">
                                                 <h3>Mano produktai</h3>
                                                 <p>Pridėkite šį produktą prie pasirinkto augintinio. Įvertinimą galėsite įrašyti profilyje.</p>
@@ -2322,6 +2342,13 @@ export default function Chat() {
                                 </div>
 
                                 <div className="aiComposerActions">
+                                    {!isPersonalizationEnabled && userPets.length > 0 && (
+                                        <p className="aiPersonalizationUpgradeHint">
+                                            Su mokamu planu analizę galima pritaikyti pagal augintinio profilį.{" "}
+                                            <Link to="/plans">Keisti planą</Link>.
+                                        </p>
+                                    )}
+
                                     {hasPetPicker && (
                                         <div
                                             ref={petPickerRef}
