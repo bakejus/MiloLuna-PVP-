@@ -153,7 +153,7 @@ export default function Admin() {
         analyses: true,
         recentUsers: true,
         audit: true,
-        u1: true,
+        u2: true,
     });
     const detailRequestIdRef = useRef(0);
 
@@ -570,7 +570,7 @@ export default function Admin() {
                         {renderSectionTab("analyses", "Analizės", analyses.length)}
                         {recentUsers.length > 0 ? renderSectionTab("recentUsers", "Naujausi", recentUsers.length) : null}
                         {auditEnabled ? renderSectionTab("audit", "Auditas", auditLogs.length) : null}
-                        {renderSectionTab("u1", "U1")}
+                        {renderSectionTab("u2", "U2")}
                     </div>
                 </section>
 
@@ -921,9 +921,9 @@ export default function Admin() {
                 </section>
                 )}
 
-                {selectedSections.u1 && (
+                {selectedSections.u2 && (
                     <section className="adminPanel">
-                        <p>U1</p>
+                        <p>U2</p>
                     </section>
                 )}
             </div>

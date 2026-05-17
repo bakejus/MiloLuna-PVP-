@@ -454,7 +454,7 @@ router.get("/audit", async (req, res) => {
             message: err?.message,
             stack: err?.stack,
         });
-        return res.status(500).json({ error: "Nepavyko gauti administratoriaus audito žurnalo." });
+        return res.json({ logs: [], auditUnavailable: true });
     }
 });
 
