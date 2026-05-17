@@ -9,6 +9,7 @@ const crypto = require("crypto");
 const { sendVerificationEmail, getVerificationClientUrl, sendPasswordResetEmail } = require("../services/emailService");
 
 const router = express.Router();
+const PRIVACY_POLICY_VERSION = "2026-05-17";
 
 function normalizePlan(plan) {
     return plan === "paid" ? "paid" : "free";
@@ -25,6 +26,9 @@ function serializeUser(user) {
         products: Array.isArray(user.products) ? user.products : [],
         plan: normalizePlan(user.plan),
         role: getUserRole(user),
+        privacyPolicyAccepted: !!user.privacyPolicyAccepted,
+        privacyPolicyAcceptedAt: user.privacyPolicyAcceptedAt || null,
+        privacyPolicyVersion: user.privacyPolicyVersion || "",
     };
 }
 
@@ -198,10 +202,14 @@ function validatePassword(password) {
 
 router.post("/register", async (req, res) => {
     try {
-        const { name, email, password } = req.body;
+        const { name, email, password, privacyPolicyAccepted } = req.body;
 
         if (!name || !name.trim() || !email || !password) {
             return res.status(400).json({ error: "Vardas, email ir slaptažodis yra privalomi." });
+        }
+
+        if (privacyPolicyAccepted !== true) {
+            return res.status(400).json({ error: "Norint susikurti paskyrą, reikia susipažinti su privatumo politika ir ją patvirtinti." });
         }
 
         if (!validatePassword(password)) {
@@ -227,6 +235,9 @@ router.post("/register", async (req, res) => {
             emailVerified: false,
             emailVerificationToken,
             emailVerificationExpires,
+            privacyPolicyAccepted: true,
+            privacyPolicyAcceptedAt: new Date(),
+            privacyPolicyVersion: PRIVACY_POLICY_VERSION,
         });
 
         await sendVerificationEmail(user.email, emailVerificationToken, {
@@ -343,6 +354,35 @@ router.post("/complete-profile", requireAuth, async (req, res) => {
             return res.status(400).json({ error: "Nepavyko išsaugoti profilio dėl netinkamų paskyros duomenų. Bandykite dar kartą." });
         }
         return res.status(500).json({ error: "Serverio klaida išsaugant profilio informaciją." });
+    }
+});
+
+router.post("/accept-privacy-policy", requireAuth, async (req, res) => {
+    try {
+        const userId = req.user.userId || req.user._id;
+        const updatedUser = await User.findByIdAndUpdate(
+            userId,
+            {
+                $set: {
+                    privacyPolicyAccepted: true,
+                    privacyPolicyAcceptedAt: new Date(),
+                    privacyPolicyVersion: PRIVACY_POLICY_VERSION,
+                },
+            },
+            { returnDocument: "after", runValidators: true }
+        );
+
+        if (!updatedUser) {
+            return res.status(404).json({ error: "Vartotojas nerastas." });
+        }
+
+        return res.json({
+            message: "Privatumo politika patvirtinta.",
+            user: serializeUser(updatedUser),
+        });
+    } catch (err) {
+        console.error("Accept privacy policy error:", err);
+        return res.status(500).json({ error: "Serverio klaida patvirtinant privatumo politiką." });
     }
 });
 

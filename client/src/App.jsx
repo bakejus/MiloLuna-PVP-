@@ -16,6 +16,7 @@ import VerifyEmail from "./pages/VerifyEmail/VerifyEmail.jsx";
 import Admin from "./pages/Admin/Admin.jsx";
 import ForgotPassword from "./pages/ForgotPassword/ForgotPassword.jsx";
 import ResetPassword from "./pages/ResetPassword/ResetPassword.jsx";
+import PrivacyPolicy from "./pages/PrivacyPolicy/PrivacyPolicy.jsx";
 
 function App() {
     return (
@@ -35,6 +36,7 @@ function App() {
                 <Route path="profile" element={<Profile />} />
                 <Route path="admin" element={<Admin />} />
                 <Route path="forgot-password" element={<ForgotPassword />} />
+                <Route path="privacy-policy" element={<PrivacyPolicy />} />
             </Route>
         </Routes>
     )

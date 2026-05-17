@@ -138,6 +138,19 @@ const UserSchema = new mongoose.Schema(
             enum: ["user", "admin"],
             default: "user",
         },
+        privacyPolicyAccepted: {
+            type: Boolean,
+            default: false,
+        },
+        privacyPolicyAcceptedAt: {
+            type: Date,
+            default: null,
+        },
+        privacyPolicyVersion: {
+            type: String,
+            default: "",
+            trim: true,
+        },
         passwordResetToken: {
             type: String,
             default: "",

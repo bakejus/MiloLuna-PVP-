@@ -540,6 +540,55 @@
     color: var(--color-text-light);
 }
 
+.privacyPolicyPage {
+    padding: 48px 36px;
+}
+
+.privacyPolicyPageHeader {
+    max-width: 860px;
+    margin: 0 auto 28px;
+    text-align: center;
+}
+
+.privacyPolicyPageHeader p {
+    margin: 0 auto;
+    max-width: 760px;
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+.privacyPolicyViewer {
+    max-width: 980px;
+    margin: 0 auto;
+    color: var(--color-text-light);
+}
+
+.privacyPolicyViewer.compact {
+    max-width: none;
+}
+
+.privacyPolicyMeta {
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0.78;
+}
+
+.privacyPolicyText {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--color-text-light);
+}
+
+.privacyPolicyViewer.compact .privacyPolicyText {
+    font-size: 14px;
+    line-height: 1.55;
+}
+
 @media (max-width: 760px) {
     .subPageContent {
         padding: 24px 16px 32px;
@@ -688,6 +737,15 @@
     }
 
     .planFeatureList li {
+        font-size: 15px;
+    }
+
+    .privacyPolicyPage {
+        padding: 28px 18px;
+    }
+
+    .privacyPolicyPageHeader p,
+    .privacyPolicyText {
         font-size: 15px;
     }
 }

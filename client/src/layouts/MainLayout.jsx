@@ -5,6 +5,7 @@ import { AUTH_EXPIRED_EVENT, apiFetch } from "../services/api";
 import Login from "../pages/Login/Login.jsx";
 import Register from "../pages/Register/Register.jsx";
 import PetProfileModal from "../pages/PetProfile/PetProfile.jsx";
+import PrivacyPolicyModal from "../components/PrivacyPolicyModal";
 import logo from "../assets/logo.jpg";
 
 const THEMES = [
@@ -18,6 +19,7 @@ const tabs = [
     { id: "plans", label: "Planai", path: "/plans" },
     { id: "sources", label: "Šaltiniai", path: "/sources" },
     { id: "aboutus", label: "Apie mus", path: "/aboutus" },
+    { id: "privacy-policy", label: "Privatumas", path: "/privacy-policy" },
 ];
 
 const panelPages = [
@@ -25,6 +27,7 @@ const panelPages = [
     { id: "plans", label: "Planai", path: "/plans" },
     { id: "sources", label: "Šaltiniai", path: "/sources" },
     { id: "aboutus", label: "Apie mus", path: "/aboutus" },
+    { id: "privacy-policy", label: "Privatumas", path: "/privacy-policy" },
 ];
 
 const adminTab = { id: "admin", label: "Admin", path: "/admin" };
@@ -114,9 +117,12 @@ export default function MainLayout() {
     const [historyExactDate, setHistoryExactDate] = useState("");
     const [openMenuDirection, setOpenMenuDirection] = useState("down");
     const [openMenuPosition, setOpenMenuPosition] = useState({ top: 0, left: 0 });
+    const [privacyPolicyAccepting, setPrivacyPolicyAccepting] = useState(false);
+    const [privacyPolicyError, setPrivacyPolicyError] = useState("");
 
     const navigate = useNavigate();
     const location = useLocation();
+    const needsPrivacyPolicyAcceptance = !!user && !user.privacyPolicyAccepted;
 
     function navigateWithChatEscape(nextPath, options = {}) {
         const targetPath = String(nextPath || "").trim();
@@ -176,18 +182,18 @@ export default function MainLayout() {
     }, [activeTheme]);
 
     useEffect(() => {
-        if (user && user.profileCompleted === false) {
+        if (user && !needsPrivacyPolicyAcceptance && user.profileCompleted === false) {
             setShowPetProfileModal(true);
         } else {
             setShowPetProfileModal(false);
         }
-    }, [user]);
+    }, [user, needsPrivacyPolicyAcceptance]);
 
     useEffect(() => {
-        const lockScroll = showPetProfileModal || showLoginModal || showRegisterModal || historyOpen;
+        const lockScroll = needsPrivacyPolicyAcceptance || showPetProfileModal || showLoginModal || showRegisterModal || historyOpen;
         document.body.style.overflow = lockScroll ? "hidden" : "auto";
         return () => { document.body.style.overflow = "auto"; };
-    }, [showPetProfileModal, showLoginModal, showRegisterModal, historyOpen]);
+    }, [needsPrivacyPolicyAcceptance, showPetProfileModal, showLoginModal, showRegisterModal, historyOpen]);
 
     useEffect(() => {
         const mq = window.matchMedia("(max-width: 768px)");
@@ -233,6 +239,67 @@ export default function MainLayout() {
         window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
         return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
     }, []);
+
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+
+        let ignore = false;
+
+        async function syncProfile() {
+            try {
+                const res = await apiFetch("/auth/profile", {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                const data = await res.json();
+
+                if (!ignore && res.ok && data.user) {
+                    localStorage.setItem("user", JSON.stringify(data.user));
+                    setUser(data.user);
+                }
+            } catch {
+                // Auth expiry is handled by apiFetch when the server returns 401.
+            }
+        }
+
+        syncProfile();
+
+        return () => {
+            ignore = true;
+        };
+    }, []);
+
+    async function handleAcceptPrivacyPolicy() {
+        setPrivacyPolicyError("");
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            setPrivacyPolicyError("Prisijunkite iš naujo, kad galėtumėte patvirtinti privatumo politiką.");
+            return;
+        }
+
+        try {
+            setPrivacyPolicyAccepting(true);
+            const res = await apiFetch("/auth/accept-privacy-policy", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            const data = await res.json();
+
+            if (!res.ok || data.error) {
+                setPrivacyPolicyError(data.error || "Nepavyko patvirtinti privatumo politikos.");
+                return;
+            }
+
+            localStorage.setItem("user", JSON.stringify(data.user));
+            setUser(data.user);
+            setPrivacyPolicyError("");
+        } catch {
+            setPrivacyPolicyError("Serverio klaida.");
+        } finally {
+            setPrivacyPolicyAccepting(false);
+        }
+    }
 
     async function fetchHistory() {
         if (!user?.email) { setChatHistory([]); return; }
@@ -384,7 +451,7 @@ export default function MainLayout() {
         };
     }, [historyOpen]);
 
-    const isBlurred = showLoginModal || showRegisterModal || showPetProfileModal;
+    const isBlurred = needsPrivacyPolicyAcceptance || showLoginModal || showRegisterModal || showPetProfileModal;
 
     const displayName = user?.name?.trim() || user?.email?.split("@")[0] || "Naudotojas";
     const userInitials = displayName.charAt(0).toUpperCase();
@@ -922,6 +989,20 @@ export default function MainLayout() {
                     <Outlet />
                 </div>
             </div>
+
+            {needsPrivacyPolicyAcceptance && (
+                <div className="loginModalOverlay privacyPolicyBlockingOverlay">
+                    <PrivacyPolicyModal
+                        title="Privatumo politikos patvirtinimas"
+                        intro="Jūsų paskyra buvo sukurta anksčiau, todėl prieš tęsiant reikia susipažinti su privatumo politika ir ją patvirtinti."
+                        required
+                        canClose={false}
+                        onAccept={handleAcceptPrivacyPolicy}
+                        accepting={privacyPolicyAccepting}
+                        error={privacyPolicyError}
+                    />
+                </div>
+            )}
 
             {showLoginModal && (
                 <div

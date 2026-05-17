@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { apiFetch } from "../../services/api";
+import PrivacyPolicyModal from "../../components/PrivacyPolicyModal";
 
 export default function Register({ onClose, onOpenLogin }) {
     const [email, setEmail] = useState("");
@@ -9,6 +10,8 @@ export default function Register({ onClose, onOpenLogin }) {
     const [name, setName] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [showRepeatPassword, setShowRepeatPassword] = useState(false);
+    const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
+    const [privacyPolicyAccepted, setPrivacyPolicyAccepted] = useState(false);
 
     function validatePassword(password) {
         const hasMinLength = password.length >= 6;
@@ -39,10 +42,15 @@ export default function Register({ onClose, onOpenLogin }) {
             return;
         }
 
+        if (!privacyPolicyAccepted) {
+            setMessage("Prieš registraciją atidarykite privatumo politiką ir patvirtinkite, kad susipažinote.");
+            return;
+        }
+
         try {
             const res = await apiFetch("/auth/register", {
                 method: "POST",
-                body: JSON.stringify({ name, email, password })
+                body: JSON.stringify({ name, email, password, privacyPolicyAccepted })
             });
 
             const data = await res.json();
@@ -149,6 +157,25 @@ export default function Register({ onClose, onOpenLogin }) {
                     </div>
                 </div>
 
+                <div className="privacyConsentBox">
+                    <div className={`privacyConsentStatus ${privacyPolicyAccepted ? "accepted" : ""}`}>
+                        {privacyPolicyAccepted
+                            ? "Privatumo politika patvirtinta."
+                            : "Prieš kuriant paskyrą reikia perskaityti ir patvirtinti privatumo politiką."}
+                    </div>
+
+                    <button
+                        type="button"
+                        className="privacyPolicyInlineLink"
+                        onClick={() => {
+                            setMessage("");
+                            setShowPrivacyPolicy(true);
+                        }}
+                    >
+                        Peržiūrėti privatumo politiką
+                    </button>
+                </div>
+
                 <button type="submit" className="loginPrimaryBtn">
                     Registruotis
                 </button>
@@ -168,6 +195,21 @@ export default function Register({ onClose, onOpenLogin }) {
             </div>
 
             {message && <p className="loginMessage">{message}</p>}
+
+            {showPrivacyPolicy && (
+                <div className="privacyPolicyNestedOverlay" onClick={() => setShowPrivacyPolicy(false)}>
+                    <PrivacyPolicyModal
+                        title="Privatumo politika"
+                        intro="Perskaitykite privatumo politiką ir patvirtinkite, kad susipažinote."
+                        onClose={() => setShowPrivacyPolicy(false)}
+                        onAccept={() => {
+                            setPrivacyPolicyAccepted(true);
+                            setShowPrivacyPolicy(false);
+                            setMessage("");
+                        }}
+                    />
+                </div>
+            )}
         </div>
     );
 }
