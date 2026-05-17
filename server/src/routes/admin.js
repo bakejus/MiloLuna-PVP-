@@ -448,15 +448,13 @@ router.get("/audit", async (req, res) => {
 
         return res.json({ logs: logs.map(serializeAuditLog) });
     } catch (err) {
-        const auditError = {
+        console.error("Admin audit list error:", {
             name: err?.name,
             code: err?.code,
             message: err?.message,
             stack: String(err?.stack || "").split("\n").slice(0, 6),
-        };
-
-        console.error("Admin audit list error:", auditError);
-        return res.json({ logs: [], auditUnavailable: true, auditError });
+        });
+        return res.json({ logs: [], auditUnavailable: true });
     }
 });
 

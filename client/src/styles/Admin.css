@@ -266,19 +266,6 @@
     line-height: 1;
 }
 
-.adminDebugLog {
-    margin: 16px 0 0;
-    padding: 14px;
-    overflow: auto;
-    border: 1px solid var(--color-panel-border-soft);
-    border-radius: 12px;
-    background: var(--theme-option-bg);
-    color: var(--color-text-light);
-    font-size: 13px;
-    line-height: 1.5;
-    white-space: pre-wrap;
-}
-
 .adminStatCard span {
     color: var(--login-subheader-text);
     font-size: 12px;
