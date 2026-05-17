@@ -304,6 +304,130 @@ function detectTargetPetTypes(text) {
         /\bsunims\b/,
         /\bsunu\b/,
     ];
+    const otherPetTypePatterns = [
+        {
+            type: "triusis",
+            patterns: [
+                /\brabbit\b/,
+                /\brabbits\b/,
+                /\bbunny\b/,
+                /\bbunnies\b/,
+                /\btriusis\b/,
+                /\btriusiai\b/,
+                /\btriusiu\b/,
+                /\btriusiam\b/,
+                /\btriusiams\b/,
+            ],
+        },
+        {
+            type: "grauzikas",
+            patterns: [
+                /\bhamster\b/,
+                /\bhamsters\b/,
+                /\bguinea pig\b/,
+                /\bguinea pigs\b/,
+                /\bchinchilla\b/,
+                /\bchinchillas\b/,
+                /\bgerbil\b/,
+                /\bgerbils\b/,
+                /\bdegu\b/,
+                /\bdegus\b/,
+                /\bmouse\b/,
+                /\bmice\b/,
+                /\brat\b/,
+                /\brats\b/,
+                /\bgrauzikas\b/,
+                /\bgrauzikai\b/,
+                /\bgrauzikams\b/,
+                /\bziurkenas\b/,
+                /\bziurkenai\b/,
+                /\bziurkenams\b/,
+                /\bjuros kiaulyte\b/,
+                /\bjuros kiaulytes\b/,
+                /\bsinsila\b/,
+                /\bsinsilos\b/,
+            ],
+        },
+        {
+            type: "paukstis",
+            patterns: [
+                /\bbird\b/,
+                /\bbirds\b/,
+                /\bparrot\b/,
+                /\bparrots\b/,
+                /\bcanary\b/,
+                /\bcanaries\b/,
+                /\bparakeet\b/,
+                /\bparakeets\b/,
+                /\bpaukstis\b/,
+                /\bpauksciai\b/,
+                /\bpauksciams\b/,
+                /\bpapuga\b/,
+                /\bpapugos\b/,
+                /\bpapugoms\b/,
+                /\bkanarele\b/,
+                /\bkanareles\b/,
+            ],
+        },
+        {
+            type: "zuvis",
+            patterns: [
+                /\bfish\b/,
+                /\bfishes\b/,
+                /\baquarium\b/,
+                /\bpond fish\b/,
+                /\bzuvis\b/,
+                /\bzuvys\b/,
+                /\bzuvims\b/,
+                /\bakvariumo\b/,
+            ],
+        },
+        {
+            type: "vezlys",
+            patterns: [
+                /\bturtle\b/,
+                /\bturtles\b/,
+                /\btortoise\b/,
+                /\btortoises\b/,
+                /\bvezlys\b/,
+                /\bvezliai\b/,
+                /\bvezliams\b/,
+            ],
+        },
+        {
+            type: "reptilija",
+            patterns: [
+                /\breptile\b/,
+                /\breptiles\b/,
+                /\blizard\b/,
+                /\blizards\b/,
+                /\bbearded dragon\b/,
+                /\bsnake\b/,
+                /\bsnakes\b/,
+                /\breptilija\b/,
+                /\breptilijos\b/,
+                /\breptilijoms\b/,
+                /\bdriezas\b/,
+                /\bdriezai\b/,
+                /\bgyvate\b/,
+                /\bgyvates\b/,
+            ],
+        },
+        {
+            type: "arklys",
+            patterns: [
+                /\bhorse\b/,
+                /\bhorses\b/,
+                /\bpony\b/,
+                /\bponies\b/,
+                /\barklys\b/,
+                /\barkliai\b/,
+                /\barkliams\b/,
+                /\bponis\b/,
+                /\bponiai\b/,
+            ],
+        },
+    ];
 
     if (textContainsAnyPattern(normalizedText, catPatterns)) {
         detectedTypes.add("kate");
@@ -313,7 +437,34 @@ function detectTargetPetTypes(text) {
         detectedTypes.add("suo");
     }
 
+    otherPetTypePatterns.forEach(({ type, patterns }) => {
+        if (textContainsAnyPattern(normalizedText, patterns)) {
+            detectedTypes.add(type);
+        }
+    });
+
     return detectedTypes;
+}
+
+function getProductTargetTypeLabel(type) {
+    const normalizedType = normalizeText(type).trim();
+    if (normalizedType === "kate") return "katėms";
+    if (normalizedType === "suo") return "šunims";
+    if (normalizedType === "triusis") return "triušiams";
+    if (normalizedType === "grauzikas") return "graužikams";
+    if (normalizedType === "paukstis") return "paukščiams";
+    if (normalizedType === "zuvis") return "žuvims";
+    if (normalizedType === "vezlys") return "vėžliams";
+    if (normalizedType === "reptilija") return "reptilijoms";
+    if (normalizedType === "arklys") return "arkliams";
+    return "kitai gyvūnų rūšiai";
+}
+
+function getPetDativeLabel(type) {
+    const normalizedType = normalizeText(type).trim();
+    if (normalizedType === "kate") return "katei";
+    if (normalizedType === "suo") return "šuniui";
+    return "šiam augintiniui";
 }
 
 function buildSpeciesMismatchWarning(productTargetTypes, petType) {
@@ -323,6 +474,11 @@ function buildSpeciesMismatchWarning(productTargetTypes, petType) {
     }
 
     if (!productTargetTypes.has(normalizedPetType)) {
+        const productType = Array.from(productTargetTypes)[0];
+        if (productType && !["kate", "suo"].includes(productType)) {
+            return `Produktas skirtas ${getProductTargetTypeLabel(productType)}, todėl yra visiškai netinkamas ${getPetDativeLabel(normalizedPetType)}.`;
+        }
+
         if (productTargetTypes.has("kate") && normalizedPetType === "suo") {
             return "Produktas skirtas katėms, todėl jo maistinė sudėtis gali neatitikti šuns fiziologinių poreikių.";
         }
@@ -337,6 +493,36 @@ function buildSpeciesMismatchWarning(productTargetTypes, petType) {
 
 function classifyPetWarning(message) {
     const normalizedMessage = normalizeText(message);
+
+    if (
+        normalizedMessage.includes("visiskai netink") ||
+        (
+            normalizedMessage.includes("produktas skirtas") &&
+            (
+                normalizedMessage.includes("rabbit") ||
+                normalizedMessage.includes("bunny") ||
+                normalizedMessage.includes("trius") ||
+                normalizedMessage.includes("grauz") ||
+                normalizedMessage.includes("hamster") ||
+                normalizedMessage.includes("guinea") ||
+                normalizedMessage.includes("chinchilla") ||
+                normalizedMessage.includes("bird") ||
+                normalizedMessage.includes("paukst") ||
+                normalizedMessage.includes("parrot") ||
+                normalizedMessage.includes("fish") ||
+                normalizedMessage.includes("zuv") ||
+                normalizedMessage.includes("turtle") ||
+                normalizedMessage.includes("vezl") ||
+                normalizedMessage.includes("reptil") ||
+                normalizedMessage.includes("lizard") ||
+                normalizedMessage.includes("snake") ||
+                normalizedMessage.includes("horse") ||
+                normalizedMessage.includes("arkl")
+            )
+        )
+    ) {
+        return "fatal_species_mismatch";
+    }
 
     if (
         normalizedMessage.includes("produktas skirtas katems") ||
@@ -537,6 +723,7 @@ function calculatePetCompatibilityScore(petAssessment, allergenCheckPet) {
         penalty += 4 + Math.max(0, matchedAllergens.length - 1) * 1.5;
     }
 
+    if (warningBuckets.has("fatal_species_mismatch")) penalty += 8.0;
     if (warningBuckets.has("species_mismatch")) penalty += 4.0;
     if (warningBuckets.has("allergy")) penalty += 2.5;
     if (warningBuckets.has("disease")) penalty += 2.25;
