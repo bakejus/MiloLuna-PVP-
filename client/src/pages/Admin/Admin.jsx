@@ -158,7 +158,7 @@ export default function Admin() {
 
     const isAdmin = user?.role === "admin";
     const token = useMemo(() => localStorage.getItem("token") || "", []);
-    const auditEnabled = false;
+    const auditEnabled = true;
     const deleteTargetIsAdmin = deleteDialog?.role === "admin";
     const deleteCanSubmit = deleteDialog
         && deleteEmailConfirm.trim().toLowerCase() === String(deleteDialog.email || "").trim().toLowerCase()
