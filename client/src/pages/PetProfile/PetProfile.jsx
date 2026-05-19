@@ -221,7 +221,10 @@ export default function PetProfileModal({ user, onComplete }) {
                 <h1>Augintinio anketa</h1>
                 <p>
                     Norėdami tęsti, užpildykite augintinio informaciją arba pasirinkite,
-                    kad neturite gyvūno.
+                    kad nenorite pridėti gyvūno informacijos.
+                </p>
+                <p className="petProfileLaterNote">
+                    Pridėti, redaguoti arba panaikinti informaciją apie augintinį galite bet kada nuėję į savo profilį.
                 </p>
             </div>
 

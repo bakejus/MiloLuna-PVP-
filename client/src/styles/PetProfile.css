@@ -20,6 +20,12 @@
     margin-bottom: 4px;
 }
 
+.petProfileLaterNote {
+    margin-top: 8px !important;
+    font-size: 13px !important;
+    line-height: 1.45;
+}
+
 .petChoiceBtn {
     flex: 1;
     border: 2px solid var(--color-surface-muted);
