@@ -1453,6 +1453,7 @@
     .aiMessageBubbleImage {
         min-width: 250px;
         padding: 20px !important;
+        isolation: isolate;
     }
 
     @media (hover: hover) {
@@ -1466,7 +1467,7 @@
     .aiImageMessageTextContent {
         margin-top: 10px;
         position: relative;
-        z-index: 1000;
+        z-index: 20;
     }
 
     @media (max-width: 600px) {

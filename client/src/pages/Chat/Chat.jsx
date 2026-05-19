@@ -1823,11 +1823,11 @@ export default function Chat() {
         );
     }
 
-    function renderHighlightedBlock(text, items, sourceKey, className = "") {
+    function renderHighlightedBlock(text, items, sourceKey, className = "", showInlineExplanation = true) {
         return (
             <div className={className}>
                 {renderHighlightedText(text, items, sourceKey)}
-                {isMobileHighlightMode && activeHighlight?.sourceKey === sourceKey && (
+                {showInlineExplanation && isMobileHighlightMode && activeHighlight?.sourceKey === sourceKey && (
                     renderHighlightExplanationCard("aiHighlightExplanationCardInline")
                 )}
             </div>
@@ -1842,8 +1842,12 @@ export default function Chat() {
         return (
             <div className="aiCollapsibleTextWrap">
                 <div className={isExpanded ? "aiCollapsibleText expanded" : "aiCollapsibleText collapsed"}>
-                    {renderHighlightedBlock(value, items, sourceKey, className)}
+                    {renderHighlightedBlock(value, items, sourceKey, className, false)}
                 </div>
+
+                {isMobileHighlightMode && activeHighlight?.sourceKey === sourceKey && (
+                    renderHighlightExplanationCard("aiHighlightExplanationCardInline")
+                )}
 
                 {canCollapse && (
                     <button
