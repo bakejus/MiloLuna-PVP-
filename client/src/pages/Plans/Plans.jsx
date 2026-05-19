@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../../services/api";
 
 const planOptions = [
@@ -42,10 +43,12 @@ function getStoredUser() {
 }
 
 export default function Plans() {
+    const navigate = useNavigate();
     const [user, setUser] = useState(() => getStoredUser());
     const [savingPlan, setSavingPlan] = useState("");
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
+    const [showPaidWelcome, setShowPaidWelcome] = useState(false);
 
     useEffect(() => {
         setUser(getStoredUser());
@@ -96,6 +99,10 @@ export default function Plans() {
             setUser(data.user);
             setMessage((data.message || "Planas atnaujintas.").trim());
             window.dispatchEvent(new Event("user-updated"));
+
+            if (planId === "paid") {
+                setShowPaidWelcome(true);
+            }
         } catch {
             setError("Serverio klaida atnaujinant planą.");
         } finally {
@@ -180,6 +187,44 @@ export default function Plans() {
                     )}
                 </section>
             </div>
+
+            {showPaidWelcome && (
+                <div className="plansUpgradeOverlay" onClick={() => setShowPaidWelcome(false)}>
+                    <div className="plansUpgradeModal" onClick={(e) => e.stopPropagation()}>
+                        <div className="plansUpgradeAnimation" aria-hidden="true">
+                            <span className="plansUpgradeRing" />
+                            <span className="plansUpgradeCheck" />
+                        </div>
+
+                        <h2>Sveikiname, mokamas planas aktyvuotas!</h2>
+                        <p>
+                            Kad personalizuota analizė galėtų pasakyti, ar produktas tinka jūsų augintiniui,
+                            pridėkite arba atnaujinkite augintinio profilį.
+                        </p>
+
+                        <div className="plansUpgradeActions">
+                            <button
+                                type="button"
+                                className="planSelectBtn"
+                                onClick={() => {
+                                    setShowPaidWelcome(false);
+                                    navigate("/profile");
+                                }}
+                            >
+                                Pridėti augintinį
+                            </button>
+
+                            <button
+                                type="button"
+                                className="plansUpgradeSkipBtn"
+                                onClick={() => setShowPaidWelcome(false)}
+                            >
+                                Vėliau
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </main>
     );
 }
