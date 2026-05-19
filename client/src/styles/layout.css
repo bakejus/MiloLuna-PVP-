@@ -273,6 +273,7 @@
     border-top: 1px solid var(--color-panel-border-soft);
     padding-top: 14px;
     flex-shrink: 0;
+    position: relative;
 }
 
 .panelLoginBtn {
@@ -863,6 +864,14 @@
     border-color: var(--color-accent);
 }
 
+.mobileProfileMenuDivider {
+    width: calc(100% - 28px);
+    height: 1px;
+    margin: 4px auto 10px auto;
+    background: rgba(255,255,255,0.08);
+    border-radius: 999px;
+}
+
 @media (max-width: 768px) {
     .datePlaceholder {
         display: block;
@@ -979,9 +988,49 @@
         justify-content: space-between;
     }
 
-    .themeMenuMobile .themeDropdown {
+    .themeMenuMobile    .themeDropdown {
         min-width: 148px;
         max-width: min(220px, calc(100vw - 28px));
     }
 
+    .mobileProfileMenu {
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        bottom: 78px;
+
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+
+        padding: 8px;
+
+        border-radius: 20px;
+        border: 1px solid var(--history-item-border);
+
+        background: var(--color-surface-strong);
+
+        box-shadow: 0 10px 24px rgba(0,0,0,0.28);
+
+        z-index: 120;
+    }
+
+    .mobileProfileMenuItem {
+        width: 100%;
+        border: none;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--color-text-light);
+
+        text-align: left;
+
+        padding: 8px 10px;
+
+        font-size: 13px;
+        font-weight: 600;
+
+        cursor: pointer;
+
+        transition: background 0.2s ease;
+    }
 }

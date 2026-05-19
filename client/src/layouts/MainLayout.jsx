@@ -115,10 +115,10 @@ export default function MainLayout() {
     const [historySelectedPetIndexes, setHistorySelectedPetIndexes] = useState([]);
     const [historyDateFilter, setHistoryDateFilter] = useState("all");
     const [historyExactDate, setHistoryExactDate] = useState("");
-    const [openMenuDirection, setOpenMenuDirection] = useState("down");
     const [openMenuPosition, setOpenMenuPosition] = useState({ top: 0, left: 0 });
     const [privacyPolicyAccepting, setPrivacyPolicyAccepting] = useState(false);
     const [privacyPolicyError, setPrivacyPolicyError] = useState("");
+    const [mobileProfileMenuOpen, setMobileProfileMenuOpen] = useState(false);
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -218,6 +218,7 @@ export default function MainLayout() {
             setRenamingChatId(null);
             setRenameValue("");
             setRenameSaving(false);
+            setMobileProfileMenuOpen(false);
         }
     }, [historyOpen]);
 
@@ -815,7 +816,6 @@ export default function MainLayout() {
                                                 left: rect.right - dropdownWidth,
                                             });
 
-                                            setOpenMenuDirection(shouldOpenUp ? "up" : "down");
                                             setOpenMenuId((prev) => (prev === chat._id ? null : chat._id));
                                         }}
                                     >
@@ -853,60 +853,106 @@ export default function MainLayout() {
                         ))}
                     </div>
 
-                    <div className="panelPagesSection">
-                        {isMobile && getVisiblePanelPages(user).map((page) => (
-                            <button
-                                key={page.id}
-                                className={`historyItem panelPageItem ${location.pathname === page.path ? "active" : ""}`}
-                                type="button"
-                                onClick={() => {
-                                    setHistoryOpen(false);
-                                    navigateWithChatEscape(page.path);
-                                }}
-                            >
-                                {page.label}
-                            </button>
-                        ))}
-                    </div>
+
                 </div>
 
                 <div className="historyPanelFooter">
                     {user ? (
-                        <div className="sidebarAccountRow">
-                            <button
-                                type="button"
-                                className="sidebarProfileCard"
-                                onClick={() => {
-                                    setHistoryOpen(false);
-                                    navigateWithChatEscape("/profile");
-                                }}
-                            >
-                                <div className="sidebarProfileAvatar">
-                                    {userInitials}
-                                </div>
+                        <div className="sidebarAccountSection">
+                            <div className="sidebarAccountRow">
+                                <button
+                                    type="button"
+                                    className="sidebarProfileCard"
+                                    onClick={() => {
+                                        if (isMobile) {
+                                            setMobileProfileMenuOpen((prev) => !prev);
+                                            return;
+                                        }
 
-                                <div className="sidebarProfileInfo">
-                                    <div className="sidebarProfileName">{displayName}</div>
-                                    <div className="sidebarProfileEmail">{user.email}</div>
-                                </div>
-                            </button>
+                                        setHistoryOpen(false);
+                                        navigateWithChatEscape("/profile");
+                                    }}
+                                >
+                                    <div className="sidebarProfileAvatar">
+                                        {userInitials}
+                                    </div>
 
-                            <button
-                                className="loginBtn sidebarLogoutBtn"
-                                type="button"
-                                onClick={() => {
-                                    localStorage.removeItem("token");
-                                    localStorage.removeItem("user");
-                                    setUser(null);
-                                    setChatHistory([]);
-                                    setHistoryOpen(false);
-                                    setLoginNotice("");
-                                    navigateWithChatEscape("/");
-                                    window.location.reload();
-                                }}
-                            >
-                                Atsijungti
-                            </button>
+                                    <div className="sidebarProfileInfo">
+                                        <div className="sidebarProfileName">{displayName}</div>
+                                        <div className="sidebarProfileEmail">{user.email}</div>
+                                    </div>
+                                </button>
+
+                                <button
+                                    className="loginBtn sidebarLogoutBtn"
+                                    type="button"
+                                    onClick={() => {
+                                        localStorage.removeItem("token");
+                                        localStorage.removeItem("user");
+                                        setUser(null);
+                                        setChatHistory([]);
+                                        setHistoryOpen(false);
+                                        setLoginNotice("");
+                                        navigateWithChatEscape("/");
+                                        window.location.reload();
+                                    }}
+                                >
+                                    Atsijungti
+                                </button>
+                            </div>
+
+                            {isMobile && mobileProfileMenuOpen && (
+                                <div className="mobileProfileMenu">
+
+                                    <button
+                                        className={`mobileProfileMenuItem ${location.pathname === "/profile" ? "active" : ""}`}
+                                        type="button"
+                                        onClick={() => {
+                                            setHistoryOpen(false);
+                                            setMobileProfileMenuOpen(false);
+                                            navigateWithChatEscape("/profile");
+                                        }}
+                                    >
+                                        Profilis
+                                    </button>
+
+                                    <button
+                                        className={`mobileProfileMenuItem ${location.pathname === "/plans" ? "active" : ""}`}
+                                        type="button"
+                                        onClick={() => {
+                                            setHistoryOpen(false);
+                                            setMobileProfileMenuOpen(false);
+                                            navigateWithChatEscape("/plans");
+                                        }}
+                                    >
+                                        Planai
+                                    </button>
+
+                                    <div className="mobileProfileMenuDivider" />
+
+                                    {getVisiblePanelPages(user)
+                                        .filter((page) => page.path !== "/plans")
+                                        .sort((a, b) => {
+                                            if (a.path === "/admin") return 1;
+                                            if (b.path === "/admin") return -1;
+                                            return 0;
+                                        })
+                                        .map((page) => (
+                                            <button
+                                                key={page.id}
+                                                className={`mobileProfileMenuItem ${location.pathname === page.path ? "active" : ""}`}
+                                                type="button"
+                                                onClick={() => {
+                                                    setHistoryOpen(false);
+                                                    setMobileProfileMenuOpen(false);
+                                                    navigateWithChatEscape(page.path);
+                                                }}
+                                            >
+                                                {page.label}
+                                            </button>
+                                        ))}
+                                </div>
+                            )}
                         </div>
                     ) : (
                         <button
