@@ -1000,6 +1000,7 @@
 .aiComposerLeft {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
 }
 
@@ -1066,6 +1067,11 @@
     background: var(--theme-option-hover);
     transform: translateY(-1px);
     border-color: var(--color-accent);
+}
+
+.aiCameraBtn {
+    border-color: var(--color-accent);
+    background: var(--theme-option-bg);
 }
 
 .aiComposerImagePreview {

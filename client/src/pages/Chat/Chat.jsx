@@ -182,6 +182,7 @@ export default function Chat() {
         typeof window !== "undefined" ? window.innerWidth <= 768 : false
     );
     const fileInputRef = useRef(null);
+    const cameraInputRef = useRef(null);
     const floatingHighlightCardRef = useRef(null);
     const petPickerRef = useRef(null);
     const location = useLocation();
@@ -272,6 +273,9 @@ export default function Chat() {
 
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
+        }
+        if (cameraInputRef.current) {
+            cameraInputRef.current.value = "";
         }
     }
 
@@ -584,7 +588,7 @@ export default function Chat() {
         if (imageFiles.length + files.length > 4) {
             alert("Galite įkelti ne daugiau kaip 4 nuotraukas."); // Lithuanian alert
             // Clear the input so the same files can be re-selected if corrected
-            if (fileInputRef.current) fileInputRef.current.value = "";
+            e.target.value = "";
             return;
         }
 
@@ -597,6 +601,8 @@ export default function Chat() {
             };
             reader.readAsDataURL(file);
         });
+
+        e.target.value = "";
     }
 
     function handleTextareaKey(e) {
@@ -739,6 +745,9 @@ export default function Chat() {
         setProductSaveMessage("");
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
+        }
+        if (cameraInputRef.current) {
+            cameraInputRef.current.value = '';
         }
 
         // Clear sessionStorage and navigate to clean chat URL without any query params
@@ -2327,10 +2336,32 @@ export default function Chat() {
                                     onChange={handleImageChange}
                                     style={{ display: 'none' }}
                                 />
+                                <input
+                                    ref={cameraInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    capture="environment"
+                                    onChange={handleImageChange}
+                                    style={{ display: 'none' }}
+                                />
                             </div>
 
                             <div className="aiComposerFooter">
                                 <div className="aiComposerLeft">
+                                    {isMobileHighlightMode && (
+                                        <button
+                                            type="button"
+                                            className="aiAddImageBtn aiCameraBtn"
+                                            onClick={() => cameraInputRef.current?.click()}
+                                            disabled={imageFiles.length >= 4}
+                                            style={{ opacity: imageFiles.length >= 4 ? 0.5 : 1, cursor: imageFiles.length >= 4 ? 'not-allowed' : 'pointer' }}
+                                        >
+                                            <span className="aiAddImageBtnText">
+                                                Fotografuoti
+                                            </span>
+                                        </button>
+                                    )}
+
                                     <button
                                         type="button"
                                         className="aiAddImageBtn"
