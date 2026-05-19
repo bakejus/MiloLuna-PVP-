@@ -40,7 +40,8 @@ const PetSchema = new mongoose.Schema(
         },
         birthDate: {
             type: Date,
-            required: true,
+            required: false,
+            default: null,
         },
         age: {
             type: Number,

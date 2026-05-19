@@ -18,16 +18,59 @@ function formatDateForInput(value) {
     return `${year}-${month}-${day}`;
 }
 
-function ageToBirthDateInput(ageValue) {
-    const age = Number(ageValue);
-    if (!Number.isFinite(age) || age < 0) {
+function getTodayDateInputValue() {
+    return formatDateForInput(new Date());
+}
+
+function isFutureDateInput(value) {
+    if (!value) {
+        return false;
+    }
+
+    const selectedDate = new Date(`${value}T00:00:00`);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    return !Number.isNaN(selectedDate.getTime()) && selectedDate > today;
+}
+
+function getWeightParts(weight) {
+    if (weight === "" || weight === null || typeof weight === "undefined") {
+        return { kg: "", grams: "" };
+    }
+
+    const total = Number(weight);
+    if (!Number.isFinite(total) || total < 0) {
+        return { kg: "", grams: "" };
+    }
+
+    const roundedTotal = Math.floor(total);
+    const kg = Math.floor(roundedTotal / 1000);
+    const grams = roundedTotal % 1000;
+
+    return {
+        kg: kg > 0 ? String(kg) : "",
+        grams: grams > 0 || roundedTotal === 0 ? String(grams) : "",
+    };
+}
+
+function buildWeightFromParts(currentWeight, part, value) {
+    const currentParts = getWeightParts(currentWeight);
+    const nextKg = part === "kg" ? value : currentParts.kg;
+    const nextGrams = part === "grams" ? value : currentParts.grams;
+
+    if (nextKg === "" && nextGrams === "") {
         return "";
     }
 
-    const date = new Date();
-    date.setUTCHours(12, 0, 0, 0);
-    date.setUTCFullYear(date.getUTCFullYear() - age);
-    return formatDateForInput(date);
+    const kgNumber = nextKg === "" ? 0 : Number(nextKg);
+    const gramsNumber = nextGrams === "" ? 0 : Number(nextGrams);
+
+    if (!Number.isFinite(kgNumber) || !Number.isFinite(gramsNumber) || kgNumber < 0 || gramsNumber < 0) {
+        return currentWeight;
+    }
+
+    return String((Math.floor(kgNumber) * 1000) + Math.floor(gramsNumber));
 }
 
 function createEmptyPet(type = "suo") {
@@ -63,7 +106,7 @@ function mapUserToForm(user) {
             ? user.pets.map((pet) => ({
                 type: pet.type || "suo",
                 name: pet.name || "",
-                birthDate: formatDateForInput(pet.birthDate) || ageToBirthDateInput(pet.age),
+                birthDate: formatDateForInput(pet.birthDate),
                 gender: pet.gender || "male",
                 breed: pet.breed || "",
                 weight: pet.weight ?? "",
@@ -92,7 +135,7 @@ function normalizeFormForCompare(form) {
             ? form.pets.map((pet) => ({
                 type: pet.type,
                 name: pet.name.trim(),
-                birthDate: pet.birthDate,
+                birthDate: pet.birthDate || null,
                 gender: pet.gender,
                 breed: String(pet.breed || "").trim(),
                 weight: pet.weight === "" || pet.weight === null || typeof pet.weight === "undefined"
@@ -133,6 +176,7 @@ function validatePassword(password) {
 
 export default function Profile() {
     const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("user") || "null"));
+    const todayDateInputValue = getTodayDateInputValue();
     const [form, setForm] = useState(() => mapUserToForm(JSON.parse(localStorage.getItem("user") || "null")));
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
@@ -259,12 +303,12 @@ export default function Profile() {
                     setError("Kiekvienas augintinis turi turėti vardą.");
                     return;
                 }
-                if (!pet.birthDate) {
-                    setError("Kiekvienam augintiniui nurodykite gimimo datą.");
+                if (pet.birthDate && Number.isNaN(Date.parse(pet.birthDate))) {
+                    setError("Kiekvienam augintiniui nurodykite teisingą gimimo datą.");
                     return;
                 }
-                if (Number.isNaN(Date.parse(pet.birthDate))) {
-                    setError("Kiekvienam augintiniui nurodykite teisingą gimimo datą.");
+                if (isFutureDateInput(pet.birthDate)) {
+                    setError("Augintinio gimimo data negali būti ateityje.");
                     return;
                 }
                 if (pet.weight !== "" && Number(pet.weight) < 0) {
@@ -301,7 +345,7 @@ export default function Profile() {
                     ? form.pets.map((pet) => ({
                         type: pet.type,
                         name: pet.name.trim(),
-                        birthDate: pet.birthDate,
+                        birthDate: pet.birthDate || null,
                         gender: pet.gender,
                         breed: String(pet.breed || "").trim(),
                         weight: pet.weight === "" || pet.weight === null || typeof pet.weight === "undefined"
@@ -568,10 +612,11 @@ export default function Profile() {
                                             Pašalinti
                                         </button>
                                     </div>
+                                    <p className="profileRequiredHint">* būtina. Gimimo datą ir kitus laukus galite palikti tuščius, jei informacijos nėra arba ji neaiški.</p>
 
                                     <div className="profileGridTwo">
                                         <div className="profileFieldGroup">
-                                            <label className="profileLabel">Tipas</label>
+                                            <label className="profileLabel">Tipas *</label>
                                             <select
                                                 className="profileSelect"
                                                 value={pet.type}
@@ -583,7 +628,7 @@ export default function Profile() {
                                         </div>
 
                                         <div className="profileFieldGroup">
-                                            <label className="profileLabel">Vardas</label>
+                                            <label className="profileLabel">Vardas *</label>
                                             <input
                                                 className="profileInput"
                                                 type="text"
@@ -597,13 +642,14 @@ export default function Profile() {
                                             <input
                                                 className="profileInput"
                                                 type="date"
+                                                max={todayDateInputValue}
                                                 value={pet.birthDate}
                                                 onChange={(e) => updatePet(index, "birthDate", e.target.value)}
                                             />
                                         </div>
 
                                         <div className="profileFieldGroup">
-                                            <label className="profileLabel">Lytis</label>
+                                            <label className="profileLabel">Lytis *</label>
                                             <select
                                                 className="profileSelect"
                                                 value={pet.gender}
@@ -615,16 +661,41 @@ export default function Profile() {
                                         </div>
 
                                         <div className="profileFieldGroup">
-                                            <label className="profileLabel">Svoris (kg)</label>
-                                            <input
-                                                className="profileInput"
-                                                type="number"
-                                                min="0"
-                                                step="0.1"
-                                                value={pet.weight}
-                                                onChange={(e) => updatePet(index, "weight", e.target.value)}
-                                                placeholder="Įveskite svorį"
-                                            />
+                                            <label className="profileLabel">Svoris</label>
+                                            {(() => {
+                                                const weightParts = getWeightParts(pet.weight);
+
+                                                return (
+                                                    <div className="profileWeightInputs">
+                                                        <div className="profileWeightInputWrap">
+                                                            <input
+                                                                className="profileInput"
+                                                                type="number"
+                                                                min="0"
+                                                                step="1"
+                                                                value={weightParts.kg}
+                                                                onChange={(e) => updatePet(index, "weight", buildWeightFromParts(pet.weight, "kg", e.target.value))}
+                                                                placeholder="kg"
+                                                            />
+                                                            <span>kg</span>
+                                                        </div>
+
+                                                        <div className="profileWeightInputWrap">
+                                                            <input
+                                                                className="profileInput"
+                                                                type="number"
+                                                                min="0"
+                                                                max="999"
+                                                                step="1"
+                                                                value={weightParts.grams}
+                                                                onChange={(e) => updatePet(index, "weight", buildWeightFromParts(pet.weight, "grams", e.target.value))}
+                                                                placeholder="g"
+                                                            />
+                                                            <span>g</span>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })()}
                                         </div>
 
                                         <div className="profileFieldGroup profileFieldGroupFull">
@@ -634,7 +705,7 @@ export default function Profile() {
                                                 type="text"
                                                 value={pet.breed}
                                                 onChange={(e) => updatePet(index, "breed", e.target.value)}
-                                                placeholder="Įveskite veislę"
+                                                placeholder="Jei nėra arba nežinoma, palikite tuščią"
                                             />
                                         </div>
 
@@ -645,7 +716,7 @@ export default function Profile() {
                                                 type="text"
                                                 value={pet.allergiesInput}
                                                 onChange={(e) => updatePet(index, "allergiesInput", e.target.value)}
-                                                placeholder="Įveskite alergijas"
+                                                placeholder="Jei nėra arba nežinoma, palikite tuščią"
                                             />
                                         </div>
 
@@ -656,7 +727,7 @@ export default function Profile() {
                                                 type="text"
                                                 value={pet.diseasesInput}
                                                 onChange={(e) => updatePet(index, "diseasesInput", e.target.value)}
-                                                placeholder="Įveskite ligas"
+                                                placeholder="Jei nėra arba nežinoma, palikite tuščią"
                                             />
                                         </div>
 
@@ -667,7 +738,7 @@ export default function Profile() {
                                                 type="text"
                                                 value={pet.intolerancesInput}
                                                 onChange={(e) => updatePet(index, "intolerancesInput", e.target.value)}
-                                                placeholder="Įveskite netoleruojamą maistą ar blogas reakcijas"
+                                                placeholder="Jei nėra arba nežinoma, palikite tuščią"
                                             />
                                         </div>
                                     </div>

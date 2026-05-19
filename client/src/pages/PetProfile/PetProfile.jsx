@@ -17,7 +17,63 @@ function formatDateForInput(value) {
     return `${year}-${month}-${day}`;
 }
 
+function getTodayDateInputValue() {
+    return formatDateForInput(new Date());
+}
+
+function isFutureDateInput(value) {
+    if (!value) {
+        return false;
+    }
+
+    const selectedDate = new Date(`${value}T00:00:00`);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    return !Number.isNaN(selectedDate.getTime()) && selectedDate > today;
+}
+
+function getWeightParts(weight) {
+    if (weight === "" || weight === null || typeof weight === "undefined") {
+        return { kg: "", grams: "" };
+    }
+
+    const total = Number(weight);
+    if (!Number.isFinite(total) || total < 0) {
+        return { kg: "", grams: "" };
+    }
+
+    const roundedTotal = Math.floor(total);
+    const kg = Math.floor(roundedTotal / 1000);
+    const grams = roundedTotal % 1000;
+
+    return {
+        kg: kg > 0 ? String(kg) : "",
+        grams: grams > 0 || roundedTotal === 0 ? String(grams) : "",
+    };
+}
+
+function buildWeightFromParts(currentWeight, part, value) {
+    const currentParts = getWeightParts(currentWeight);
+    const nextKg = part === "kg" ? value : currentParts.kg;
+    const nextGrams = part === "grams" ? value : currentParts.grams;
+
+    if (nextKg === "" && nextGrams === "") {
+        return "";
+    }
+
+    const kgNumber = nextKg === "" ? 0 : Number(nextKg);
+    const gramsNumber = nextGrams === "" ? 0 : Number(nextGrams);
+
+    if (!Number.isFinite(kgNumber) || !Number.isFinite(gramsNumber) || kgNumber < 0 || gramsNumber < 0) {
+        return currentWeight;
+    }
+
+    return String((Math.floor(kgNumber) * 1000) + Math.floor(gramsNumber));
+}
+
 export default function PetProfileModal({ user, onComplete }) {
+    const todayDateInputValue = getTodayDateInputValue();
     const [hasPets, setHasPets] = useState(null);
     const [pets, setPets] = useState([
         {
@@ -95,13 +151,15 @@ export default function PetProfileModal({ user, onComplete }) {
 
             pets.forEach((pet, index) => {
                 if (!pet.name.trim()) newErrors[`name-${index}`] = true;
-                if (!pet.birthDate) newErrors[`birthDate-${index}`] = true;
+                if (pet.birthDate && (Number.isNaN(Date.parse(pet.birthDate)) || isFutureDateInput(pet.birthDate))) {
+                    newErrors[`birthDate-${index}`] = true;
+                }
                 if (pet.weight && Number(pet.weight) < 0) newErrors[`weight-${index}`] = true;
             });
 
             if (Object.keys(newErrors).length > 0) {
                 setErrors(newErrors);
-                setMessage("Privalote užpildyti laukelius, kurie yra pažymėti *");
+                setMessage("Užpildykite privalomus laukus ir patikrinkite, kad gimimo data nebūtų ateityje.");
                 return;
             }
         }
@@ -117,7 +175,7 @@ export default function PetProfileModal({ user, onComplete }) {
                 payload.pets = pets.map((pet) => ({
                     type: pet.type,
                     name: pet.name.trim(),
-                    birthDate: pet.birthDate,
+                    birthDate: pet.birthDate || null,
                     gender: pet.gender,
                     breed: String(pet.breed || "").trim(),
                     weight: pet.weight === "" ? null : Number(pet.weight),
@@ -190,6 +248,11 @@ export default function PetProfileModal({ user, onComplete }) {
                     <>
                         {pets.map((pet, index) => (
                             <div key={index} className="petBlock">
+                                {(() => {
+                                    const weightParts = getWeightParts(pet.weight);
+
+                                    return (
+                                <>
                                 <div className="petBlockHeader">
                                     <h3 className="petBlockTitle">
                                         Augintinis #{index + 1}
@@ -205,6 +268,7 @@ export default function PetProfileModal({ user, onComplete }) {
                                         </button>
                                     )}
                                 </div>
+                                <p className="petRequiredHint">* būtina. Gimimo datą ir kitus laukus galite palikti tuščius, jei informacijos nėra arba ji neaiški.</p>
 
                                 <div className="loginField">
                                     <label>Tipas *</label>
@@ -229,9 +293,10 @@ export default function PetProfileModal({ user, onComplete }) {
                                 </div>
 
                                 <div className="loginField">
-                                    <label>Gimimo data *</label>
+                                    <label>Gimimo data</label>
                                     <input
                                         type="date"
+                                        max={todayDateInputValue}
                                         className={errors[`birthDate-${index}`] ? "inputError" : ""}
                                         value={formatDateForInput(pet.birthDate)}
                                         onChange={(e) => updatePet(index, "birthDate", e.target.value)}
@@ -250,23 +315,42 @@ export default function PetProfileModal({ user, onComplete }) {
                                 </div>
 
                                 <div className="loginField">
-                                    <label>Svoris (kg)</label>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        step="0.1"
-                                        placeholder="Įveskite svorį"
-                                        className={errors[`weight-${index}`] ? "inputError" : ""}
-                                        value={pet.weight}
-                                        onChange={(e) => updatePet(index, "weight", e.target.value)}
-                                    />
+                                    <label>Svoris</label>
+                                    <div className="petWeightInputs">
+                                        <div className="petWeightInputWrap">
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="1"
+                                                placeholder="kg"
+                                                className={errors[`weight-${index}`] ? "inputError" : ""}
+                                                value={weightParts.kg}
+                                                onChange={(e) => updatePet(index, "weight", buildWeightFromParts(pet.weight, "kg", e.target.value))}
+                                            />
+                                            <span>kg</span>
+                                        </div>
+
+                                        <div className="petWeightInputWrap">
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                max="999"
+                                                step="1"
+                                                placeholder="g"
+                                                className={errors[`weight-${index}`] ? "inputError" : ""}
+                                                value={weightParts.grams}
+                                                onChange={(e) => updatePet(index, "weight", buildWeightFromParts(pet.weight, "grams", e.target.value))}
+                                            />
+                                            <span>g</span>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <div className="loginField">
                                     <label>Veislė</label>
                                     <input
                                         type="text"
-                                        placeholder="Įveskite veislę"
+                                        placeholder="Jei nėra arba nežinoma, palikite tuščią"
                                         value={pet.breed}
                                         onChange={(e) => updatePet(index, "breed", e.target.value)}
                                     />
@@ -276,7 +360,7 @@ export default function PetProfileModal({ user, onComplete }) {
                                     <label>Alergenai</label>
                                     <input
                                         type="text"
-                                        placeholder="Įveskite alergijas"
+                                        placeholder="Jei nėra arba nežinoma, palikite tuščią"
                                         value={pet.allergies}
                                         onChange={(e) => updatePet(index, "allergies", e.target.value)}
                                     />
@@ -286,7 +370,7 @@ export default function PetProfileModal({ user, onComplete }) {
                                     <label>Ligos</label>
                                     <input
                                         type="text"
-                                        placeholder="Įveskite ligas"
+                                        placeholder="Jei nėra arba nežinoma, palikite tuščią"
                                         value={pet.diseases}
                                         onChange={(e) => updatePet(index, "diseases", e.target.value)}
                                     />
@@ -296,11 +380,14 @@ export default function PetProfileModal({ user, onComplete }) {
                                     <label>Netoleruojamas maistas / blogos reakcijos</label>
                                     <input
                                         type="text"
-                                        placeholder="Įveskite netoleruojamą maistą ar blogas reakcijas"
+                                        placeholder="Jei nėra arba nežinoma, palikite tuščią"
                                         value={pet.intolerances}
                                         onChange={(e) => updatePet(index, "intolerances", e.target.value)}
                                     />
                                 </div>
+                                </>
+                                    );
+                                })()}
                             </div>
                         ))}
 

@@ -64,6 +64,38 @@
     color: var(--color-text-light);
 }
 
+.petRequiredHint {
+    margin: -4px 0 14px;
+    color: var(--login-subheader-text);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.petWeightInputs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.petWeightInputWrap {
+    position: relative;
+}
+
+.petWeightInputWrap input {
+    padding-right: 44px;
+}
+
+.petWeightInputWrap span {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--login-subheader-text);
+    font-size: 13px;
+    font-weight: 800;
+    pointer-events: none;
+}
+
 .removePetBtn {
     border: none;
     background: var(--color-danger-text);

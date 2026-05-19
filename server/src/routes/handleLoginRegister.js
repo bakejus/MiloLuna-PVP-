@@ -120,7 +120,7 @@ function normalizePetProducts(products) {
 
 function estimateBirthDateFromAge(ageValue) {
     const age = Number(ageValue);
-    if (!Number.isFinite(age) || age < 0) {
+    if (!Number.isFinite(age) || age <= 0) {
         return null;
     }
 
@@ -180,8 +180,20 @@ function validatePets(pets) {
             return "Kiekvienas augintinis turi turėti vardą.";
         }
 
-        if (!(pet.birthDate instanceof Date) || Number.isNaN(pet.birthDate.getTime())) {
+        if (pet.birthDate !== null && (!(pet.birthDate instanceof Date) || Number.isNaN(pet.birthDate.getTime()))) {
             return "Kiekvienam augintiniui nurodykite teisingą gimimo datą.";
+        }
+
+        if (pet.birthDate instanceof Date) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const birthDate = new Date(pet.birthDate);
+            birthDate.setHours(0, 0, 0, 0);
+
+            if (birthDate > today) {
+                return "Augintinio gimimo data negali būti ateityje.";
+            }
         }
 
         if (pet.weight !== null && (!Number.isFinite(pet.weight) || pet.weight < 0)) {

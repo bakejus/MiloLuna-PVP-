@@ -31,6 +31,31 @@ function formatList(values) {
     return Array.isArray(values) && values.length > 0 ? values.join(", ") : "—";
 }
 
+function formatPetWeight(value) {
+    if (value === null || value === undefined || value === "") {
+        return "—";
+    }
+
+    const total = Number(value);
+    if (!Number.isFinite(total) || total < 0) {
+        return "—";
+    }
+
+    const roundedTotal = Math.floor(total);
+    const kg = Math.floor(roundedTotal / 1000);
+    const grams = roundedTotal % 1000;
+
+    if (kg > 0 && grams > 0) {
+        return `${kg} kg ${grams} g`;
+    }
+
+    if (kg > 0) {
+        return `${kg} kg`;
+    }
+
+    return `${grams} g`;
+}
+
 function getAnalysisModeLabel(mode) {
     if (mode === "both") return "Tekstas + nuotrauka";
     if (mode === "image") return "Nuotrauka";
@@ -1027,7 +1052,7 @@ export default function Admin() {
                                                     <strong>{pet.name || `Augintinis ${index + 1}`}</strong>
                                                     <span>{pet.type || "—"} · {pet.breed || "Veislė nenurodyta"}</span>
                                                     <span>Gimimo data: {formatDate(pet.birthDate)}</span>
-                                                    <span>Svoris: {pet.weight ?? "—"} kg</span>
+                                                    <span>Svoris: {formatPetWeight(pet.weight)}</span>
                                                     <span>Alergijos: {formatList(pet.allergies)}</span>
                                                     <span>Netoleravimai: {formatList(pet.intolerances)}</span>
                                                     <span>Produktai: {Array.isArray(pet.products) ? pet.products.length : 0}</span>
