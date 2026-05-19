@@ -49,6 +49,7 @@ export default function Plans() {
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
     const [showPaidWelcome, setShowPaidWelcome] = useState(false);
+    const [showFreeWelcome, setShowFreeWelcome] = useState(false);
 
     useEffect(() => {
         setUser(getStoredUser());
@@ -102,6 +103,10 @@ export default function Plans() {
 
             if (planId === "paid") {
                 setShowPaidWelcome(true);
+                setShowFreeWelcome(false);
+            } else {
+                setShowFreeWelcome(true);
+                setShowPaidWelcome(false);
             }
         } catch {
             setError("Serverio klaida atnaujinant planą.");
@@ -220,6 +225,33 @@ export default function Plans() {
                                 onClick={() => setShowPaidWelcome(false)}
                             >
                                 Vėliau
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {showFreeWelcome && (
+                <div className="plansUpgradeOverlay" onClick={() => setShowFreeWelcome(false)}>
+                    <div className="plansUpgradeModal" onClick={(e) => e.stopPropagation()}>
+                        <div className="plansUpgradeAnimation plansUpgradeAnimationFree" aria-hidden="true">
+                            <span className="plansUpgradeRing" />
+                            <span className="plansUpgradeCheck" />
+                        </div>
+
+                        <h2>Nemokamas planas aktyvuotas</h2>
+                        <p>
+                            Grįžote į nemokamą planą. Galėsite toliau analizuoti produktus,
+                            tačiau išsami ir pagal augintinio profilį pritaikyta analizė nebebus aktyvi.
+                        </p>
+
+                        <div className="plansUpgradeActions">
+                            <button
+                                type="button"
+                                className="planSelectBtn"
+                                onClick={() => setShowFreeWelcome(false)}
+                            >
+                                Supratau
                             </button>
                         </div>
                     </div>

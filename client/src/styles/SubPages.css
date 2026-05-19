@@ -594,6 +594,15 @@
     animation: plansUpgradeCheck 0.28s ease-out 0.24s both;
 }
 
+.plansUpgradeAnimationFree .plansUpgradeRing {
+    border-color: var(--color-panel-border-soft);
+    background: var(--theme-option-bg);
+}
+
+.plansUpgradeAnimationFree .plansUpgradeCheck {
+    border-color: var(--login-subheader-text);
+}
+
 .plansUpgradeModal h2 {
     margin: 0 0 10px;
     font-size: 24px;
