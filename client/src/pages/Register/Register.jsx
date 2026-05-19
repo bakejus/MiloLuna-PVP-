@@ -43,7 +43,7 @@ export default function Register({ onClose, onOpenLogin }) {
         }
 
         if (!privacyPolicyAccepted) {
-            setMessage("Prieš registraciją atidarykite privatumo politiką ir patvirtinkite, kad susipažinote.");
+            setMessage("Prieš registraciją pažymėkite, kad susipažinote su privatumo politika.");
             return;
         }
 
@@ -164,16 +164,27 @@ export default function Register({ onClose, onOpenLogin }) {
                             : "Prieš kuriant paskyrą reikia perskaityti ir patvirtinti privatumo politiką."}
                     </div>
 
-                    <button
-                        type="button"
-                        className="privacyPolicyInlineLink"
-                        onClick={() => {
-                            setMessage("");
-                            setShowPrivacyPolicy(true);
-                        }}
-                    >
-                        Peržiūrėti privatumo politiką
-                    </button>
+                    <div className="privacyConsentActionRow">
+                        <label className="privacyConsentCheckbox">
+                            <input
+                                type="checkbox"
+                                checked={privacyPolicyAccepted}
+                                onChange={(e) => setPrivacyPolicyAccepted(e.target.checked)}
+                            />
+                            <span>Perskaičiau</span>
+                        </label>
+
+                        <button
+                            type="button"
+                            className="privacyPolicyInlineLink"
+                            onClick={() => {
+                                setMessage("");
+                                setShowPrivacyPolicy(true);
+                            }}
+                        >
+                            Peržiūrėti privatumo politiką
+                        </button>
+                    </div>
                 </div>
 
                 <button type="submit" className="loginPrimaryBtn">
@@ -200,13 +211,8 @@ export default function Register({ onClose, onOpenLogin }) {
                 <div className="privacyPolicyNestedOverlay" onClick={() => setShowPrivacyPolicy(false)}>
                     <PrivacyPolicyModal
                         title="Privatumo politika"
-                        intro="Perskaitykite privatumo politiką ir patvirtinkite, kad susipažinote."
+                        intro="Perskaitykite privatumo politiką. Patvirtinti galėsite registracijos formoje."
                         onClose={() => setShowPrivacyPolicy(false)}
-                        onAccept={() => {
-                            setPrivacyPolicyAccepted(true);
-                            setShowPrivacyPolicy(false);
-                            setMessage("");
-                        }}
                     />
                 </div>
             )}

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useState } from "react";
 import PrivacyPolicyViewer from "./PrivacyPolicyViewer";
 
 export default function PrivacyPolicyModal({
@@ -11,6 +12,9 @@ export default function PrivacyPolicyModal({
     accepting = false,
     error = "",
 }) {
+    const [hasConfirmedRead, setHasConfirmedRead] = useState(false);
+    const acceptDisabled = accepting || !hasConfirmedRead;
+
     return (
         <div className="loginModalCard privacyPolicyModalCard" onClick={(e) => e.stopPropagation()}>
             {canClose && (
@@ -33,6 +37,17 @@ export default function PrivacyPolicyModal({
                 <PrivacyPolicyViewer compact />
             </div>
 
+            {onAccept && (
+                <label className="privacyPolicyReadConfirm">
+                    <input
+                        type="checkbox"
+                        checked={hasConfirmedRead}
+                        onChange={(e) => setHasConfirmedRead(e.target.checked)}
+                    />
+                    <span>{"Perskai\u010diau ir patvirtinu, kad susipa\u017einau su privatumo politika."}</span>
+                </label>
+            )}
+
             <div className="privacyPolicyModalActions">
                 <Link
                     className="privacyPolicyInlineLink"
@@ -48,7 +63,7 @@ export default function PrivacyPolicyModal({
                         type="button"
                         className="loginPrimaryBtn privacyPolicyAcceptBtn"
                         onClick={onAccept}
-                        disabled={accepting}
+                        disabled={acceptDisabled}
                     >
                         {accepting ? "Saugoma..." : "Sutinku ir patvirtinu"}
                     </button>
