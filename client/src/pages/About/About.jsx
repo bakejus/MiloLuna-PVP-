@@ -190,7 +190,7 @@ export default function About() {
                             Jei turite klausimų, pasiūlymų dėl projekto, parašykite mums el.
                             paštu.
                         </p>
-                        <p className="aboutContactEmail">test@gmail.com</p>
+                        <p className="aboutContactEmail">miloluna.support@gmail.com</p>
                     </div>
                 </section>
             </div>
