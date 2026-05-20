@@ -1003,15 +1003,9 @@ export default function Chat() {
         return "Tai rodo, kiek modelis pasitiki savo analize.";
     }
 
-    function petTypeLabel(type) {
-        if (type === "suo") return "šuo";
-        if (type === "kate") return "katė";
-        return type || "augintinis";
-    }
-
     function petScopeLabelForOption(pet, index) {
         const name = String(pet?.name || "").trim() || `Augintinis ${index + 1}`;
-        return `${name} (${petTypeLabel(pet?.type)})`;
+        return name;
     }
 
     function getPetPickerSummaryLabel() {
@@ -1814,7 +1808,7 @@ export default function Chat() {
                                 {allergen.pets.map((pet) => (
                                     <div key={pet.id} className="aiHighlightExplanationPet">
                                         <p className="aiHighlightExplanationMeta">
-                                            {pet.name} ({petTypeLabel(pet.type)})
+                                            {pet.name}
                                         </p>
                                         <ul className="aiHighlightExplanationList">
                                             <li>Šis ingredientas sutampa su nurodytu alergenu.</li>
@@ -2010,7 +2004,7 @@ export default function Chat() {
                                                         {allergen.pets.map((pet) => (
                                                             <div key={pet.id} className="aiHighlightExplanationPet">
                                                                 <p className="aiHighlightExplanationMeta">
-                                                                    {pet.name} ({petTypeLabel(pet.type)})
+                                                                    {pet.name}
                                                                 </p>
                                                                 <ul className="aiHighlightExplanationList">
                                                                     <li>Šis ingredientas sutampa su nurodytu alergenu.</li>
@@ -2146,7 +2140,7 @@ export default function Chat() {
 
                                                         return (
                                                         <li key={idx}>
-                                                            <strong>{pet.name} ({petTypeLabel(pet.type)})</strong>
+                                                            <strong>{pet.name}</strong>
                                                             {compatibilityScore !== null && (
                                                                 <p className="aiPetCompatibilityScore">
                                                                     Tinkamumas: <strong>{compatibilityScore}/10</strong>
