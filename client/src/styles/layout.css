@@ -627,7 +627,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 12px;
+    padding: 6px 10px;
     border-radius: 16px;
     border: 1px solid var(--history-item-border);
     background: var(--history-item-bg);
@@ -643,17 +643,33 @@
 }
 
 .sidebarProfileAvatar {
-    width: 42px;
-    height: 42px;
-    border-radius: 999px;
-    background: var(--color-surface-strong);
-    color: var(--color-text-light);
+    width: 50px;
+    height: 50px;
+
+    min-width: 50px;
+    min-height: 50px;
+
+    max-width: 50px;
+    max-height: 50px;
+
+    border-radius: 50%;
+    overflow: hidden;
+
+    flex-shrink: 0;
+
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
-    font-weight: 800;
-    flex-shrink: 0;
+}
+
+.sidebarProfileAvatarImage {
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+    border-radius: 50%;
+
+    display: block;
 }
 
 .sidebarProfileInfo {
@@ -864,13 +880,7 @@
     border-color: var(--color-accent);
 }
 
-.mobileProfileMenuDivider {
-    width: calc(100% - 28px);
-    height: 1px;
-    margin: 4px auto 10px auto;
-    background: rgba(255,255,255,0.08);
-    border-radius: 999px;
-}
+
 
 @media (max-width: 768px) {
     .datePlaceholder {
@@ -998,20 +1008,14 @@
         left: 18px;
         right: 18px;
         bottom: 78px;
-
         display: flex;
         flex-direction: column;
         gap: 2px;
-
         padding: 8px;
-
         border-radius: 20px;
         border: 1px solid var(--history-item-border);
-
         background: var(--color-surface-strong);
-
         box-shadow: 0 10px 24px rgba(0,0,0,0.28);
-
         z-index: 120;
     }
 
@@ -1021,16 +1025,42 @@
         border-radius: 10px;
         background: transparent;
         color: var(--color-text-light);
-
         text-align: left;
-
         padding: 8px 10px;
-
         font-size: 13px;
         font-weight: 600;
-
         cursor: pointer;
-
         transition: background 0.2s ease;
+    }
+
+    .mobileProfileMenuItem:hover {
+        background: var(--theme-option-hover);
+    }
+
+    .mobileProfileMenuItem.active {
+        background: var(--color-accent);
+        color: var(--color-text-dark);
+    }
+
+    .mobileProfileMenuTop {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-bottom: 8px;
+    }
+
+    .mobileProfileMenuDivider {
+        width: calc(100% - 28px);
+        height: 1px;
+        margin: 4px auto 10px auto;
+        background: rgba(255,255,255,0.08);
+        border-radius: 999px;
+    }
+
+    .mobileProfileMenuBottom {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: 8px;
     }
 }

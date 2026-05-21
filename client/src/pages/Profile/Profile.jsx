@@ -101,6 +101,7 @@ function createEmptyProduct() {
 function mapUserToForm(user) {
     return {
         name: user?.name || "",
+        profileImage: user?.profileImage || "",
         hasPets: typeof user?.hasPets === "boolean" ? user.hasPets : false,
         pets: Array.isArray(user?.pets)
             ? user.pets.map((pet) => ({
@@ -130,6 +131,7 @@ function mapUserToForm(user) {
 function normalizeFormForCompare(form) {
     return {
         name: form.name.trim(),
+        profileImage: form.profileImage || "",
         hasPets: form.hasPets,
         pets: form.hasPets
             ? form.pets.map((pet) => ({
@@ -191,6 +193,53 @@ export default function Profile() {
     const [passwordSaving, setPasswordSaving] = useState(false);
     const [showOldPassword, setShowOldPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
+
+    async function handleProfileImageChange(event) {
+        const file = event.target.files?.[0];
+
+        if (!file) {
+            return;
+        }
+
+        if (!file.type.startsWith("image/")) {
+            setError("Galima įkelti tik paveikslėlį.");
+            return;
+        }
+
+        try {
+            setError("");
+
+            const token = localStorage.getItem("token");
+
+            const formData = new FormData();
+            formData.append("image", file);
+
+            const res = await apiFetch("/auth/upload-profile-image", {
+                method: "POST",
+                headers: {
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: formData,
+            });
+
+            const data = await res.json();
+
+            if (!res.ok || data.error) {
+                setError(data.error || "Nepavyko įkelti nuotraukos.");
+                return;
+            }
+
+            localStorage.setItem("user", JSON.stringify(data.user));
+            setUser(data.user);
+
+            setForm((prev) => ({
+                ...prev,
+                profileImage: data.profileImage,
+            }));
+        } catch {
+            setError("Serverio klaida.");
+        }
+    }
 
     useEffect(() => {
         const storedUser = JSON.parse(localStorage.getItem("user") || "null");
@@ -340,6 +389,7 @@ export default function Profile() {
 
             const payload = {
                 name: form.name.trim(),
+                profileImage: form.profileImage || "",
                 hasPets: form.hasPets,
                 pets: form.hasPets
                     ? form.pets.map((pet) => ({
@@ -493,6 +543,7 @@ export default function Profile() {
     }
 
     const displayInitial = form.name?.trim()?.charAt(0)?.toUpperCase() || "U";
+    const hasProfileImage = !!form.profileImage;
 
     return (
         <main className="profilePage">
@@ -506,7 +557,25 @@ export default function Profile() {
                         <div className="profileFieldGroup">
                             <label className="profileLabel">Vardas ir profilio nuotrauka</label>
                             <div className="profileNameRow">
-                                <div className="profileAvatarLarge">{displayInitial}</div>
+                                <div className="profileAvatarUploadWrap">
+                                    <label className="profileAvatarUploadLabel">
+                                        {hasProfileImage ? (
+                                            <img
+                                                src={`${import.meta.env.VITE_API_URL}${form.profileImage}`}
+                                                alt="Profilio nuotrauka"
+                                                className="profileAvatarImage"
+                                            />
+                                        ) : (
+                                            <div className="profileAvatarLarge">{displayInitial}</div>
+                                        )}
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            className="profileAvatarFileInput"
+                                            onChange={handleProfileImageChange}
+                                        />
+                                    </label>
+                                </div>
                                 <input
                                     className="profileInput"
                                     type="text"

@@ -160,6 +160,10 @@ const UserSchema = new mongoose.Schema(
             type: Date,
             default: null,
         },
+        profileImage: {
+            type: String,
+            default: "",
+        },
     },
     { timestamps: true }
 );

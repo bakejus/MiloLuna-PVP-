@@ -16,6 +16,9 @@ services:
       - MODEL_PORT=8000
       - RESEND_API_KEY=${RESEND_API_KEY}
       - CLIENT_URL=${CLIENT_URL}
+
+    volumes:
+      - ./uploads/:/app/uploads/
     depends_on:
       - model
 

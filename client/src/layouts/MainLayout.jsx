@@ -456,6 +456,7 @@ export default function MainLayout() {
 
     const displayName = user?.name?.trim() || user?.email?.split("@")[0] || "Naudotojas";
     const userInitials = displayName.charAt(0).toUpperCase();
+    const profileImage = user?.profileImage || "";
     const activeThemeLabel = THEMES.find((theme) => theme.id === activeTheme)?.label || "Tamsi";
 
     const filteredHistory = chatHistory.filter((chat) => {
@@ -874,7 +875,15 @@ export default function MainLayout() {
                                     }}
                                 >
                                     <div className="sidebarProfileAvatar">
-                                        {userInitials}
+                                        {user?.profileImage ? (
+                                            <img
+                                                src={`${import.meta.env.VITE_API_URL}${user.profileImage}`}
+                                                alt="Profilio nuotrauka"
+                                                className="sidebarProfileAvatarImage"
+                                            />
+                                        ) : (
+                                            userInitials
+                                        )}
                                     </div>
 
                                     <div className="sidebarProfileInfo">
@@ -1005,6 +1014,7 @@ export default function MainLayout() {
                                         alt="Logo"
                                         className="navLogoImg"
                                     />
+
                                     <span className="navBrandName">Milo&amp;Luna</span>
                                 </button>
                             </div>

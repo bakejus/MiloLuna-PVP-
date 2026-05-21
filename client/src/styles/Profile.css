@@ -105,6 +105,50 @@
     flex-shrink: 0;
 }
 
+.profileAvatarUploadWrap {
+    flex-shrink: 0;
+}
+
+.profileAvatarUploadLabel {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.profileAvatarImage {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    object-fit: cover;
+    border: 1px solid var(--color-avatar-ring);
+    background: var(--color-avatar-bg);
+    display: block;
+}
+
+.profileAvatarFileInput {
+    display: none;
+}
+
+.profileAvatarUploadLabel::after {
+    content: "+";
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--color-accent);
+    color: var(--color-text-dark);
+    font-size: 14px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--color-surface);
+}
+
 .profileInput,
 .profileSelect {
     width: 100%;
@@ -466,6 +510,16 @@
     flex-shrink: 0;
 }
 
+.profileInput[type="date"] {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
 @media (max-width: 900px) {
     .profileGridTwo {
         grid-template-columns: 1fr;
@@ -477,6 +531,14 @@
 }
 
 @media (max-width: 760px) {
+    .profileFieldGroup {
+        min-width: 0;
+    }
+    .profileInput[type="date"] {
+        font-size: 15px;
+        padding-right: 10px;
+    }
+
     .profileProductsHeader {
         flex-direction: column;
         align-items: stretch;
@@ -528,6 +590,12 @@
         width: 58px;
         height: 58px;
         font-size: 22px;
+        border-radius: 16px;
+    }
+
+    .profileAvatarImage {
+        width: 58px;
+        height: 58px;
         border-radius: 16px;
     }
 

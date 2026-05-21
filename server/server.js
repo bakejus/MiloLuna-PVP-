@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require("path");
 
 require('dotenv').config({ path: '../../.env' }); // Load environment variables from .env file
 // cors for client
@@ -9,7 +10,9 @@ const connectDB = require('./src/repository/db');
 const { getJwtSecret } = require('./src/config/security');
 const { createRateLimiter } = require('./src/middleware/rateLimit');
 
-getJwtSecret();
+if (process.env.NODE_ENV !== "test") {
+    getJwtSecret();
+}
 
 const authRateLimiter = createRateLimiter({
     windowMs: 15 * 60 * 1000,
@@ -37,6 +40,11 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.use(express.json());
 
+app.use(
+    "/uploads",
+    express.static(path.join(__dirname, "uploads"))
+);
+
 app.use('/auth/login', authRateLimiter);
 app.use('/auth/register', authRateLimiter);
 app.use('/auth/forgot-password', authRateLimiter);
@@ -46,7 +54,7 @@ app.use('/analyzeImage', analysisRateLimiter);
 
 app.use('/analyzeText', require('./src/routes/analyzeText'));
 app.use('/analyzeImage', require('./src/routes/analyzeImage'));
-app.use('/auth', require('./src/routes/handleLoginRegister'));
+app.use('/auth', require('./src/routes/handleLoginRegister').router);
 app.use('/admin', require('./src/routes/admin'));
 app.use('/analysisHistory', require('./src/routes/analysisHistory'));
 app.use('/api/sources', require('./src/routes/sources'));
@@ -70,14 +78,18 @@ app.use((err, req, res, next) => {
     return res.status(status).json({ error: message });
 });
 
-connectDB()
-    .then(() => {
-        app.listen(PORT, "0.0.0.0", () => {
-            console.log(`Server is running on port ${PORT}`);
+if (process.env.NODE_ENV !== "test") {
+    connectDB()
+        .then(() => {
+            app.listen(PORT, "0.0.0.0", () => {
+                console.log(`Server is running on port ${PORT}`);
+            });
+        })
+        .catch((err) => {
+            console.error("❌ MongoDB connection error:", err);
+            process.exit(1);
         });
-    })
-    .catch((err) => {
-        console.error("❌ MongoDB connection error:", err);
-        process.exit(1);
-    });
+}
+
+module.exports = app;
 

@@ -7,9 +7,52 @@ const { requireAuth, getUserRole } = require("../middleware/auth");
 const { getJwtSecret } = require("../config/security");
 const crypto = require("crypto");
 const { sendVerificationEmail, getVerificationClientUrl, sendPasswordResetEmail } = require("../services/emailService");
+const multer = require("multer");
+const path = require("path");
+const fs = require("fs");
+const { validatePassword } = require("../utils/password");
 
 const router = express.Router();
 const PRIVACY_POLICY_VERSION = "2026-05-17";
+const uploadDir = path.join(__dirname, "../../uploads/profile-images");
+
+if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, uploadDir);
+    },
+
+    filename: (req, file, cb) => {
+        const uniqueName =
+            Date.now() + "-" + Math.round(Math.random() * 1e9);
+
+        cb(
+            null,
+            uniqueName + path.extname(file.originalname)
+        );
+    },
+});
+
+const fileFilter = (req, file, cb) => {
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowed.includes(file.mimetype)) {
+        return cb(new Error("Leidžiami tik JPG, PNG arba WEBP failai."));
+    }
+
+    cb(null, true);
+};
+
+const upload = multer({
+    storage,
+    fileFilter,
+    limits: {
+        fileSize: 5 * 1024 * 1024,
+    },
+});
 
 function normalizePlan(plan) {
     return plan === "paid" ? "paid" : "free";
@@ -29,6 +72,7 @@ function serializeUser(user) {
         privacyPolicyAccepted: !!user.privacyPolicyAccepted,
         privacyPolicyAcceptedAt: user.privacyPolicyAcceptedAt || null,
         privacyPolicyVersion: user.privacyPolicyVersion || "",
+        profileImage: user.profileImage || "",
     };
 }
 
@@ -202,14 +246,6 @@ function validatePets(pets) {
     }
 
     return null;
-}
-
-function validatePassword(password) {
-    const hasMinLength = password.length >= 6;
-    const hasUppercase = /[A-Z]/.test(password);
-    const hasNumber = /[0-9]/.test(password);
-
-    return hasMinLength && hasUppercase && hasNumber;
 }
 
 router.post("/register", async (req, res) => {
@@ -674,4 +710,64 @@ router.post("/reset-password/:token", async (req, res) => {
     }
 });
 
-module.exports = router;
+router.post(
+    "/upload-profile-image",
+    requireAuth,
+    upload.single("image"),
+    async (req, res) => {
+        try {
+            const user = await User.findById(
+                req.user.userId || req.user._id
+            );
+
+            if (!user) {
+                return res.status(404).json({
+                    error: "Vartotojas nerastas.",
+                });
+            }
+
+            if (!req.file) {
+                return res.status(400).json({
+                    error: "Nepasirinkta nuotrauka.",
+                });
+            }
+
+            // Ištrina seną nuotrauką
+            if (user.profileImage) {
+                const oldPath = path.join(
+                    __dirname,
+                    "../../",
+                    user.profileImage
+                );
+
+                if (fs.existsSync(oldPath)) {
+                    fs.unlinkSync(oldPath);
+                }
+            }
+
+            const imagePath =
+                `/uploads/profile-images/${req.file.filename}`;
+
+            user.profileImage = imagePath;
+
+            await user.save();
+
+            return res.json({
+                message: "Profilio nuotrauka atnaujinta.",
+                profileImage: imagePath,
+                user: serializeUser(user),
+            });
+        } catch (err) {
+            console.error("Upload profile image error:", err);
+
+            return res.status(500).json({
+                error: "Serverio klaida.",
+            });
+        }
+    }
+);
+
+module.exports = {
+    router,
+    validatePassword,
+};
