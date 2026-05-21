@@ -119,6 +119,7 @@ export default function MainLayout() {
     const [privacyPolicyAccepting, setPrivacyPolicyAccepting] = useState(false);
     const [privacyPolicyError, setPrivacyPolicyError] = useState("");
     const [mobileProfileMenuOpen, setMobileProfileMenuOpen] = useState(false);
+    const [sidebarImageError, setSidebarImageError] = useState(false);
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -457,6 +458,7 @@ export default function MainLayout() {
     const displayName = user?.name?.trim() || user?.email?.split("@")[0] || "Naudotojas";
     const userInitials = displayName.charAt(0).toUpperCase();
     const profileImage = user?.profileImage || "";
+    const hasSidebarProfileImage = !!profileImage && !sidebarImageError;
     const activeThemeLabel = THEMES.find((theme) => theme.id === activeTheme)?.label || "Tamsi";
 
     const filteredHistory = chatHistory.filter((chat) => {
@@ -875,11 +877,12 @@ export default function MainLayout() {
                                     }}
                                 >
                                     <div className="sidebarProfileAvatar">
-                                        {user?.profileImage ? (
+                                        {hasSidebarProfileImage ? (
                                             <img
                                                 src={`${import.meta.env.VITE_API_URL}${user.profileImage}`}
                                                 alt="Profilio nuotrauka"
                                                 className="sidebarProfileAvatarImage"
+                                                onError={() => setSidebarImageError(true)}
                                             />
                                         ) : (
                                             userInitials

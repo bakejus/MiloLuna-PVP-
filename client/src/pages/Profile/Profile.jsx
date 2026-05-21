@@ -193,6 +193,8 @@ export default function Profile() {
     const [passwordSaving, setPasswordSaving] = useState(false);
     const [showOldPassword, setShowOldPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
+    const [imageError, setImageError] = useState(false);
+    const [imageVersion, setImageVersion] = useState(Date.now());
 
     async function handleProfileImageChange(event) {
         const file = event.target.files?.[0];
@@ -231,6 +233,9 @@ export default function Profile() {
 
             localStorage.setItem("user", JSON.stringify(data.user));
             setUser(data.user);
+
+            setImageError(false);
+            setImageVersion(Date.now());
 
             setForm((prev) => ({
                 ...prev,
@@ -543,7 +548,7 @@ export default function Profile() {
     }
 
     const displayInitial = form.name?.trim()?.charAt(0)?.toUpperCase() || "U";
-    const hasProfileImage = !!form.profileImage;
+    const hasProfileImage = !!form.profileImage && !imageError;
 
     return (
         <main className="profilePage">
@@ -561,9 +566,10 @@ export default function Profile() {
                                     <label className="profileAvatarUploadLabel">
                                         {hasProfileImage ? (
                                             <img
-                                                src={`${import.meta.env.VITE_API_URL}${form.profileImage}`}
+                                                src={`${import.meta.env.VITE_API_URL}${form.profileImage}?v=${imageVersion}`}
                                                 alt="Profilio nuotrauka"
                                                 className="profileAvatarImage"
+                                                onError={() => setImageError(true)}
                                             />
                                         ) : (
                                             <div className="profileAvatarLarge">{displayInitial}</div>

@@ -18,7 +18,7 @@ services:
       - CLIENT_URL=${CLIENT_URL}
 
     volumes:
-      - ./uploads/:/app/uploads/
+      - uploads_data:/app/uploads
     depends_on:
       - model
 
@@ -32,3 +32,6 @@ services:
       - RAG_DOCS_DIR=${RAG_DOCS_DIR}
       - GOOGLE_APPLICATION_CREDENTIALS=${GOOGLE_APPLICATION_CREDENTIALS}
       - GOOGLE_SERVICE_KEY_JSON=${GOOGLE_SERVICE_KEY_JSON}
+
+volumes:
+  uploads_data:
