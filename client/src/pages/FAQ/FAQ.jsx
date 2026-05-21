@@ -112,7 +112,7 @@ const faqItems = [
     {
         question: "Ką daryti, jei produktas nerandamas arba analizė nepavyksta?",
         answer:
-            "Tokiu atveju rekomenduojame pabandyti įkelti aiškesnę nuotrauką arba pateikti daugiau informacijos apie produktą ir bandyti dar kartą. Jei analizė vis tiek nepavyksta, susisiekite su mumis el. paštu test@gmail.com.",
+            "Tokiu atveju rekomenduojame pabandyti įkelti aiškesnę nuotrauką arba pateikti daugiau informacijos apie produktą ir bandyti dar kartą. Jei analizė vis tiek nepavyksta, susisiekite su mumis el. paštu miloluna.support@gmail.com.",
     },
     {
         question: "Ar mano pateikti duomenys yra saugomi?",

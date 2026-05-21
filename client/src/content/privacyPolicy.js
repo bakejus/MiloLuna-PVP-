@@ -134,7 +134,7 @@ const PRIVACY_POLICY_LINES = [
     '',
     'Jeigu turite klausimų dėl privatumo politikos ar duomenų tvarkymo, susisiekite:',
     '',
-    'El. paštas: test@gmail.com',
+    'El. paštas: miloluna.support@gmail.com',
 ];
 
 export const PRIVACY_POLICY_TEXT = PRIVACY_POLICY_LINES.join('\r\n');
