@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { DISPLAY_NAME_MAX_LENGTH } = require("../utils/profileValidation");
 
 const ProductSchema = new mongoose.Schema(
     {
@@ -89,6 +90,7 @@ const UserSchema = new mongoose.Schema(
             type: String,
             trim: true,
             default: "",
+            maxlength: DISPLAY_NAME_MAX_LENGTH,
         },
         email: {
             type: String,

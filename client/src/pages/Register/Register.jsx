@@ -2,6 +2,28 @@ import { useState } from "react";
 import { apiFetch } from "../../services/api";
 import PrivacyPolicyModal from "../../components/PrivacyPolicyModal";
 
+const DISPLAY_NAME_MAX_LENGTH = 60;
+const DISPLAY_NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}\s'.-]*$/u;
+const DISPLAY_NAME_ERROR = "Varde gali būti tik raidės, tarpai, apostrofai, taškai ir brūkšneliai (iki 60 simbolių).";
+
+function normalizeDisplayName(value) {
+    return String(value || "").replace(/\s+/g, " ").trim();
+}
+
+function validateDisplayName(value) {
+    const name = normalizeDisplayName(value);
+
+    if (!name) {
+        return "Vardas yra privalomas.";
+    }
+
+    if (name.length > DISPLAY_NAME_MAX_LENGTH || !DISPLAY_NAME_PATTERN.test(name)) {
+        return DISPLAY_NAME_ERROR;
+    }
+
+    return null;
+}
+
 export default function Register({ onClose, onOpenLogin }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -24,9 +46,16 @@ export default function Register({ onClose, onOpenLogin }) {
     async function handleRegister(e) {
         e.preventDefault();
         setMessage("");
+        const normalizedName = normalizeDisplayName(name);
 
-        if (!name || !email || !password || !repeatPassword) {
+        if (!normalizedName || !email || !password || !repeatPassword) {
             setMessage("Užpildykite visus laukus.");
+            return;
+        }
+
+        const nameValidationError = validateDisplayName(normalizedName);
+        if (nameValidationError) {
+            setMessage(nameValidationError);
             return;
         }
 
@@ -50,7 +79,7 @@ export default function Register({ onClose, onOpenLogin }) {
         try {
             const res = await apiFetch("/auth/register", {
                 method: "POST",
-                body: JSON.stringify({ name, email, password, privacyPolicyAccepted })
+                body: JSON.stringify({ name: normalizedName, email, password, privacyPolicyAccepted })
             });
 
             const data = await res.json();
@@ -88,6 +117,7 @@ export default function Register({ onClose, onOpenLogin }) {
                         type="text"
                         placeholder="Įveskite vardą"
                         value={name}
+                        maxLength={DISPLAY_NAME_MAX_LENGTH}
                         onChange={(e) => setName(e.target.value)}
                     />
                 </div>

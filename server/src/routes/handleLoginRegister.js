@@ -11,6 +11,7 @@ const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 const { validatePassword } = require("../utils/password");
+const { normalizeDisplayName, validateDisplayName } = require("../utils/profileValidation");
 
 const router = express.Router();
 const PRIVACY_POLICY_VERSION = "2026-05-17";
@@ -251,9 +252,15 @@ function validatePets(pets) {
 router.post("/register", async (req, res) => {
     try {
         const { name, email, password, privacyPolicyAccepted } = req.body;
+        const normalizedName = normalizeDisplayName(name);
 
-        if (!name || !name.trim() || !email || !password) {
+        if (!normalizedName || !email || !password) {
             return res.status(400).json({ error: "Vardas, email ir slaptažodis yra privalomi." });
+        }
+
+        const nameValidationError = validateDisplayName(normalizedName, { required: true });
+        if (nameValidationError) {
+            return res.status(400).json({ error: nameValidationError });
         }
 
         if (privacyPolicyAccepted !== true) {
@@ -277,7 +284,7 @@ router.post("/register", async (req, res) => {
         const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
         const user = await User.create({
-            name: name.trim(),
+            name: normalizedName,
             email: email.toLowerCase(),
             passwordHash,
             emailVerified: false,
@@ -387,7 +394,8 @@ router.post("/complete-profile", requireAuth, async (req, res) => {
                     profileCompleted: true,
                     plan: normalizePlan(user.plan),
                 },
-            }
+            },
+            { runValidators: true }
         );
 
         const updatedUser = await User.findById(user._id);
@@ -452,6 +460,7 @@ router.get("/profile", requireAuth, async (req, res) => {
 async function updateProfile(req, res) {
     try {
         const { name, hasPets, pets, products } = req.body;
+        const normalizedName = normalizeDisplayName(name);
 
         const user = await User.findById(req.user.userId || req.user._id);
         if (!user) {
@@ -466,6 +475,11 @@ async function updateProfile(req, res) {
         const hasProductsField = Object.prototype.hasOwnProperty.call(req.body, "products");
         const normalizedProducts = hasProductsField ? normalizeProducts(products) : null;
 
+        const nameValidationError = validateDisplayName(normalizedName);
+        if (nameValidationError) {
+            return res.status(400).json({ error: nameValidationError });
+        }
+
         if (hasPets) {
             const petsValidationError = validatePets(normalizedPets);
             if (petsValidationError) {
@@ -477,14 +491,15 @@ async function updateProfile(req, res) {
             { _id: user._id },
             {
                 $set: {
-                    name: (name || "").trim(),
+                    name: normalizedName,
                     hasPets,
                     pets: hasPets ? normalizedPets : [],
                     ...(hasProductsField ? { products: normalizedProducts } : {}),
                     profileCompleted: true,
                     plan: normalizePlan(user.plan),
                 },
-            }
+            },
+            { runValidators: true }
         );
 
         const updatedUser = await User.findById(user._id);

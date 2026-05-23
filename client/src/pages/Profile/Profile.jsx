@@ -176,6 +176,28 @@ function validatePassword(password) {
     return hasMinLength && hasUppercase && hasNumber;
 }
 
+const DISPLAY_NAME_MAX_LENGTH = 60;
+const DISPLAY_NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}\s'.-]*$/u;
+const DISPLAY_NAME_ERROR = "Varde gali būti tik raidės, tarpai, apostrofai, taškai ir brūkšneliai (iki 60 simbolių).";
+
+function normalizeDisplayName(value) {
+    return String(value || "").replace(/\s+/g, " ").trim();
+}
+
+function validateDisplayName(value) {
+    const name = normalizeDisplayName(value);
+
+    if (!name) {
+        return null;
+    }
+
+    if (name.length > DISPLAY_NAME_MAX_LENGTH || !DISPLAY_NAME_PATTERN.test(name)) {
+        return DISPLAY_NAME_ERROR;
+    }
+
+    return null;
+}
+
 export default function Profile() {
     const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("user") || "null"));
     const todayDateInputValue = getTodayDateInputValue();
@@ -351,6 +373,13 @@ export default function Profile() {
         setMessage("");
         setError("");
 
+        const normalizedName = normalizeDisplayName(form.name);
+        const nameValidationError = validateDisplayName(normalizedName);
+        if (nameValidationError) {
+            setError(nameValidationError);
+            return;
+        }
+
         if (form.hasPets) {
             for (const pet of form.pets) {
                 if (!pet.name.trim()) {
@@ -393,7 +422,7 @@ export default function Profile() {
             const token = localStorage.getItem("token");
 
             const payload = {
-                name: form.name.trim(),
+                name: normalizedName,
                 profileImage: form.profileImage || "",
                 hasPets: form.hasPets,
                 pets: form.hasPets
@@ -586,6 +615,7 @@ export default function Profile() {
                                     className="profileInput"
                                     type="text"
                                     value={form.name}
+                                    maxLength={DISPLAY_NAME_MAX_LENGTH}
                                     onChange={(e) =>
                                         setForm((prev) => ({ ...prev, name: e.target.value }))
                                     }
