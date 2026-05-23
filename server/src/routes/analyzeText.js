@@ -3,6 +3,7 @@ const router = express.Router();
 const Analysis = require("../models/analysis");
 const { attachUserIfPresent, getUserPlan } = require("../middleware/auth");
 const MAX_STABLE_CLAIMS = 4;
+const MAX_ANALYSIS_TEXT_LENGTH = 20000;
 
 function normalizeText(value) {
     return String(value || "")
@@ -444,6 +445,14 @@ function detectTargetPetTypes(text) {
     });
 
     return detectedTypes;
+}
+
+function normalizeRequestString(value) {
+    if (typeof value !== "string") {
+        return "";
+    }
+
+    return value.trim();
 }
 
 function getProductTargetTypeLabel(type) {
@@ -1205,20 +1214,32 @@ async function analyzeText(text, petInfo, options = {}) {
 router.post("/", attachUserIfPresent, async (req, res) => {
     const body = req.body || {};
     const {
-        text,
-        inputText = "",
-        inputMode = "text",
-        ocrText = "",
+        text: rawText,
+        inputText: rawInputText = "",
+        inputMode: rawInputMode = "text",
+        ocrText: rawOcrText = "",
         imageFileName = "",
         imageDataUrl = "",
         detailLevel = "brief",
         existingClaims = [],
         saveAnalysis = true,
     } = body;
+    const text = normalizeRequestString(rawText);
+    const inputText = normalizeRequestString(rawInputText);
+    const inputMode = rawInputMode === "image" ? "image" : "text";
+    const ocrText = normalizeRequestString(rawOcrText);
     const normalizedDetailLevel = detailLevel === "full" ? "full" : "brief";
 
-    if (!text || !text.trim()) {
+    if (typeof rawText !== "string") {
+        return res.status(400).json({ error: "Analizės tekstas turi būti tekstas." });
+    }
+
+    if (!text) {
         return res.status(400).json({ error: "No text provided" });
+    }
+
+    if (text.length > MAX_ANALYSIS_TEXT_LENGTH || inputText.length > MAX_ANALYSIS_TEXT_LENGTH || ocrText.length > MAX_ANALYSIS_TEXT_LENGTH) {
+        return res.status(400).json({ error: "Analizės tekstas per ilgas." });
     }
 
     if (normalizedDetailLevel === "full" && getUserPlan(req.user) !== "paid") {

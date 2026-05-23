@@ -132,6 +132,7 @@ const CHAT_HISTORY_ANALYSIS_STORAGE_KEY = "chatHistoryAnalysis";
 const CHAT_PRODUCT_DRAFT_STORAGE_KEY = "chatProductDraft";
 const CHAT_HISTORY_SELECTED_EVENT = "history-analysis-selected";
 const COLLAPSIBLE_TEXT_LIMIT = 700;
+const MAX_ANALYSIS_TEXT_LENGTH = 20000;
 
 function cloneHistoryAnalysisWithSavedProduct(historyAnalysis, savedProduct) {
     if (!historyAnalysis || !savedProduct) {
@@ -2291,6 +2292,7 @@ export default function Chat() {
                                     className="aiChatTextarea"
                                     placeholder="Įrašykite produkto sudėtį arba papildomą informaciją..."
                                     value={inputText}
+                                    maxLength={MAX_ANALYSIS_TEXT_LENGTH}
                                     onChange={(e) => setInputText(e.target.value)}
                                     onKeyDown={handleTextareaKey}
                                     rows={3}
