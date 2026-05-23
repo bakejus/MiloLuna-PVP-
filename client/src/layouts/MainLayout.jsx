@@ -1,7 +1,7 @@
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "../styles/App.css";
-import { AUTH_EXPIRED_EVENT, apiFetch } from "../services/api";
+import { AUTH_EXPIRED_EVENT, apiFetch, getApiAssetUrl } from "../services/api";
 import Login from "../pages/Login/Login.jsx";
 import Register from "../pages/Register/Register.jsx";
 import PetProfileModal from "../pages/PetProfile/PetProfile.jsx";
@@ -879,7 +879,7 @@ export default function MainLayout() {
                                     <div className="sidebarProfileAvatar">
                                         {hasSidebarProfileImage ? (
                                             <img
-                                                src={`${import.meta.env.VITE_API_URL}${user.profileImage}`}
+                                                src={getApiAssetUrl(user.profileImage)}
                                                 alt="Profilio nuotrauka"
                                                 className="sidebarProfileAvatarImage"
                                                 onError={() => setSidebarImageError(true)}

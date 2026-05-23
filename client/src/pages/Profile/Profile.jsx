@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import "../../styles/App.css";
-import { apiFetch } from "../../services/api";
+import { apiFetch, getApiAssetUrl } from "../../services/api";
 
 function formatDateForInput(value) {
     if (!value) {
@@ -595,7 +595,7 @@ export default function Profile() {
                                     <label className="profileAvatarUploadLabel">
                                         {hasProfileImage ? (
                                             <img
-                                                src={`${import.meta.env.VITE_API_URL}${form.profileImage}?v=${imageVersion}`}
+                                                src={`${getApiAssetUrl(form.profileImage)}?v=${imageVersion}`}
                                                 alt="Profilio nuotrauka"
                                                 className="profileAvatarImage"
                                                 onError={() => setImageError(true)}

@@ -1,6 +1,24 @@
 const API_URL = import.meta.env.VITE_API_URL || "";
 export const AUTH_EXPIRED_EVENT = "auth-expired";
 
+export function getApiAssetUrl(path) {
+    const assetPath = String(path || "").trim();
+
+    if (!assetPath) {
+        return "";
+    }
+
+    if (/^(https?:)?\/\//i.test(assetPath) || assetPath.startsWith("data:")) {
+        return assetPath;
+    }
+
+    if (!API_URL) {
+        return assetPath;
+    }
+
+    return `${API_URL.replace(/\/$/, "")}/${assetPath.replace(/^\//, "")}`;
+}
+
 function clearStoredAuth() {
     if (typeof window === "undefined") {
         return false;
