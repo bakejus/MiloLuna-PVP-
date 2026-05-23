@@ -255,6 +255,7 @@ export default function Profile() {
 
             localStorage.setItem("user", JSON.stringify(data.user));
             setUser(data.user);
+            window.dispatchEvent(new Event("user-updated"));
 
             setImageError(false);
             setImageVersion(Date.now());
@@ -479,6 +480,7 @@ export default function Profile() {
             setUser(data.user);
             setForm(mapUserToForm(data.user));
             setMessage("Pakeitimai išsaugoti.");
+            window.dispatchEvent(new Event("user-updated"));
         } catch {
             setError("Serverio klaida.");
         } finally {

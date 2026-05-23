@@ -243,6 +243,21 @@ export default function MainLayout() {
     }, []);
 
     useEffect(() => {
+        function handleUserUpdated() {
+            setUser(getStoredUser());
+            setSidebarImageError(false);
+        }
+
+        window.addEventListener("user-updated", handleUserUpdated);
+        window.addEventListener("storage", handleUserUpdated);
+
+        return () => {
+            window.removeEventListener("user-updated", handleUserUpdated);
+            window.removeEventListener("storage", handleUserUpdated);
+        };
+    }, []);
+
+    useEffect(() => {
         const token = localStorage.getItem("token");
         if (!token) return;
 
