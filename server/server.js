@@ -21,7 +21,7 @@ const authRateLimiter = createRateLimiter({
 });
 const analysisRateLimiter = createRateLimiter({
     windowMs: 10 * 60 * 1000,
-    max: 30,
+    max: 100,
     message: "Per daug analizės užklausų. Bandykite vėliau.",
 });
 
