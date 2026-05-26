@@ -2457,7 +2457,11 @@ export default function Chat() {
                     role="dialog"
                     aria-modal="true"
                     aria-label="Įkeltos nuotraukos peržiūra"
-                    onClick={closeImagePreview}
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) {
+                            closeImagePreview();
+                        }
+                    }}
                 >
                     <button
                         type="button"
