@@ -115,48 +115,75 @@
 }
 
 .adminMiniChart {
-    height: 150px;
-    display: flex;
-    align-items: end;
-    gap: 5px;
+    height: 174px;
+    display: grid;
+    grid-template-columns: repeat(var(--chartColumns), minmax(5px, 1fr));
+    align-items: stretch;
+    gap: clamp(3px, 0.6vw, 7px);
+    padding-top: 4px;
 }
 
 .adminMiniChartBar {
-    flex: 1;
-    min-width: 6px;
+    min-width: 0;
     height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) 18px;
+    align-items: end;
+    gap: 7px;
+}
+
+.adminMiniChartPlot {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border-bottom: 1px solid var(--color-panel-border-soft);
 }
 
 .adminMiniChartValue {
-    max-width: 38px;
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--barHeight) + 5px);
+    transform: translateX(-50%);
+    max-width: 42px;
     color: var(--color-text-light);
-    font-size: 10px;
+    font-size: 11px;
     font-style: normal;
     font-weight: 800;
     line-height: 1;
     white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
 }
 
-.adminMiniChartBar span {
+.adminMiniChartColumn {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
     width: 100%;
+    max-width: 24px;
     height: var(--barHeight);
-    min-height: 6px;
-    border-radius: 6px 6px 2px 2px;
+    min-height: 2px;
+    border-radius: 7px 7px 2px 2px;
     background: var(--color-accent);
 }
 
-.adminMiniChartBar small {
-    max-width: 34px;
+.adminMiniChartTick {
+    width: max-content;
+    max-width: 48px;
+    justify-self: center;
     color: var(--login-subheader-text);
     font-size: 10px;
+    line-height: 1;
     white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.adminMiniChartTick.muted {
+    visibility: hidden;
 }
 
 .adminRatioBar {

@@ -67,6 +67,28 @@ function getChartMax(items, key = "count") {
     return Math.max(1, ...values);
 }
 
+function formatChartTickLabel(label) {
+    const value = String(label || "");
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return value.slice(5);
+    }
+
+    if (/^\d{4}-W\d{2}$/.test(value)) {
+        return value.slice(5);
+    }
+
+    return value.length > 8 ? value.slice(-8) : value;
+}
+
+function shouldShowChartTick(index, total) {
+    if (total <= 14) return true;
+    if (index === 0 || index === total - 1) return true;
+
+    const interval = total > 24 ? 5 : total > 14 ? 3 : 2;
+    return index % interval === 0;
+}
+
 function getActionLabel(action) {
     const labels = {
         "user.update": "Vartotojas atnaujintas",
@@ -453,15 +475,35 @@ export default function Admin() {
         }
 
         return (
-            <div className="adminMiniChart" role="list">
-                {items.map((item) => {
+            <div
+                className="adminMiniChart"
+                role="list"
+                style={{ "--chartColumns": items.length }}
+            >
+                {items.map((item, index) => {
                     const value = Number(item?.[valueKey]) || 0;
-                    const height = Math.max(6, Math.round((value / maxValue) * 100));
+                    const height = value > 0 ? Math.max(6, Math.round((value / maxValue) * 82)) : 2;
+                    const label = formatChartTickLabel(item.label);
+                    const showTick = shouldShowChartTick(index, items.length);
+
                     return (
-                        <div className="adminMiniChartBar" key={item.label} role="listitem">
-                            <em className="adminMiniChartValue">{value}</em>
-                            <span style={{ "--barHeight": `${height}%` }} title={`${item.label}: ${value}`} />
-                            <small>{String(item.label || "").slice(-5)}</small>
+                        <div
+                            className="adminMiniChartBar"
+                            key={`${item.label}-${index}`}
+                            role="listitem"
+                            title={`${item.label}: ${value}`}
+                            aria-label={`${item.label}: ${value}`}
+                        >
+                            <div
+                                className="adminMiniChartPlot"
+                                style={{ "--barHeight": `${height}%` }}
+                            >
+                                {value > 0 && <em className="adminMiniChartValue">{value}</em>}
+                                <span className="adminMiniChartColumn" />
+                            </div>
+                            <small className={`adminMiniChartTick ${showTick ? "" : "muted"}`}>
+                                {showTick ? label : ""}
+                            </small>
                         </div>
                     );
                 })}
