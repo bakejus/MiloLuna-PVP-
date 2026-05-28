@@ -89,7 +89,11 @@ function shouldShowChartTick(index, total) {
 }
 
 function shouldShowChartValue(index, total) {
-    return total <= 16 || index === 0 || index === total - 1;
+    return total <= 16 || shouldShowChartTick(index, total);
+}
+
+function formatChartValue(value) {
+    return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
 function getActionLabel(action) {
@@ -519,6 +523,94 @@ export default function Admin() {
         );
     }
 
+    function renderLineChart(items, valueKey = "count", maxScale) {
+        if (!Array.isArray(items) || items.length === 0) {
+            return <p>Nėra duomenų.</p>;
+        }
+
+        const values = items.map((item) => Number(item?.[valueKey]) || 0);
+        const chartWidth = 320;
+        const chartHeight = 132;
+        const left = 8;
+        const right = 8;
+        const top = 18;
+        const bottom = 18;
+        const plotWidth = chartWidth - left - right;
+        const plotHeight = chartHeight - top - bottom;
+        const scaleMax = Math.max(1, Number(maxScale) || 0, ...values);
+        const plotTopPercent = (top / chartHeight) * 100;
+        const plotHeightPercent = (plotHeight / chartHeight) * 100;
+        const plotLeftPercent = (left / chartWidth) * 100;
+        const plotWidthPercent = (plotWidth / chartWidth) * 100;
+        const getX = (index) => items.length === 1
+            ? chartWidth / 2
+            : left + (index / (items.length - 1)) * plotWidth;
+        const getY = (value) => top + (1 - Math.min(value, scaleMax) / scaleMax) * plotHeight;
+        const getXPercent = (index) => items.length === 1
+            ? 50
+            : plotLeftPercent + (index / (items.length - 1)) * plotWidthPercent;
+        const getYPercent = (value) => plotTopPercent + (1 - Math.min(value, scaleMax) / scaleMax) * plotHeightPercent;
+        const linePoints = values.map((value, index) => `${getX(index)},${getY(value)}`).join(" ");
+        const areaPoints = `${left},${chartHeight - bottom} ${linePoints} ${chartWidth - right},${chartHeight - bottom}`;
+
+        return (
+            <div className="adminLineChart">
+                <div className="adminLineChartPlot" role="list">
+                    <svg
+                        className="adminLineChartSvg"
+                        viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+                        role="img"
+                        aria-label="Tendencijos grafikas"
+                        preserveAspectRatio="none"
+                    >
+                        <polyline className="adminLineChartGrid" points={`${left},${top} ${chartWidth - right},${top}`} />
+                        <polyline className="adminLineChartGrid" points={`${left},${chartHeight - bottom} ${chartWidth - right},${chartHeight - bottom}`} />
+                        <polygon className="adminLineChartArea" points={areaPoints} />
+                        <polyline className="adminLineChartLine" points={linePoints} />
+                    </svg>
+                    {values.map((value, index) => {
+                        const showValue = shouldShowChartValue(index, items.length);
+
+                        return (
+                            <span
+                                className={`adminLineChartPoint ${showValue ? "labeled" : ""}`}
+                                key={`${items[index]?.label}-${index}`}
+                                role="listitem"
+                                title={`${items[index]?.label}: ${formatChartValue(value)}`}
+                                aria-label={`${items[index]?.label}: ${formatChartValue(value)}`}
+                                style={{
+                                    "--pointX": `${getXPercent(index)}%`,
+                                    "--pointY": `${getYPercent(value)}%`,
+                                }}
+                            >
+                                {showValue ? (
+                                    <em className="adminLineChartValue">
+                                        {formatChartValue(value)}
+                                    </em>
+                                ) : null}
+                            </span>
+                        );
+                    })}
+                </div>
+                <div
+                    className="adminLineChartTicks"
+                    style={{ "--chartColumns": items.length }}
+                >
+                    {items.map((item, index) => {
+                        const showTick = shouldShowChartTick(index, items.length);
+                        return showTick ? (
+                            <small className="adminMiniChartTick" key={`${item.label}-${index}`}>
+                                {formatChartTickLabel(item.label)}
+                            </small>
+                        ) : (
+                            <span className="adminMiniChartTickSpacer" key={`${item.label}-${index}`} aria-hidden="true" />
+                        );
+                    })}
+                </div>
+            </div>
+        );
+    }
+
     function renderSectionHeader(title, description) {
         return (
             <div className="adminSectionHeader">
@@ -656,9 +748,9 @@ export default function Admin() {
                                 <div className="adminStatsInsights">
                                     {renderChartCard("Vartotojai per dieną", "30 d.", renderBarChart(charts.usersDaily))}
                                     {renderChartCard("Vartotojai per savaitę", "12 sav.", renderBarChart(charts.usersWeekly))}
-                                    {renderChartCard("Analizės per dieną", "30 d.", renderBarChart(charts.analysesDaily))}
+                                    {renderChartCard("Analizės per dieną", "30 d.", renderLineChart(charts.analysesDaily))}
                                     {renderChartCard("Analizės per savaitę", "12 sav.", renderBarChart(charts.analysesWeekly))}
-                                    {renderChartCard("Vidutinis balas laike", "30 d.", renderBarChart(charts.ratingDaily, "averageRating"))}
+                                    {renderChartCard("Vidutinis balas laike", "30 d.", renderLineChart(charts.ratingDaily, "averageRating", 10))}
                                     {renderChartCard("Free / Paid", `${stats.freePaidRatio?.paidPercent ?? 0}% paid`, (
                                         <>
                                             <div className="adminRatioBar">
