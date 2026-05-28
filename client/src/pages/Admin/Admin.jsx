@@ -89,9 +89,7 @@ function shouldShowChartTick(index, total) {
 }
 
 function shouldShowChartValue(index, total) {
-    if (total <= 16) return true;
-
-    return shouldShowChartTick(index, total);
+    return total <= 16 || index === 0 || index === total - 1;
 }
 
 function getActionLabel(action) {
@@ -481,7 +479,7 @@ export default function Admin() {
 
         return (
             <div
-                className="adminMiniChart"
+                className={`adminMiniChart ${items.length > 16 ? "dense" : ""}`}
                 role="list"
                 style={{ "--chartColumns": items.length }}
             >
