@@ -171,8 +171,8 @@
 }
 
 .adminMiniChartTick {
-    width: max-content;
-    max-width: 48px;
+    width: 42px;
+    max-width: 42px;
     justify-self: center;
     color: var(--login-subheader-text);
     font-size: 10px;
@@ -182,8 +182,9 @@
     text-overflow: ellipsis;
 }
 
-.adminMiniChartTick.muted {
-    visibility: hidden;
+.adminMiniChartTickSpacer {
+    width: 1px;
+    height: 1px;
 }
 
 .adminRatioBar {

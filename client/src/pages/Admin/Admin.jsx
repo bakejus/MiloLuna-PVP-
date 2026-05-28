@@ -82,10 +82,16 @@ function formatChartTickLabel(label) {
 }
 
 function shouldShowChartTick(index, total) {
-    if (total <= 10) return true;
+    if (total <= 8) return true;
     if (index === 0 || index === total - 1) return true;
 
     return index % 5 === 0;
+}
+
+function shouldShowChartValue(index, total) {
+    if (total <= 16) return true;
+
+    return shouldShowChartTick(index, total);
 }
 
 function getActionLabel(action) {
@@ -484,6 +490,7 @@ export default function Admin() {
                     const height = value > 0 ? Math.max(6, Math.round((value / maxValue) * 82)) : 2;
                     const label = formatChartTickLabel(item.label);
                     const showTick = shouldShowChartTick(index, items.length);
+                    const showValue = shouldShowChartValue(index, items.length);
 
                     return (
                         <div
@@ -497,12 +504,16 @@ export default function Admin() {
                                 className="adminMiniChartPlot"
                                 style={{ "--barHeight": `${height}%` }}
                             >
-                                {value > 0 && <em className="adminMiniChartValue">{value}</em>}
+                                {value > 0 && showValue && <em className="adminMiniChartValue">{value}</em>}
                                 <span className="adminMiniChartColumn" />
                             </div>
-                            <small className={`adminMiniChartTick ${showTick ? "" : "muted"}`}>
-                                {showTick ? label : ""}
-                            </small>
+                            {showTick ? (
+                                <small className="adminMiniChartTick">
+                                    {label}
+                                </small>
+                            ) : (
+                                <span className="adminMiniChartTickSpacer" aria-hidden="true" />
+                            )}
                         </div>
                     );
                 })}
