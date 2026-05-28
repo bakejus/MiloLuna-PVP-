@@ -82,11 +82,10 @@ function formatChartTickLabel(label) {
 }
 
 function shouldShowChartTick(index, total) {
-    if (total <= 14) return true;
+    if (total <= 10) return true;
     if (index === 0 || index === total - 1) return true;
 
-    const interval = total > 24 ? 5 : total > 14 ? 3 : 2;
-    return index % interval === 0;
+    return index % 5 === 0;
 }
 
 function getActionLabel(action) {
