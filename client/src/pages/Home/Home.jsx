@@ -26,7 +26,7 @@ export default function Home() {
                             type="button"
                             className="visualPlaceholder visualPreviewButton"
                             onClick={() => setIsPreviewOpen(true)}
-                            aria-label="Atidaryti AI asistento demonstraciją didesniame lange"
+                            aria-label="Atidaryti DI asistento demonstraciją didesniame lange"
                         >
                             {visualPreview}
                             <span className="visualPreviewHint">Padidinti</span>
@@ -37,7 +37,7 @@ export default function Home() {
                         <h2>Instrukcijos</h2>
                         <p>1. Paspauskite „Pradėti“, kad pereitumėte į pokalbio langą.</p>
                         <p>2. Įkelkite gyvūnų maisto pakuotės tekstą arba nuotrauką.</p>
-                        <p>3. AI asistentas išanalizuos sudėtį ir pateiks įvertinimą.</p>
+                        <p>3. DI asistentas išanalizuos sudėtį ir pateiks įvertinimą.</p>
                         <p>4. Matysite santrauką, rizikingus teiginius ir trūkstamą informaciją.</p>
                     </div>
                 </section>
@@ -59,7 +59,7 @@ export default function Home() {
                     className="visualModal"
                     role="dialog"
                     aria-modal="true"
-                    aria-label="AI asistento demonstracija"
+                    aria-label="DI asistento demonstracija"
                     onClick={() => setIsPreviewOpen(false)}
                 >
                     <div className="visualModalPanel" onClick={(event) => event.stopPropagation()}>
