@@ -63,6 +63,7 @@ describe("detailed analysis score baseline", () => {
                     {
                         name: "Saved kibble",
                         rating: 2,
+                        ratingReason: "Niežėjo oda",
                         components: ["chicken", "rice"],
                         addedAt: "2026-05-01T00:00:00.000Z",
                     },
@@ -73,6 +74,8 @@ describe("detailed analysis score baseline", () => {
         expect(products).toEqual([
             {
                 name: "Saved kibble",
+                ratingOutcome: "bad",
+                ratingReason: "Niežėjo oda",
                 components: ["chicken", "rice"],
                 addedAt: "2026-05-01T00:00:00.000Z",
                 petName: "Milo",

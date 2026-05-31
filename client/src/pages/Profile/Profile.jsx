@@ -54,6 +54,37 @@ function getWeightParts(weight) {
     };
 }
 
+function formatPetWeight(weight) {
+    const parts = getWeightParts(weight);
+    const labels = [];
+
+    if (parts.kg) {
+        labels.push(`${parts.kg} kg`);
+    }
+
+    if (parts.grams) {
+        labels.push(`${parts.grams} g`);
+    }
+
+    return labels.join(" ") || "Svoris nenurodytas";
+}
+
+function getPetTypeLabel(type) {
+    return type === "kate" ? "Katė" : "Šuo";
+}
+
+function getPetGenderLabel(gender) {
+    if (gender === "female") {
+        return "Patelė";
+    }
+
+    if (gender === "male") {
+        return "Patinas";
+    }
+
+    return "Lytis nenurodyta";
+}
+
 function buildWeightFromParts(currentWeight, part, value) {
     const currentParts = getWeightParts(currentWeight);
     const nextKg = part === "kg" ? value : currentParts.kg;
@@ -95,6 +126,118 @@ function createEmptyProduct() {
     return {
         name: "",
         rating: "",
+        ratingReason: "",
+        components: [],
+    };
+}
+
+function normalizeProductComponents(product) {
+    return Array.isArray(product?.components)
+        ? product.components.map((component) => String(component || "").trim()).filter(Boolean)
+        : [];
+}
+
+function getProductRating(product) {
+    const rating = Number(product?.rating);
+    return Number.isFinite(rating) ? rating : null;
+}
+
+function normalizeInsightKey(value) {
+    return String(value || "")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+}
+
+function getTopIngredientSignals(products, predicate) {
+    const stats = new Map();
+
+    products.forEach((product) => {
+        if (!predicate(product)) {
+            return;
+        }
+
+        const seenInProduct = new Set();
+        normalizeProductComponents(product).forEach((component) => {
+            const key = normalizeInsightKey(component);
+            if (!key || seenInProduct.has(key)) {
+                return;
+            }
+
+            seenInProduct.add(key);
+            const current = stats.get(key) || { label: component, count: 0 };
+            stats.set(key, {
+                label: current.label.length <= component.length ? current.label : component,
+                count: current.count + 1,
+            });
+        });
+    });
+
+    return [...stats.values()]
+        .sort((left, right) => right.count - left.count || left.label.localeCompare(right.label))
+        .slice(0, 5);
+}
+
+function formatSignalList(signals, fallback) {
+    const labels = (Array.isArray(signals) ? signals : [])
+        .map((signal) => String(signal?.label || "").trim())
+        .filter(Boolean)
+        .slice(0, 3);
+
+    if (labels.length === 0) {
+        return fallback;
+    }
+
+    if (labels.length === 1) {
+        return labels[0];
+    }
+
+    return `${labels.slice(0, -1).join(", ")} ir ${labels[labels.length - 1]}`;
+}
+
+function buildPetToleranceInsights(pet) {
+    const products = Array.isArray(pet?.products) ? pet.products : [];
+    const ratedProducts = products.filter((product) => getProductRating(product) !== null);
+    const goodProducts = ratedProducts.filter((product) => getProductRating(product) >= 7);
+    const badProducts = ratedProducts.filter((product) => getProductRating(product) <= 4);
+    const badSignals = getTopIngredientSignals(ratedProducts, (product) => getProductRating(product) <= 4);
+    const goodSignals = getTopIngredientSignals(ratedProducts, (product) => getProductRating(product) >= 7);
+    const badReasons = badProducts
+        .map((product) => String(product?.ratingReason || "").trim())
+        .filter(Boolean)
+        .slice(0, 3);
+    const goodReasons = goodProducts
+        .map((product) => String(product?.ratingReason || "").trim())
+        .filter(Boolean)
+        .slice(0, 3);
+    const preferredDiet = goodSignals.slice(0, 3).map((signal) => signal.label);
+    const avoidDiet = badSignals.slice(0, 3).map((signal) => signal.label);
+    const hasGoodSignal = preferredDiet.length > 0;
+    const hasBadSignal = avoidDiet.length > 0;
+    const overview = ratedProducts.length < 2
+        ? "Kol kas duomenų mažai, todėl įžvalgas verta laikyti pradinėmis."
+        : `Pagal įvertintus produktus geriau atrodo ${formatSignalList(goodSignals, "paprastesnės sudėtys")}, o atsargiau verta stebėti ${formatSignalList(badSignals, "pasikartojančius rizikos komponentus")}.`;
+
+    if (ratedProducts.length === 0) {
+        return null;
+    }
+
+    return {
+        ratedCount: ratedProducts.length,
+        goodCount: goodProducts.length,
+        badCount: badProducts.length,
+        badSignals,
+        goodSignals,
+        badReasons,
+        goodReasons,
+        preferredDiet,
+        avoidDiet,
+        overview,
+        confidenceHint: ratedProducts.length < 3
+            ? "Patikimumas dar ribotas: įvertinkite dar kelis produktus, kad kryptis būtų aiškesnė."
+            : "Kryptis sudaryta iš kelių įvertintų produktų ir gali padėti lyginti naujus pašarus.",
+        hasDietOverview: hasGoodSignal || hasBadSignal,
     };
 }
 
@@ -118,6 +261,8 @@ function mapUserToForm(user) {
                     ? pet.products.map((product) => ({
                         name: product?.name || "",
                         rating: product?.rating ?? "",
+                        ratingReason: product?.ratingReason || "",
+                        components: normalizeProductComponents(product),
                     }))
                     : [],
                 allergiesInput: Array.isArray(pet.allergies) ? pet.allergies.join(", ") : "",
@@ -161,6 +306,8 @@ function normalizeFormForCompare(form) {
                         rating: product.rating === "" || product.rating === null || typeof product.rating === "undefined"
                             ? null
                             : Number(product.rating),
+                        ratingReason: String(product.ratingReason || "").trim(),
+                        components: normalizeProductComponents(product),
                     }))
                     : [],
             }))
@@ -217,6 +364,7 @@ export default function Profile() {
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [imageError, setImageError] = useState(false);
     const [imageVersion, setImageVersion] = useState(Date.now());
+    const [activePetIndex, setActivePetIndex] = useState(null);
 
     async function handleProfileImageChange(event) {
         const file = event.target.files?.[0];
@@ -275,6 +423,16 @@ export default function Profile() {
         setForm(mapUserToForm(storedUser));
     }, []);
 
+    useEffect(() => {
+        if (activePetIndex === null) {
+            return;
+        }
+
+        if (!form.hasPets || activePetIndex >= form.pets.length) {
+            setActivePetIndex(null);
+        }
+    }, [activePetIndex, form.hasPets, form.pets.length]);
+
     const initialComparable = useMemo(() => normalizeFormForCompare(mapUserToForm(user)), [user]);
     const currentComparable = useMemo(() => normalizeFormForCompare(form), [form]);
 
@@ -319,11 +477,13 @@ export default function Profile() {
     }
 
     function addPet() {
+        const nextIndex = form.pets.length;
         setForm((prev) => ({
             ...prev,
             hasPets: true,
             pets: [...prev.pets, createEmptyPet("suo")],
         }));
+        setActivePetIndex(nextIndex);
     }
 
     function addProduct(petIndex) {
@@ -346,6 +506,7 @@ export default function Profile() {
                 pets: nextPets,
             };
         });
+        setActivePetIndex(null);
     }
 
     function removeProduct(petIndex, productIndex) {
@@ -413,6 +574,11 @@ export default function Profile() {
                             return;
                         }
                     }
+
+                    if (String(product.ratingReason || "").trim().length > 700) {
+                        setError("Produkto įvertinimo priežastis negali viršyti 700 simbolių.");
+                        return;
+                    }
                 }
             }
         }
@@ -454,6 +620,8 @@ export default function Profile() {
                                 rating: product.rating === "" || product.rating === null || typeof product.rating === "undefined"
                                     ? null
                                     : Number(product.rating),
+                                ratingReason: String(product.ratingReason || "").trim(),
+                                components: normalizeProductComponents(product),
                             }))
                             : [],
                     }))
@@ -692,13 +860,14 @@ export default function Profile() {
                             <button
                                 type="button"
                                 className={`profileToggleBtn ${!form.hasPets ? "active" : ""}`}
-                                onClick={() =>
+                                onClick={() => {
+                                    setActivePetIndex(null);
                                     setForm((prev) => ({
                                         ...prev,
                                         hasPets: false,
                                         pets: [],
-                                    }))
-                                }
+                                    }));
+                                }}
                             >
                                 Neturiu
                             </button>
@@ -707,17 +876,78 @@ export default function Profile() {
 
                     {form.hasPets && (
                         <div className="profilePetsList">
-                            {form.pets.map((pet, index) => (
+                            <div className="profilePetSummaryGrid">
+                                {form.pets.map((pet, index) => {
+                                    const toleranceInsights = buildPetToleranceInsights(pet);
+                                    const productCount = Array.isArray(pet.products) ? pet.products.length : 0;
+                                    const displayName = String(pet.name || "").trim() || `Augintinis #${index + 1}`;
+
+                                    return (
+                                        <button
+                                            key={`summary-${index}`}
+                                            type="button"
+                                            className="profilePetSummaryCard"
+                                            onClick={() => setActivePetIndex(index)}
+                                        >
+                                            <span className="profilePetSummaryTitle">{displayName}</span>
+                                            <span className="profilePetSummaryMeta">
+                                                {getPetTypeLabel(pet.type)} · {getPetGenderLabel(pet.gender)}
+                                            </span>
+                                            <span className="profilePetSummaryMeta">{formatPetWeight(pet.weight)}</span>
+                                            <span className="profilePetSummaryFooter">
+                                                <span>{productCount} produktai</span>
+                                                <span>{toleranceInsights?.ratedCount || 0} įvertinti</span>
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+
+                                <button type="button" className="profilePetSummaryCard profilePetSummaryAddCard" onClick={addPet}>
+                                    <span className="profilePetSummaryTitle">+ Pridėti augintinį</span>
+                                    <span className="profilePetSummaryMeta">Atidarys augintinio kortelę</span>
+                                </button>
+                            </div>
+
+                            {activePetIndex !== null && form.pets[activePetIndex] && (
+                                <div
+                                    className="profilePetDetailOverlay"
+                                    role="dialog"
+                                    aria-modal="true"
+                                    aria-label="Augintinio informacija"
+                                    onClick={(event) => {
+                                        if (event.target === event.currentTarget) {
+                                            setActivePetIndex(null);
+                                        }
+                                    }}
+                                >
+                                    <div className="profilePetDetailModal" onClick={(event) => event.stopPropagation()}>
+                            {form.pets.map((pet, index) => {
+                                if (index !== activePetIndex) {
+                                    return null;
+                                }
+
+                                const toleranceInsights = buildPetToleranceInsights(pet);
+
+                                return (
                                 <div key={index} className="profilePetCard">
                                     <div className="profilePetCardHeader">
                                         <h3>Augintinis #{index + 1}</h3>
-                                        <button
-                                            type="button"
-                                            className="profileRemovePetBtn"
-                                            onClick={() => removePet(index)}
-                                        >
-                                            Pašalinti
-                                        </button>
+                                        <div className="profilePetCardHeaderActions">
+                                            <button
+                                                type="button"
+                                                className="profileRemovePetBtn"
+                                                onClick={() => setActivePetIndex(null)}
+                                            >
+                                                Uždaryti
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="profileRemovePetBtn"
+                                                onClick={() => removePet(index)}
+                                            >
+                                                Pašalinti
+                                            </button>
+                                        </div>
                                     </div>
                                     <p className="profileRequiredHint">* būtina. Gimimo datą ir kitus laukus galite palikti tuščius, jei informacijos nėra arba ji neaiški.</p>
 
@@ -850,11 +1080,89 @@ export default function Profile() {
                                         </div>
                                     </div>
 
+                                    {toleranceInsights && (
+                                        <div className="profileToleranceCard">
+                                            <div className="profileToleranceHeader">
+                                                <h4>Toleravimo įžvalgos</h4>
+                                                <span>{toleranceInsights.ratedCount} įvertinti produktai</span>
+                                            </div>
+                                            <p>
+                                                {toleranceInsights.badCount > 0
+                                                    ? `Žemiau įvertinti produktai: ${toleranceInsights.badCount}.`
+                                                    : "Žemai įvertintų produktų dar nėra."}{" "}
+                                                {toleranceInsights.goodCount > 0
+                                                    ? `Geriau įvertinti produktai: ${toleranceInsights.goodCount}.`
+                                                    : "Gerai įvertintų produktų dar nėra."}
+                                            </p>
+
+                                            <div className="profileDietOverview">
+                                                <div>
+                                                    <h5>Trumpa mitybos kryptis</h5>
+                                                    <p>{toleranceInsights.overview}</p>
+                                                    <span>{toleranceInsights.confidenceHint}</span>
+                                                </div>
+
+                                                {toleranceInsights.hasDietOverview && (
+                                                    <div className="profileDietOverviewPills">
+                                                        {toleranceInsights.preferredDiet.map((signal) => (
+                                                            <span key={`prefer-${signal}`} className="prefer">Rinktis: {signal}</span>
+                                                        ))}
+                                                        {toleranceInsights.avoidDiet.map((signal) => (
+                                                            <span key={`avoid-${signal}`} className="avoid">Stebėti: {signal}</span>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {(toleranceInsights.badSignals.length > 0 || toleranceInsights.goodSignals.length > 0) && (
+                                                <div className="profileToleranceGrid">
+                                                    {toleranceInsights.badSignals.length > 0 && (
+                                                        <div>
+                                                            <h5>Galimi netoleravimo signalai</h5>
+                                                            <ul>
+                                                                {toleranceInsights.badSignals.map((signal) => (
+                                                                    <li key={`bad-${signal.label}`}>
+                                                                        {signal.label}
+                                                                        {signal.count > 1 ? ` (${signal.count} kart.)` : ""}
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        </div>
+                                                    )}
+
+                                                    {toleranceInsights.goodSignals.length > 0 && (
+                                                        <div>
+                                                            <h5>Galimai geriau toleruojami komponentai</h5>
+                                                            <ul>
+                                                                {toleranceInsights.goodSignals.map((signal) => (
+                                                                    <li key={`good-${signal.label}`}>
+                                                                        {signal.label}
+                                                                        {signal.count > 1 ? ` (${signal.count} kart.)` : ""}
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+
+                                            {(toleranceInsights.badReasons.length > 0 || toleranceInsights.goodReasons.length > 0) && (
+                                                <div className="profileToleranceReasons">
+                                                    {toleranceInsights.badReasons.length > 0 && (
+                                                        <p><strong>Blogesnės reakcijos:</strong> {toleranceInsights.badReasons.join("; ")}</p>
+                                                    )}
+                                                    {toleranceInsights.goodReasons.length > 0 && (
+                                                        <p><strong>Geresnės reakcijos:</strong> {toleranceInsights.goodReasons.join("; ")}</p>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
                                     <div className="profileNestedProductsSection">
                                         <div className="profileProductsHeader">
                                             <div>
                                                 <h4>Šio augintinio produktai</h4>
-                                                <p>Čia saugomi produktai, susieti su šiuo augintiniu. Įvertinimą galite pridėti vėliau.</p>
                                             </div>
 
                                             <button
@@ -870,7 +1178,7 @@ export default function Profile() {
                                             {Array.isArray(pet.products) && pet.products.length > 0 ? (
                                                 pet.products.map((product, productIndex) => (
                                                     <div key={productIndex} className="profileNestedProductCard">
-                                                        <div className="profilePetCardHeader">
+                                                        <div className="profileNestedProductHeader">
                                                             <h5>Produktas #{productIndex + 1}</h5>
                                                             <button
                                                                 type="button"
@@ -881,8 +1189,8 @@ export default function Profile() {
                                                             </button>
                                                         </div>
 
-                                                        <div className="profileGridTwo">
-                                                            <div className="profileFieldGroup profileFieldGroupFull">
+                                                        <div className="profileProductCompactGrid">
+                                                            <div className="profileFieldGroup profileProductNameField">
                                                                 <label className="profileLabel">Pavadinimas</label>
                                                                 <input
                                                                     className="profileInput"
@@ -906,6 +1214,29 @@ export default function Profile() {
                                                                     ))}
                                                                 </select>
                                                             </div>
+
+                                                            <div className="profileFieldGroup profileFieldGroupFull">
+                                                                <label className="profileLabel">Kodėl toks įvertinimas?</label>
+                                                                <textarea
+                                                                    className="profileInput profileTextarea"
+                                                                    rows={2}
+                                                                    maxLength={700}
+                                                                    value={product.ratingReason || ""}
+                                                                    onChange={(e) => updateProduct(index, productIndex, "ratingReason", e.target.value)}
+                                                                    placeholder="Pvz. niežėjo oda, pagerėjo virškinimas, nepatiko skonis..."
+                                                                />
+                                                            </div>
+
+                                                            {normalizeProductComponents(product).length > 0 && (
+                                                                <div className="profileFieldGroup profileFieldGroupFull">
+                                                                    <label className="profileLabel">Komponentai iš analizės</label>
+                                                                    <div className="profileComponentPills">
+                                                                        {normalizeProductComponents(product).map((component) => (
+                                                                            <span key={component}>{component}</span>
+                                                                        ))}
+                                                                    </div>
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 ))
@@ -917,11 +1248,11 @@ export default function Profile() {
                                         </div>
                                     </div>
                                 </div>
-                            ))}
-
-                            <button type="button" className="profileAddPetBtn" onClick={addPet}>
-                                + Pridėti augintinį
-                            </button>
+                                );
+                            })}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     )}
                 </section>

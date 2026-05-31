@@ -86,6 +86,7 @@ const AnalysisSchema = new mongoose.Schema(
             name: { type: String, default: "" },
             components: { type: [String], default: [] },
             rating: { type: Number, min: 1, max: 10, default: null },
+            ratingReason: { type: String, default: "", trim: true, maxlength: 700 },
             petScope: { type: String, enum: ["none", "all", "custom"], default: "all" },
             selectedPetIndexes: { type: [String], default: [] },
             savedAt: { type: Date, default: null },

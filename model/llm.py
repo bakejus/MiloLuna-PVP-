@@ -58,6 +58,11 @@ class Pet(BaseModel):
 class SavedProduct(BaseModel):
     name: str = Field(description="Saved product name from the user's personal list")
     components: List[str] = Field(default_factory=list, description="Known product components from the user's personal list")
+    ratingOutcome: Literal["good", "bad", "neutral", "unrated"] = Field(
+        default="unrated",
+        description="Compact user reaction outcome derived from their product rating",
+    )
+    ratingReason: str = Field(default="", description="Short user-provided reason for the product rating")
     petName: str = Field(default="", description="Pet name associated with the saved product")
     petType: str = Field(default="", description="Pet type associated with the saved product")
     addedAt: Optional[str] = Field(default=None, description="Optional ISO date when the product was saved")
@@ -129,7 +134,7 @@ class AnalysisResponse(BaseModel):
     title: str = Field(description="Non-empty product title or name (e.g. 'Whiskas Cat Food')")
     components: List[str] = Field(
         default_factory=list,
-        description="Main product components or ingredients as short list strings",
+        description="Label-level product composition ingredients/components as short list strings",
     )
     confidence: Literal["low", "medium", "high"] = Field(
         description="How sure the model is about its analysis based on the provided text and internal document support, not how dangerous the product is",
@@ -174,7 +179,7 @@ Nenaudok jokių kitų šaltinių. Jei informacijos nepakanka, tai aiškiai parod
 
 SVARBU:
 - Atsakyk tik lietuviškai ir grąžink tik JSON pagal schemą.
-- `title` turi būti netuščias produkto pavadinimas ar aiški apibendrinta pozicija.
+- `title` turi būti netuščias, užbaigtas produkto pavadinimas ar aiški apibendrinta pozicija. Nekirpk pavadinimo sakinio viduryje, nepalik jo pasibaigiančio jungtukais kaip "ir", "su", "and", "with" ar neuždarytu skliaustu.
 - `confidence` reiškia, kiek modelis užtikrintas savo analize, o ne kiek produktas saugus:
   `high` = pakanka aiškaus pagrindo iš teksto ar dokumentų bazės;
   `medium` = dalis išvadų pagrįstos, bet trūksta konteksto;
@@ -187,12 +192,12 @@ SVARBU:
 - Vertindamas nuskenuotą maistą, konkrečiai palygink sudėtį ir analitines sudedamąsias dalis su kiekvieno augintinio profiliu: rūšimi, veisle, amžiumi, svoriu, alergijomis, netoleravimais ir ligomis.
 - Jei sudėtyje ar prieduose yra ingredientas, kuris gali būti netinkamas konkrečiam augintiniui, įrašyk tai į to augintinio `pet_assessments[].warnings`, net jei bendrame produkto teiginių sąraše tai nėra atskiras `claim`.
 - Jei maistas pagal etiketę skirtas kitai rūšiai, gyvenimo etapui ar specialiai būklei nei pateiktas augintinis, aiškiai pažymėk tai konkretaus augintinio `warnings`.
-- Jei pateikti vartotojo išsaugoti produktai, naudok juos tik kaip trumpą asmeninį kontekstą, ar naujas produktas panašus į anksčiau išsaugotus.
+- Jei pateikti vartotojo išsaugoti produktai, naudok juos kaip trumpą asmeninį reakcijų kontekstą: palygink naujo produkto komponentus su anksčiau gerai arba blogai įvertintais produktais ir vartotojo nurodytomis priežastimis.
 - Pirmiausia surask ir atskirai įvertink etiketės sudėties dalis: `Sudėtis`, `Sudedamosios dalys`, `Analitinės sudedamosios dalys`, `Maistiniai priedai`, `Ingredients`, `Composition`, `Analytical constituents`, `Additives`.
 - Jei OCR tekste yra daug kalbų, prioritetą teik lietuviškiems ir angliškiems sudėties blokams. Kitų kalbų pasikartojančius blokus naudok tik tada, kai nėra lietuviško ar angliško atitikmens.
 - Visada tikrink sudėties procentus ir formuluotes. Jei priekinis ar rinkodaros teiginys mini konkretų ingredientą, gyvūninį baltymą ar procentą, palygink jį su sudėtimi ir pažymėk riziką, kai procentas neaiškus, taikomas plačiai kategorijai, paslėptas tarp šalutinių produktų, arba gali perdėti realų ingrediento kiekį.
 - Neapsiribok rinkodaros frazėmis: vertink ingredientų eiliškumą, įvardytų gyvūninių ingredientų procentus, miglotas kategorijas, šalutinius produktus, augalinius užpildus, cukrus, priedus ir analitines sudedamąsias dalis.
-- `components` grąžink trumpą pagrindinių produkto komponentų (sudedamųjų dalių/ingredientų) sąrašą (maždaug 3-10 elementų, jei įmanoma). Jei etiketėje pateiktas procentas, išsaugok jį trumpai, pvz. "kiauliena 50%", "vištiena 4%", "kvietinės kruopos".
+- `components` turi būti ne rinkodaros santrauka, o kuo tikslesnis etiketės sudėties komponentų sąrašas. Iš `Sudėtis` / `Ingredients` / `Composition` bloko grąžink maždaug 8-18 atskirų ingredientų ar komponentų, jei jie matomi: gyvūninius šaltinius, šalutinius produktus, grūdus/krakmolus, daržoves, riebalus/aliejus, mineralus, cukrus, skaidulų šaltinius ir aiškiai įvardytus priedus. Jei etiketėje pateiktas procentas, išsaugok jį trumpai, pvz. "kiauliena 50%", "vištiena 4%", "kvietinės kruopos". Nesujunk visko į vieną plačią kategoriją, jei tekste matomi smulkesni komponentai.
 - `summary` pateik labai trumpai, 1-2 sakiniais, daugiausia apie patį produktą, etiketės aiškumą, sudėtį ir pagrindines bendras rizikas. Nerašyk ten, ar produktas tinka konkrečiam augintiniui; tai turi būti `pet_assessments[].warnings`.
 - `pet_assessments` lauke grąžink po vieną elementą kiekvienam pateiktam augintiniui ta pačia tvarka, išlaikant tą patį `name` ir `type`.
 - Į `pet_assessments[].warnings` dėk tik tam konkrečiam augintiniui taikomas rizikas, neatitikimus ar netinkamumą.
@@ -261,7 +266,7 @@ def build_prompt(req: AnalyzeRequest, text: str) -> str:
     VARTOTOJO IŠSAUGOTI PRODUKTAI:
     {json.dumps(saved_products_context, ensure_ascii=False, indent=2)}
 
-    Naudok šį sąrašą tik kaip trumpą asmeninį kontekstą. Bendrą produkto panašumą gali trumpai paminėti `summary`, o konkrečiam augintiniui aktualias pastabas dėk į jo `pet_assessments[].warnings`.
+    Naudok šį sąrašą tik kaip trumpą asmeninį reakcijų kontekstą. Jei naujas produktas dalijasi komponentais su blogai įvertintais produktais, konkrečiam augintiniui aktualią riziką dėk į jo `pet_assessments[].warnings`. Jei panašumas yra bendras produkto lygio pastebėjimas, paminėk jį trumpai `summary`.
     """
 
     if req.detailLevel == "full" and req.existingClaims:

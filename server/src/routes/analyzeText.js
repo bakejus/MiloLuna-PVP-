@@ -998,8 +998,96 @@ function buildAnalysisTitle(...candidates) {
     }
 
     const words = sourceText.split(/\s+/).filter(Boolean);
-    const shortTitle = words.slice(0, 6).join(" ");
-    return shortTitle;
+    let shortTitle = words.slice(0, 12).join(" ");
+
+    while (/\b(ir|su|bei|and|with)$/i.test(shortTitle) && shortTitle.split(/\s+/).length > 1) {
+        shortTitle = shortTitle.split(/\s+/).slice(0, -1).join(" ");
+    }
+
+    if ((shortTitle.match(/\(/g) || []).length > (shortTitle.match(/\)/g) || []).length) {
+        shortTitle = shortTitle.replace(/\s*\([^()]*$/g, "").trim();
+    }
+
+    return shortTitle.replace(/\s+[,;/(-]*$/g, "").trim();
+}
+
+function cleanExtractedComponent(value) {
+    return String(value || "")
+        .replace(/^(sudėtis|sudetis|sudedamosios dalys|ingredients|composition|constituents|additives|priedai)\s*[:.-]?\s*/i, "")
+        .replace(/\s+/g, " ")
+        .replace(/^[\s:;,.•*-]+|[\s:;,.•*-]+$/g, "")
+        .trim();
+}
+
+function extractComponentsFromLabelText(text) {
+    const normalizedText = String(text || "")
+        .replace(/\r/g, "\n")
+        .replace(/[|•·]/g, "\n")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    if (!normalizedText) {
+        return [];
+    }
+
+    const lowerText = normalizedText.toLowerCase();
+    const startMatches = [
+        "sudedamosios dalys",
+        "sudėtis",
+        "sudetis",
+        "ingredients",
+        "composition",
+    ]
+        .map((marker) => ({ marker, index: lowerText.indexOf(marker) }))
+        .filter((item) => item.index >= 0)
+        .sort((left, right) => left.index - right.index);
+
+    const startIndex = startMatches[0]?.index ?? -1;
+    if (startIndex < 0) {
+        return [];
+    }
+
+    const endMarkers = [
+        "analitinės sudedamosios",
+        "analitines sudedamosios",
+        "analytical constituents",
+        "maistiniai priedai",
+        "technologiniai priedai",
+        "additives",
+        "šėrimo rekomendacijos",
+        "serimo rekomendacijos",
+        "feeding guide",
+        "best before",
+        "laikyti",
+    ];
+    const afterStart = normalizedText.slice(startIndex);
+    const lowerAfterStart = afterStart.toLowerCase();
+    const endIndex = endMarkers
+        .map((marker) => lowerAfterStart.indexOf(marker, 8))
+        .filter((index) => index > 0)
+        .sort((left, right) => left - right)[0];
+    const compositionText = afterStart.slice(0, endIndex > 0 ? endIndex : Math.min(afterStart.length, 1400));
+
+    const candidates = compositionText
+        .replace(/[()]/g, ", ")
+        .split(/[,;\n]/)
+        .map(cleanExtractedComponent)
+        .filter((component) => {
+            const normalized = component.toLowerCase();
+            return component.length >= 2 &&
+                component.length <= 90 &&
+                !/^(ir|and|with|su|bei)$/i.test(component) &&
+                !/\b(analitin|constituent|baltymai|riebalai|ląsteliena|lasteliena|pelenai|drėgmė|dregme|kcal|vitaminas|vitamin)\b/i.test(normalized);
+        });
+
+    return uniqueStringList(candidates).slice(0, 18);
+}
+
+function mergeAnalysisComponents(modelComponents, text) {
+    return uniqueStringList([
+        ...(Array.isArray(modelComponents) ? modelComponents : []),
+        ...extractComponentsFromLabelText(text),
+    ]).slice(0, 18);
 }
 
 function collectRatedProductsFromPets(pets, selectedPetIndexes = []) {
@@ -1022,9 +1110,19 @@ function collectRatedProductsFromPets(pets, selectedPetIndexes = []) {
             if (!name) {
                 return;
             }
+            const rating = Number(product?.rating);
+            const ratingOutcome = !Number.isFinite(rating)
+                ? "unrated"
+                : rating >= 7
+                    ? "good"
+                    : rating <= 4
+                        ? "bad"
+                        : "neutral";
 
             result.push({
                 name,
+                ratingOutcome,
+                ratingReason: String(product?.ratingReason || "").trim().slice(0, 300),
                 components: Array.isArray(product?.components)
                     ? product.components.map((component) => String(component || "").trim()).filter(Boolean)
                     : [],
@@ -1234,11 +1332,15 @@ async function analyzeText(text, petInfo, options = {}) {
     }
 
     // Limit savedProducts to the most recent 5 entries to avoid sending too much data to the model.
-    // Numeric user ratings are intentionally omitted; analysis scores are calculated server-side.
+    // Numeric user ratings are intentionally omitted; compact reaction outcomes keep the model context small.
     const limitedSavedProducts = (Array.isArray(savedProducts) ? savedProducts.slice() : [])
         .map((p) => {
             return {
                 name: String(p?.name || "").trim(),
+                ratingOutcome: ["good", "bad", "neutral", "unrated"].includes(p?.ratingOutcome)
+                    ? p.ratingOutcome
+                    : "unrated",
+                ratingReason: String(p?.ratingReason || "").trim().slice(0, 300),
                 components: Array.isArray(p?.components)
                     ? p.components.map((c) => String(c || "").trim()).filter(Boolean)
                     : [],
@@ -1275,6 +1377,7 @@ async function analyzeText(text, petInfo, options = {}) {
 
     const data = JSON.parse(modelText);
 
+    data.components = mergeAnalysisComponents(data.components, text);
     data.claims = stabilizeClaims(data.claims, existingClaims, text, maxClaims);
     data.sources = normalizeSources(data.sources);
     data.pet_assessments = normalizePetAssessments(data.pet_assessments, petInfo);
