@@ -57,7 +57,9 @@ class Pet(BaseModel):
 
 class SavedProduct(BaseModel):
     name: str = Field(description="Saved product name from the user's personal list")
-    rating: int = Field(ge=1, le=10, description="How well the product suited the animal according to the user")
+    components: List[str] = Field(default_factory=list, description="Known product components from the user's personal list")
+    petName: str = Field(default="", description="Pet name associated with the saved product")
+    petType: str = Field(default="", description="Pet type associated with the saved product")
     addedAt: Optional[str] = Field(default=None, description="Optional ISO date when the product was saved")
 
 
@@ -129,11 +131,6 @@ class AnalysisResponse(BaseModel):
         default_factory=list,
         description="Main product components or ingredients as short list strings",
     )
-    rating: int = Field(
-        ge=1,
-        le=10,
-        description="Overall reliability rating from 1 to 10, where 1 means very risky/unreliable and 10 means clear, well-supported, and low-risk",
-    )
     confidence: Literal["low", "medium", "high"] = Field(
         description="How sure the model is about its analysis based on the provided text and internal document support, not how dangerous the product is",
     )
@@ -178,10 +175,6 @@ Nenaudok jokių kitų šaltinių. Jei informacijos nepakanka, tai aiškiai parod
 SVARBU:
 - Atsakyk tik lietuviškai ir grąžink tik JSON pagal schemą.
 - `title` turi būti netuščias produkto pavadinimas ar aiški apibendrinta pozicija.
-- `rating` yra bendras patikimumo ir pagrįstumo balas nuo 1 iki 10:
-  1 = labai rizikingas, klaidinantis, menkai pagrįstas ar augintiniui netinkamas;
-  10 = aiškus, nuoseklus, gerai pagrįstas ir mažai rizikų keliantis.
-- Mažink `rating`, jei yra klaidinančių teiginių, sudėties neaiškumų, trūksta svarbios informacijos arba yra pet-specific rizikų. Kelti `rating` galima tik kai tekstas aiškus, konkretus ir be reikšmingų rizikos signalų.
 - `confidence` reiškia, kiek modelis užtikrintas savo analize, o ne kiek produktas saugus:
   `high` = pakanka aiškaus pagrindo iš teksto ar dokumentų bazės;
   `medium` = dalis išvadų pagrįstos, bet trūksta konteksto;
@@ -191,8 +184,7 @@ SVARBU:
 - `breed` yra svarbus: skirtingos veislės gali skirtingai toleruoti ar pasisavinti tą patį maistą, todėl gali būti, kad tas pats produktas vienai veislei tinka geriau nei kitai.
 - Jei pagal tekstą, sudėtį ar dokumentų bazę įmanoma, atsižvelk į veislės ypatumus, paveldimas jautrumo rizikas, žinomus virškinimo ar alergijų modelius, ir aiškiai paminėk tai `summary` arba `warnings` laukuose.
 - Jei pateikta kelių augintinių informacija, kiekvieną augintinį vertink atskirai.
-- Jei pateikti vartotojo išsaugoti produktai, juos naudok kaip asmeninę istoriją: atsižvelk, ar naujas produktas panašus į anksčiau įvertintus, ir į jų įvertinimus, kai formuoji `rating` bei `summary`.
-- `summary` pateik aukšto lygio 2-3 sakiniais: bendras įvertinimas ir, jei aktualu, ar produktas tinka pateiktiems augintiniams. Neperkelk ten ilgų ingredientų, alergijų ar pasikartojančių rizikų sąrašų.
+- Jei pateikti vartotojo išsaugoti produktai, naudok juos tik kaip trumpą asmeninį kontekstą, ar naujas produktas panašus į anksčiau išsaugotus.
 - `components` grąžink trumpą pagrindinių produkto komponentų (sudedamųjų dalių/ingredientų) sąrašą (maždaug 3-10 elementų, jei įmanoma). Kiekvienas elementas turi būti trumpas pavadinimas, pvz. "vištiena", "kvietinės kruopos", "žuvies riebalai".
 - `summary` pateik aukšto lygio 2-3 sakiniais: bendras įvertinimas ir, jei aktualu, ar produktas tinka pateiktiems augintiniams. Neperkelk ten ilgų ingredientų, alergijų ar pasikartojančių rizikų sąrašų.
 - `pet_assessments` lauke grąžink po vieną elementą kiekvienam pateiktam augintiniui ta pačia tvarka, išlaikant tą patį `name` ir `type`.
@@ -256,16 +248,10 @@ def build_prompt(req: AnalyzeRequest, text: str) -> str:
         ]
         prompt += f"""
 
-    VARTOTOJO IŠSAUGOTI PRODUKTAI IR JŲ ĮVERTINIMAI:
+    VARTOTOJO IŠSAUGOTI PRODUKTAI:
     {json.dumps(saved_products_context, ensure_ascii=False, indent=2)}
 
-    Atsižvelk į šiuos įvertinimus kaip į asmeninę augintinio istoriją.
-
-    SPECIALI INSTRUKCIJA DĖL ISTORINIŲ ĮVERTINIMŲ:
-    - Jei matote, kad tarp pateiktų išsaugotų produktų yra elementų su žemu vartotojo įvertinimu (pvz. <= 2), ir tie produktai yra panašūs į nagrinėjamą produktą (pvz. dalinasi pavadinimo dalimis arba turi sutampančių pagrindinių komponentų), ATSIŽVELGKITE į tai kai formuojate galutinį `rating`.
-    - Konkrečiai: sumažinkite `rating` adekvačiai atsižvelgdami į istorinius žemus įvertinimus. Jei bent vienas labai žemas įvertinimas randamas už panašų produktą, galite sumažinti `rating` keliais punktais (pvz. 1–3), priklausomai nuo panašumo ir kiekio.
-    - Nurodykite šią korekciją `summary` lauke NATŪRALIU, žmogaus stiliumi. Nerašykite šablono – rašykite kaip žmogus, kuris žino vartotojo istoriją. Pvz.: "Pastebėjau, kad šie produktai panašūs į anksčiau žemai įvertintus, todėl vertinimas sumažintas." arba "Gali būti rizikinga – vartotojas turėjo neigiamą patirtį su panašiu produktu iš tos pačios linijos."
-    - NEATLIKITE papildomų server-side pakeitimų; ši korekcija turi būti atlikta čia, modelio atsakyme.
+    Naudok šį sąrašą tik kaip trumpą asmeninį kontekstą panašumams paminėti `summary` arba `warnings` laukuose, jei tai tikrai aktualu.
     """
 
     if req.detailLevel == "full" and req.existingClaims:
@@ -1170,7 +1156,6 @@ async def analyze(req: AnalyzeRequest):
     if not text:
         return AnalysisResponse(
             title="Nežinomas produktas",
-            rating=1,
             confidence="low",
             detail_level=req.detailLevel,
             summary="Nepateiktas tekstas analizei.",
@@ -1209,7 +1194,6 @@ async def analyze(req: AnalyzeRequest):
         if is_503:
             return AnalysisResponse(
                 title="Nežinomas produktas",
-                rating=1,
                 confidence="low",
                 detail_level=req.detailLevel,
                 summary="Analizė laikinai nepavyko, nes Gemini modelis šiuo metu yra perkrautas.",
@@ -1221,7 +1205,6 @@ async def analyze(req: AnalyzeRequest):
 
         return AnalysisResponse(
             title="Nežinomas produktas",
-            rating=1,
             confidence="low",
             detail_level=req.detailLevel,
             summary="Analizė nepavyko dėl modelio arba File Search klaidos.",

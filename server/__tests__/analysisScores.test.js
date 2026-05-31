@@ -1,5 +1,6 @@
 const {
     applyScoreBaselineToDetailedAnalysis,
+    collectRatedProductsFromPets,
     normalizeScoreBaseline,
 } = require("../src/routes/analyzeText");
 
@@ -51,5 +52,33 @@ describe("detailed analysis score baseline", () => {
         expect(result.rating).toBe(8);
         expect(result.pet_assessments.map((pet) => pet.compatibility_score)).toEqual([6, 7]);
         expect(result.allergen_check.pets.map((pet) => pet.compatibility_score)).toEqual([6, 7]);
+    });
+
+    test("omits numeric user ratings from saved product model context", () => {
+        const products = collectRatedProductsFromPets([
+            {
+                name: "Milo",
+                type: "suo",
+                products: [
+                    {
+                        name: "Saved kibble",
+                        rating: 2,
+                        components: ["chicken", "rice"],
+                        addedAt: "2026-05-01T00:00:00.000Z",
+                    },
+                ],
+            },
+        ]);
+
+        expect(products).toEqual([
+            {
+                name: "Saved kibble",
+                components: ["chicken", "rice"],
+                addedAt: "2026-05-01T00:00:00.000Z",
+                petName: "Milo",
+                petType: "suo",
+            },
+        ]);
+        expect(products[0]).not.toHaveProperty("rating");
     });
 });

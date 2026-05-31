@@ -1023,15 +1023,8 @@ function collectRatedProductsFromPets(pets, selectedPetIndexes = []) {
                 return;
             }
 
-            const rating = Number(product?.rating);
-            if (!Number.isFinite(rating) || rating < 1 || rating > 10) {
-                return;
-            }
-
             result.push({
                 name,
-                rating,
-
                 components: Array.isArray(product?.components)
                     ? product.components.map((component) => String(component || "").trim()).filter(Boolean)
                     : [],
@@ -1238,21 +1231,21 @@ async function analyzeText(text, petInfo, options = {}) {
         return buildUnusableInputAnalysis(detailLevel, inputQualityIssue);
     }
 
-    // Limit savedProducts to the most recent 5 entries to avoid sending too much data to the model
+    // Limit savedProducts to the most recent 5 entries to avoid sending too much data to the model.
+    // Numeric user ratings are intentionally omitted; analysis scores are calculated server-side.
     const limitedSavedProducts = (Array.isArray(savedProducts) ? savedProducts.slice() : [])
         .map((p) => {
-            const rating = Number(p?.rating);
-
             return {
                 name: String(p?.name || "").trim(),
-                rating: Number.isFinite(rating) && rating >= 1 && rating <= 10 ? rating : null,
                 components: Array.isArray(p?.components)
                     ? p.components.map((c) => String(c || "").trim()).filter(Boolean)
                     : [],
                 addedAt: p?.addedAt || null,
+                petName: String(p?.petName || "").trim(),
+                petType: String(p?.petType || "").trim(),
             };
         })
-        .filter((p) => p.name && p.rating !== null)
+        .filter((p) => p.name)
         .sort((a, b) => {
             const ta = a.addedAt ? new Date(a.addedAt).getTime() : 0;
             const tb = b.addedAt ? new Date(b.addedAt).getTime() : 0;
@@ -1293,8 +1286,6 @@ async function analyzeText(text, petInfo, options = {}) {
     if (detailLevel === "full") {
         applyScoreBaselineToDetailedAnalysis(data, scoreBaseline);
     }
-
-    // NOTE: history-based rating adjustments are handled by the model itself (LLM).
 
     const resultForDb = {
         ...data,
