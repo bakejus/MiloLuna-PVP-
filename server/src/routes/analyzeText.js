@@ -1014,16 +1014,200 @@ function buildAnalysisTitle(...candidates) {
 function cleanExtractedComponent(value) {
     return String(value || "")
         .replace(/^(sudėtis|sudetis|sudedamosios dalys|ingredients|composition|constituents|additives|priedai)\s*[:.-]?\s*/i, "")
+        .replace(/\b(\d{1,3})\s*([,.])\s*(\d+)\s*%/g, "$1,$3%")
+        .replace(/\b(\d{1,2})\s+(\d)\s*%/g, "$1,$2%")
+        .replace(/\b(\d{1,3})\s*%/g, "$1%")
+        .replace(/^including\s+\d{1,3}(?:[,.]\d+)?%$/i, "")
+        .replace(/^including\s+(\d{1,3}(?:[,.]\d+)?)%\s+(.+)$/i, "$2 $1%")
+        .replace(/^(\d{1,3}(?:[,.]\d+)?)%\s+(.+)$/i, "$2 $1%")
         .replace(/\s+/g, " ")
         .replace(/^[\s:;,.•*-]+|[\s:;,.•*-]+$/g, "")
         .trim();
+}
+
+function foldComponentText(value) {
+    return String(value || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+}
+
+function coalesceSplitPercentageComponents(values) {
+    const result = [];
+    const components = (Array.isArray(values) ? values : [])
+        .map(cleanExtractedComponent)
+        .filter(Boolean);
+
+    for (let index = 0; index < components.length; index += 1) {
+        const current = components[index];
+        const next = components[index + 1];
+        const splitMatch = current.match(/^(.+?\D)\s+(\d{1,2})$/);
+        const fractionMatch = next?.match(/^(\d)\s*%$/);
+
+        if (splitMatch && fractionMatch) {
+            result.push(cleanExtractedComponent(`${splitMatch[1]} ${splitMatch[2]},${fractionMatch[1]}%`));
+            index += 1;
+            continue;
+        }
+
+        result.push(current);
+    }
+
+    return result;
+}
+
+function expandComponentCandidates(values) {
+    const result = [];
+
+    (Array.isArray(values) ? values : []).forEach((value) => {
+        const component = cleanExtractedComponent(value);
+        const parentheticalMatch = component.match(/^(.+?)\s*\(([^()]*)\)\s*$/);
+
+        if (!parentheticalMatch) {
+            result.push(component);
+            return;
+        }
+
+        const [, baseComponent, parentheticalText] = parentheticalMatch;
+        result.push(cleanExtractedComponent(baseComponent));
+
+        if (/%/.test(parentheticalText)) {
+            parentheticalText
+                .split(/,(?!\d)/)
+                .map(cleanExtractedComponent)
+                .filter(Boolean)
+                .forEach((nestedComponent) => result.push(nestedComponent));
+        }
+    });
+
+    return result;
+}
+
+function componentNameKey(value) {
+    const folded = foldComponentText(value)
+        .replace(/\b\d{1,3}(?:[,.]\d+)?\s*%?\b/g, " ")
+        .replace(/[^a-z\s-]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    return folded
+        .replace(/\bmėsa ir šalutiniai gyvūniniai produktai\b/g, "animal origin")
+        .replace(/\bmesa ir salutiniai gyvuniniai produktai\b/g, "animal origin")
+        .replace(/\bmeat and animal by-products\b/g, "animal origin")
+        .replace(/\bingredients of animal origin in chunks\b/g, "animal origin")
+        .replace(/\bof animal origin in chunks\b/g, "animal origin")
+        .replace(/\banimal origin in chunks\b/g, "animal origin")
+        .replace(/\bproducts? of animal origin\b/g, "animal origin")
+        .replace(/\bjautiena\b/g, "beef")
+        .replace(/\btriusiena\b/g, "rabbit")
+        .replace(/\bsultinys\b/g, "broth")
+        .replace(/\bryziu miltai\b/g, "rice flour")
+        .replace(/\bcukriniu runkeliu grieziniai\b/g, "beet pulp")
+        .replace(/\bkvieciu glitimas\b/g, "wheat gluten")
+        .replace(/\bzoleliu perdirbimo produktai\b/g, "herb processing products")
+        .replace(/\bproducts from (the )?processing of herbs\b/g, "herb processing products")
+        .replace(/\bkalcio jodatas\b/g, "calcium iodate")
+        .replace(/\bvario ii sulfatas\b/g, "copper ii sulfate")
+        .replace(/\bmangano sulfatas\b/g, "manganese sulfate")
+        .replace(/\bcinko oksidas\b/g, "zinc oxide")
+        .replace(/\bgalviju odos?\b/g, "rawhide")
+        .replace(/\bbovine hides?\b/g, "rawhide")
+        .replace(/\bbeef hides?\b/g, "rawhide")
+        .replace(/\bvistien(?:a|os)\b/g, "chicken")
+        .replace(/\bkrakmolas\b/g, "starch")
+        .replace(/\bglicerinas\b/g, "glycerin")
+        .replace(/\bglycerine\b/g, "glycerin")
+        .replace(/\bdruska\b/g, "salt")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function componentQualityScore(value) {
+    const folded = foldComponentText(value);
+    let score = 0;
+
+    if (/\d{1,3}(?:[,.]\d+)?%/.test(value)) score += 4;
+    if (/\d{1,3}[,.]\d+%/.test(value)) score += 1;
+    if (!/\b\D+\s+0\b(?![,.%])/.test(value)) score += 1;
+    if (/\b(vistien|galviju|krakmolas|glicerinas|druska)\b/.test(folded)) score += 1;
+    if (value.length <= 55) score += 1;
+
+    return score;
+}
+
+function isUsableComponent(component) {
+    const normalized = component.toLowerCase();
+    const nameKey = componentNameKey(component);
+
+    return component.length >= 2 &&
+        component.length <= 90 &&
+        !/^(ir|and|with|su|bei)$/i.test(component) &&
+        !/^\d+(?:[,.]\d+)?\s*%?$/.test(component) &&
+        !/^(including|includes|of which)$/.test(nameKey) &&
+        !/^(crude )?(protein|fat|fiber|fibre|ash|moisture)$/.test(nameKey) &&
+        !/\b(analitin|constituent|baltymai|riebalai|ląsteliena|lasteliena|pelenai|drėgmė|dregme|kcal|vitaminas|vitamin)\b/i.test(normalized);
+}
+
+function normalizeComponentList(values) {
+    const byKey = new Map();
+
+    coalesceSplitPercentageComponents(expandComponentCandidates(values))
+        .map(cleanExtractedComponent)
+        .filter(isUsableComponent)
+        .forEach((component) => {
+            const nameKey = componentNameKey(component);
+            if (!nameKey) {
+                return;
+            }
+
+            const existing = byKey.get(nameKey);
+            if (!existing || componentQualityScore(component) > componentQualityScore(existing)) {
+                byKey.set(nameKey, component);
+            }
+        });
+
+    return Array.from(byKey.values());
+}
+
+function extractPercentageComponentPairs(text) {
+    const source = String(text || "").replace(/\r/g, "\n");
+    const matches = [];
+    const nameFirstPattern = /([A-Za-zÀ-ž][A-Za-zÀ-ž \t-]{1,55}?)\s+(\d{1,3}(?:\s*[,.]\s*\d+|\s+\d)?\s*%)/g;
+    const percentFirstPattern = /(\d{1,3}(?:\s*[,.]\s*\d+|\s+\d)?\s*%)\s+([A-Za-zÀ-ž][A-Za-zÀ-ž \t-]{1,55}?)(?=$|[\n,;()])/g;
+
+    source.split(/\n/).forEach((line) => {
+        let match;
+
+        while ((match = nameFirstPattern.exec(line)) !== null) {
+            matches.push(cleanExtractedComponent(`${match[1]} ${match[2]}`));
+        }
+
+        while ((match = percentFirstPattern.exec(line)) !== null) {
+            matches.push(cleanExtractedComponent(`${match[1]} ${match[2]}`));
+        }
+    });
+
+    return matches;
+}
+
+function findCompositionMarkerIndex(text, marker) {
+    const escapedMarker = marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const markerPattern = new RegExp(`(^|\\n)\\s*${escapedMarker}\\b`, "i");
+    const match = markerPattern.exec(text);
+
+    if (!match) {
+        return -1;
+    }
+
+    return match.index + match[0].toLowerCase().indexOf(marker);
 }
 
 function extractComponentsFromLabelText(text) {
     const normalizedText = String(text || "")
         .replace(/\r/g, "\n")
         .replace(/[|•·]/g, "\n")
-        .replace(/\s+/g, " ")
+        .replace(/[ \t\f\v]+/g, " ")
+        .replace(/\n{2,}/g, "\n")
         .trim();
 
     if (!normalizedText) {
@@ -1038,13 +1222,13 @@ function extractComponentsFromLabelText(text) {
         "ingredients",
         "composition",
     ]
-        .map((marker) => ({ marker, index: lowerText.indexOf(marker) }))
+        .map((marker) => ({ marker, index: findCompositionMarkerIndex(lowerText, marker) }))
         .filter((item) => item.index >= 0)
         .sort((left, right) => left.index - right.index);
 
     const startIndex = startMatches[0]?.index ?? -1;
     if (startIndex < 0) {
-        return [];
+        return normalizeComponentList(extractPercentageComponentPairs(normalizedText)).slice(0, 18);
     }
 
     const endMarkers = [
@@ -1068,23 +1252,18 @@ function extractComponentsFromLabelText(text) {
         .sort((left, right) => left - right)[0];
     const compositionText = afterStart.slice(0, endIndex > 0 ? endIndex : Math.min(afterStart.length, 1400));
 
-    const candidates = compositionText
-        .replace(/[()]/g, ", ")
-        .split(/[,;\n]/)
-        .map(cleanExtractedComponent)
-        .filter((component) => {
-            const normalized = component.toLowerCase();
-            return component.length >= 2 &&
-                component.length <= 90 &&
-                !/^(ir|and|with|su|bei)$/i.test(component) &&
-                !/\b(analitin|constituent|baltymai|riebalai|ląsteliena|lasteliena|pelenai|drėgmė|dregme|kcal|vitaminas|vitamin)\b/i.test(normalized);
-        });
+    const candidates = [
+        ...extractPercentageComponentPairs(compositionText),
+        ...compositionText
+            .replace(/[()]/g, ", ")
+            .split(/[;\n]|,(?!\d)/),
+    ];
 
-    return uniqueStringList(candidates).slice(0, 18);
+    return normalizeComponentList(candidates).slice(0, 18);
 }
 
 function mergeAnalysisComponents(modelComponents, text) {
-    return uniqueStringList([
+    return normalizeComponentList([
         ...(Array.isArray(modelComponents) ? modelComponents : []),
         ...extractComponentsFromLabelText(text),
     ]).slice(0, 18);
@@ -1511,3 +1690,5 @@ module.exports.buildAnalysisTitle = buildAnalysisTitle;
 module.exports.collectRatedProductsFromPets = collectRatedProductsFromPets;
 module.exports.normalizeScoreBaseline = normalizeScoreBaseline;
 module.exports.applyScoreBaselineToDetailedAnalysis = applyScoreBaselineToDetailedAnalysis;
+module.exports.extractComponentsFromLabelText = extractComponentsFromLabelText;
+module.exports.mergeAnalysisComponents = mergeAnalysisComponents;
