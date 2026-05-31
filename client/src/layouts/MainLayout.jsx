@@ -982,17 +982,30 @@ export default function MainLayout() {
                             )}
                         </div>
                     ) : (
-                        <button
-                            className="loginBtn panelLoginBtn"
-                            type="button"
-                            onClick={() => {
-                                setHistoryOpen(false);
-                                setLoginNotice("");
-                                setShowLoginModal(true);
-                            }}
-                        >
-                            Prisijungti
-                        </button>
+                        <div className="panelAuthActions">
+                            <button
+                                className="loginBtn panelLoginBtn"
+                                type="button"
+                                onClick={() => {
+                                    setHistoryOpen(false);
+                                    setLoginNotice("");
+                                    setShowLoginModal(true);
+                                }}
+                            >
+                                Prisijungti
+                            </button>
+                            <button
+                                className="loginBtn panelLoginBtn panelRegisterBtn"
+                                type="button"
+                                onClick={() => {
+                                    setHistoryOpen(false);
+                                    setLoginNotice("");
+                                    setShowRegisterModal(true);
+                                }}
+                            >
+                                Registruotis
+                            </button>
+                        </div>
                     )}
                 </div>
             </div>
