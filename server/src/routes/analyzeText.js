@@ -856,6 +856,97 @@ function clampScore(value, min = 1, max = 10) {
     return Math.min(max, Math.max(min, value));
 }
 
+function normalizeAnalysisScore(value) {
+    const score = Number(value);
+    if (!Number.isFinite(score)) {
+        return null;
+    }
+
+    return clampScore(Math.round(score));
+}
+
+function normalizeScoreBaseline(scoreBaseline) {
+    let parsedBaseline = scoreBaseline;
+
+    if (typeof parsedBaseline === "string") {
+        try {
+            parsedBaseline = JSON.parse(parsedBaseline);
+        } catch {
+            parsedBaseline = null;
+        }
+    }
+
+    if (!parsedBaseline || typeof parsedBaseline !== "object") {
+        return null;
+    }
+
+    const normalizePetScores = (pets) => (Array.isArray(pets) ? pets : [])
+        .map((pet) => ({
+            name: String(pet?.name || "").trim(),
+            type: String(pet?.type || "").trim(),
+            compatibility_score: normalizeAnalysisScore(pet?.compatibility_score),
+        }))
+        .filter((pet) => pet.compatibility_score !== null);
+
+    return {
+        rating: normalizeAnalysisScore(parsedBaseline.rating),
+        pet_assessments: normalizePetScores(parsedBaseline.pet_assessments),
+        allergen_check: {
+            pets: normalizePetScores(parsedBaseline.allergen_check?.pets),
+        },
+    };
+}
+
+function applyScoreBaselineToDetailedAnalysis(analysisResult, scoreBaseline) {
+    const baseline = normalizeScoreBaseline(scoreBaseline);
+    if (!analysisResult || !baseline) {
+        return analysisResult;
+    }
+
+    const assessmentScores = baseline.pet_assessments;
+    const allergenScores = baseline.allergen_check.pets;
+    const scoreLookup = new Map(
+        [...assessmentScores, ...allergenScores]
+            .map((pet) => [petKey(pet?.name, pet?.type), pet.compatibility_score])
+            .filter(([, score]) => score !== null)
+    );
+
+    function resolvePetScore(pet, index) {
+        const keyedScore = scoreLookup.get(petKey(pet?.name, pet?.type));
+        if (keyedScore !== undefined) {
+            return keyedScore;
+        }
+
+        return assessmentScores[index]?.compatibility_score
+            ?? allergenScores[index]?.compatibility_score
+            ?? normalizeAnalysisScore(pet?.compatibility_score)
+            ?? 10;
+    }
+
+    if (baseline.rating !== null) {
+        analysisResult.rating = baseline.rating;
+    }
+
+    if (Array.isArray(analysisResult.pet_assessments)) {
+        analysisResult.pet_assessments = analysisResult.pet_assessments.map((assessment, index) => ({
+            ...assessment,
+            compatibility_score: resolvePetScore(assessment, index),
+        }));
+    }
+
+    if (Array.isArray(analysisResult.allergen_check?.pets)) {
+        analysisResult.allergen_check = {
+            ...analysisResult.allergen_check,
+            pets: analysisResult.allergen_check.pets.map((pet, index) => ({
+                ...pet,
+                compatibility_score: resolvePetScore(pet, index),
+            })),
+        };
+    }
+
+    return analysisResult;
+}
+
 function calculateOverallReliabilityRating(analysisResult) {
     const claims = Array.isArray(analysisResult?.claims) ? analysisResult.claims : [];
     const missingInfo = Array.isArray(analysisResult?.missing_info) ? analysisResult.missing_info : [];
@@ -1138,6 +1229,7 @@ async function analyzeText(text, petInfo, options = {}) {
         detailLevel = "brief",
         existingClaims = [],
         savedProducts = [],
+        scoreBaseline = null,
     } = options;
     const maxClaims = MAX_STABLE_CLAIMS;
     const inputQualityIssue = getInputQualityIssue(text);
@@ -1198,6 +1290,9 @@ async function analyzeText(text, petInfo, options = {}) {
 
     data.allergen_check = allergenCheck;
     data.rating = calculateOverallReliabilityRating(data);
+    if (detailLevel === "full") {
+        applyScoreBaselineToDetailedAnalysis(data, scoreBaseline);
+    }
 
     // NOTE: history-based rating adjustments are handled by the model itself (LLM).
 
@@ -1268,6 +1363,7 @@ router.post("/", attachUserIfPresent, async (req, res) => {
             detailLevel: normalizedDetailLevel,
             existingClaims: Array.isArray(existingClaims) ? existingClaims : [],
             savedProducts,
+            scoreBaseline: req.body?.scoreBaseline,
         });
 
         if (toBoolean(saveAnalysis, true)) {
@@ -1317,3 +1413,5 @@ module.exports.getValidSelectedPetIndexes = getValidSelectedPetIndexes;
 module.exports.normalizePetScopeForHistory = normalizePetScopeForHistory;
 module.exports.buildAnalysisTitle = buildAnalysisTitle;
 module.exports.collectRatedProductsFromPets = collectRatedProductsFromPets;
+module.exports.normalizeScoreBaseline = normalizeScoreBaseline;
+module.exports.applyScoreBaselineToDetailedAnalysis = applyScoreBaselineToDetailedAnalysis;

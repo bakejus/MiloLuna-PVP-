@@ -13,6 +13,8 @@ import dog4Avatar from "../../assets/dog4.jpg";
 import dog5Avatar from "../../assets/dog5.jpg";
 import "../../styles/App.css";
 
+const SHOW_INLINE_HIGHLIGHT_CARD = false;
+
 function getAvatarTierFromRating(value) {
     const rating = Number(value);
     if (!Number.isFinite(rating)) {
@@ -67,6 +69,90 @@ function normalizePetType(value) {
 
 function getPetAssessmentKey(name, type) {
     return `${String(name || "").trim().toLowerCase()}::${normalizePetType(type)}`;
+}
+
+function normalizeAnalysisScore(value) {
+    const score = Number(value);
+    if (!Number.isFinite(score)) {
+        return null;
+    }
+
+    return Math.min(10, Math.max(1, Math.round(score)));
+}
+
+function buildDetailedScoreBaseline(analysis) {
+    if (!analysis) {
+        return null;
+    }
+
+    return {
+        rating: normalizeAnalysisScore(analysis.rating),
+        pet_assessments: Array.isArray(analysis.pet_assessments)
+            ? analysis.pet_assessments.map((assessment) => ({
+                name: String(assessment?.name || "").trim(),
+                type: String(assessment?.type || "").trim(),
+                compatibility_score: normalizeAnalysisScore(assessment?.compatibility_score),
+            }))
+            : [],
+        allergen_check: {
+            pets: Array.isArray(analysis.allergen_check?.pets)
+                ? analysis.allergen_check.pets.map((pet) => ({
+                    name: String(pet?.name || "").trim(),
+                    type: String(pet?.type || "").trim(),
+                    compatibility_score: normalizeAnalysisScore(pet?.compatibility_score),
+                }))
+                : [],
+        },
+    };
+}
+
+function applyDetailedScoreBaseline(analysis, baseline) {
+    if (!analysis || !baseline) {
+        return analysis;
+    }
+
+    const assessmentScores = Array.isArray(baseline.pet_assessments) ? baseline.pet_assessments : [];
+    const allergenScores = Array.isArray(baseline.allergen_check?.pets) ? baseline.allergen_check.pets : [];
+    const scoreLookup = new Map(
+        [...assessmentScores, ...allergenScores]
+            .map((item) => [getPetAssessmentKey(item?.name, item?.type), normalizeAnalysisScore(item?.compatibility_score)])
+            .filter(([, score]) => score !== null)
+    );
+
+    function resolvePetScore(item, index) {
+        const keyedScore = scoreLookup.get(getPetAssessmentKey(item?.name, item?.type));
+        if (keyedScore !== undefined) {
+            return keyedScore;
+        }
+
+        return normalizeAnalysisScore(assessmentScores[index]?.compatibility_score)
+            ?? normalizeAnalysisScore(allergenScores[index]?.compatibility_score)
+            ?? normalizeAnalysisScore(item?.compatibility_score);
+    }
+
+    const nextAnalysis = {
+        ...analysis,
+        rating: baseline.rating ?? analysis.rating,
+    };
+
+    if (Array.isArray(analysis.pet_assessments)) {
+        nextAnalysis.pet_assessments = analysis.pet_assessments.map((assessment, index) => ({
+            ...assessment,
+            compatibility_score: resolvePetScore(assessment, index),
+        }));
+    }
+
+    if (Array.isArray(analysis.allergen_check?.pets)) {
+        nextAnalysis.allergen_check = {
+            ...analysis.allergen_check,
+            pets: analysis.allergen_check.pets.map((pet, index) => ({
+                ...pet,
+                compatibility_score: resolvePetScore(pet, index),
+            })),
+        };
+    }
+
+    return nextAnalysis;
 }
 
 function getHistorySavedProduct(historyAnalysis) {
@@ -900,6 +986,7 @@ export default function Chat() {
         }
 
         const existingClaims = Array.isArray(result?.claims) ? result.claims : [];
+        const scoreBaseline = buildDetailedScoreBaseline(result);
 
         if (submittedMessage.type === "image") {
             const ocrText = submittedMessage.ocrText || "";
@@ -916,6 +1003,7 @@ export default function Chat() {
                 petScope: requestedPetScope,
                 selectedPetIndexes: normalizedSelectedPetIndexes,
                 existingClaims,
+                scoreBaseline,
                 saveAnalysis: false,
             };
         }
@@ -931,6 +1019,7 @@ export default function Chat() {
             petScope: requestedPetScope,
             selectedPetIndexes: normalizedSelectedPetIndexes,
             existingClaims,
+            scoreBaseline,
             saveAnalysis: false,
         };
     }
@@ -974,7 +1063,7 @@ export default function Chat() {
                 return;
             }
 
-            setResult(data);
+            setResult(applyDetailedScoreBaseline(data, payload.scoreBaseline));
         } catch (error) {
             console.error("Detailed analysis fetch error:", error);
             setDetailError("Nepavyko sugeneruoti išsamesnės analizės.");
@@ -1954,7 +2043,7 @@ export default function Chat() {
                                     </div>
                                 )}
 
-                                {false && activeHighlight && (
+                                {SHOW_INLINE_HIGHLIGHT_CARD && activeHighlight && (
                                     <div className="aiHighlightExplanationCard">
                                         <div className="aiHighlightExplanationHeader">
                                             <div className="aiHighlightExplanationEyebrow">
