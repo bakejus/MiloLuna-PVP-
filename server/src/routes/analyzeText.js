@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const Analysis = require("../models/analysis");
 const { attachUserIfPresent, getUserPlan } = require("../middleware/auth");
-const MAX_STABLE_CLAIMS = 4;
+const MAX_STABLE_CLAIMS = 5;
 const MAX_ANALYSIS_TEXT_LENGTH = 20000;
 
 function normalizeText(value) {
@@ -1168,8 +1168,10 @@ function normalizeClaims(claims, sourceText, maxClaims = Infinity) {
 
     return normalizedClaims
         .sort((left, right) =>
+            claimRiskWeight(right.risk_level) - claimRiskWeight(left.risk_level) ||
             findClaimPosition(sourceText, left.text) - findClaimPosition(sourceText, right.text) ||
-            claimRiskWeight(right.risk_level) - claimRiskWeight(left.risk_level)
+            (Array.isArray(right.reasons) ? right.reasons.length : 0) -
+                (Array.isArray(left.reasons) ? left.reasons.length : 0)
         )
         .slice(0, maxClaims);
 }

@@ -156,7 +156,7 @@ class AnalysisResponse(BaseModel):
     )
     errors: List[str] = Field(
         default_factory=list,
-        description="Concrete risks, contradictions, or pet-specific unsuitability notes that should be surfaced separately from the summary",
+        description="General product risks or contradictions that should be surfaced separately from the summary; pet-specific issues belong in pet_assessments warnings",
     )
 
 
@@ -182,18 +182,26 @@ SVARBU:
 - Jei pateikta augintinio informacija, naudok ją kaip papildomą kontekstą.
 - Jei pateikta augintinio informacija, joje gali būti `birthDate`, `gender` ir `breed`; naudok juos kaip papildomą kontekstą.
 - `breed` yra svarbus: skirtingos veislės gali skirtingai toleruoti ar pasisavinti tą patį maistą, todėl gali būti, kad tas pats produktas vienai veislei tinka geriau nei kitai.
-- Jei pagal tekstą, sudėtį ar dokumentų bazę įmanoma, atsižvelk į veislės ypatumus, paveldimas jautrumo rizikas, žinomus virškinimo ar alergijų modelius, ir aiškiai paminėk tai `summary` arba `warnings` laukuose.
+- Jei pagal tekstą, sudėtį ar dokumentų bazę įmanoma, atsižvelk į veislės ypatumus, paveldimas jautrumo rizikas, žinomus virškinimo ar alergijų modelius, ir aiškiai paminėk tai konkretaus augintinio `pet_assessments[].warnings` lauke.
 - Jei pateikta kelių augintinių informacija, kiekvieną augintinį vertink atskirai.
+- Vertindamas nuskenuotą maistą, konkrečiai palygink sudėtį ir analitines sudedamąsias dalis su kiekvieno augintinio profiliu: rūšimi, veisle, amžiumi, svoriu, alergijomis, netoleravimais ir ligomis.
+- Jei sudėtyje ar prieduose yra ingredientas, kuris gali būti netinkamas konkrečiam augintiniui, įrašyk tai į to augintinio `pet_assessments[].warnings`, net jei bendrame produkto teiginių sąraše tai nėra atskiras `claim`.
+- Jei maistas pagal etiketę skirtas kitai rūšiai, gyvenimo etapui ar specialiai būklei nei pateiktas augintinis, aiškiai pažymėk tai konkretaus augintinio `warnings`.
 - Jei pateikti vartotojo išsaugoti produktai, naudok juos tik kaip trumpą asmeninį kontekstą, ar naujas produktas panašus į anksčiau išsaugotus.
-- `components` grąžink trumpą pagrindinių produkto komponentų (sudedamųjų dalių/ingredientų) sąrašą (maždaug 3-10 elementų, jei įmanoma). Kiekvienas elementas turi būti trumpas pavadinimas, pvz. "vištiena", "kvietinės kruopos", "žuvies riebalai".
-- `summary` pateik aukšto lygio 2-3 sakiniais: bendras įvertinimas ir, jei aktualu, ar produktas tinka pateiktiems augintiniams. Neperkelk ten ilgų ingredientų, alergijų ar pasikartojančių rizikų sąrašų.
+- Pirmiausia surask ir atskirai įvertink etiketės sudėties dalis: `Sudėtis`, `Sudedamosios dalys`, `Analitinės sudedamosios dalys`, `Maistiniai priedai`, `Ingredients`, `Composition`, `Analytical constituents`, `Additives`.
+- Jei OCR tekste yra daug kalbų, prioritetą teik lietuviškiems ir angliškiems sudėties blokams. Kitų kalbų pasikartojančius blokus naudok tik tada, kai nėra lietuviško ar angliško atitikmens.
+- Visada tikrink sudėties procentus ir formuluotes. Jei priekinis ar rinkodaros teiginys mini konkretų ingredientą, gyvūninį baltymą ar procentą, palygink jį su sudėtimi ir pažymėk riziką, kai procentas neaiškus, taikomas plačiai kategorijai, paslėptas tarp šalutinių produktų, arba gali perdėti realų ingrediento kiekį.
+- Neapsiribok rinkodaros frazėmis: vertink ingredientų eiliškumą, įvardytų gyvūninių ingredientų procentus, miglotas kategorijas, šalutinius produktus, augalinius užpildus, cukrus, priedus ir analitines sudedamąsias dalis.
+- `components` grąžink trumpą pagrindinių produkto komponentų (sudedamųjų dalių/ingredientų) sąrašą (maždaug 3-10 elementų, jei įmanoma). Jei etiketėje pateiktas procentas, išsaugok jį trumpai, pvz. "kiauliena 50%", "vištiena 4%", "kvietinės kruopos".
+- `summary` pateik labai trumpai, 1-2 sakiniais, daugiausia apie patį produktą, etiketės aiškumą, sudėtį ir pagrindines bendras rizikas. Nerašyk ten, ar produktas tinka konkrečiam augintiniui; tai turi būti `pet_assessments[].warnings`.
 - `pet_assessments` lauke grąžink po vieną elementą kiekvienam pateiktam augintiniui ta pačia tvarka, išlaikant tą patį `name` ir `type`.
 - Į `pet_assessments[].warnings` dėk tik tam konkrečiam augintiniui taikomas rizikas, neatitikimus ar netinkamumą.
 - Jei perspėjimas taikomas abiem augintiniams, pakartok jį abiejuose atitinkamuose `pet_assessments` elementuose.
 - Į `errors` dėk tik bendras produkto rizikas, kurios nėra skirtos vienam konkrečiam augintiniui, o tai, ko trūksta tvirtesniam vertinimui, dėk į `missing_info`.
-- Į `claims` trauk tik aiškiai tekste esančius arba labai tiesiogiai iš formuluotės išplaukiančius rizikingus teiginius. Neišgalvok naujų teiginių.
-- Nevenk įtraukti miglotų, bendrinių ar per abstrakčių teiginių, jei būtent jų neaiškumas, bendrumas ar nepatikrinamumas yra problema.
-- Jei teiginys skamba kaip pažadas, pranašumo užuomina ar kokybės implikacija, bet nėra pakankamai konkretus ar pagrįstas, jis gali būti `claim`, net jei formuluotė labai trumpa ar bendra.
+- Į `claims` trauk aiškiai tekste esančius, tiesiogiai iš formuluotės išplaukiančius arba sudėties duomenimis silpnai pagrįstus rizikingus teiginius. Neišgalvok naujų teiginių.
+- Nevenk įtraukti miglotų, bendrinių ar abstrakčių rinkodaros teiginių, jei jų neaiškumas, bendrumas ar nepatikrinamumas gali klaidinti vartotoją.
+- Jei teiginys skamba kaip pažadas, pranašumo užuomina, natūralumo/kokybės implikacija, sveikatos nauda ar ingredientų kiekio akcentas, jis gali būti `claim`, net jei formuluotė trumpa ar bendra.
+- Sudėties problema gali būti `claim`, kai konkretus ingredientas, procentas, ingredientų eiliškumas ar miglota kategorija silpnina ant pakuotės pateiktą įspūdį.
 - `claim.text` laikyk kuo artimesnį originaliai formuluotei, venk dublių ir neskaidyk vieno teiginio į kelis beveik vienodus variantus.
 - Jei aiškių rizikingų teiginių nėra, grąžink tuščią `claims` masyvą.
 - Kiekvienam `claims` elementui pateik bent vieną trumpą, bendro pobūdžio priežastį `reasons` lauke, paaiškinančią, kodėl teiginys rizikingas ar silpnai pagrįstas.
@@ -203,17 +211,19 @@ SVARBU:
 
 BRIEF_DETAIL_PROMPT = """
 ATSAKYMO GYLIS: TRUMPAS
-- `summary` pateik 1-2 trumpais sakiniais.
+- `summary` pateik 1-2 trumpais sakiniais apie produkto etiketę ir bendrą sudėties aiškumą.
 - `claims` priežastys turi būti trumpos; dažniausiai pakanka 1 aiškios priežasties.
 - `missing_info` ir `errors` laukuose palik tik svarbiausius punktus, daugiausia po 3.
+- Jei sudėties bloke yra aiški procentų, ingredientų ar analitinių duomenų rizika, įtrauk bent vieną tokį `claim` arba `error` net ir trumpoje analizėje.
 - Prioritetas: greitai suprantama santrauka, ne ilgas aiškinimas.
 """
 
 FULL_DETAIL_PROMPT = """
 ATSAKYMO GYLIS: IŠSAMUS
-- `summary` pateik 2-4 sakiniais ir aiškiai paaiškink bendrą vertinimą.
+- `summary` pateik 2-3 sakiniais ir aiškiai paaiškink bendrą produkto/etiketės vertinimą.
 - Kiekvienam `claims` elementui pateik 2-4 aiškias priežastis, jei jos pagrįstos tekstu ar dokumentų baze.
 - `missing_info` ir `errors` gali turėti daugiau konteksto, bet venk pasikartojimų.
+- Detaliau paaiškink, kaip sudėties procentai, ingredientų eiliškumas ir analitinės sudedamosios dalys pagrindžia arba silpnina vertinimą.
 - Jei `claims` jau buvo nustatyti anksčiau, išlaikyk tą patį teiginių rinkinį ir išplėsk paaiškinimus, o ne ieškok naujų silpnų ar ribinių teiginių.
 - Prioritetas: gilesnis paaiškinimas, kodėl teiginiai ir rizikos problemiški.
 """
@@ -251,7 +261,7 @@ def build_prompt(req: AnalyzeRequest, text: str) -> str:
     VARTOTOJO IŠSAUGOTI PRODUKTAI:
     {json.dumps(saved_products_context, ensure_ascii=False, indent=2)}
 
-    Naudok šį sąrašą tik kaip trumpą asmeninį kontekstą panašumams paminėti `summary` arba `warnings` laukuose, jei tai tikrai aktualu.
+    Naudok šį sąrašą tik kaip trumpą asmeninį kontekstą. Bendrą produkto panašumą gali trumpai paminėti `summary`, o konkrečiam augintiniui aktualias pastabas dėk į jo `pet_assessments[].warnings`.
     """
 
     if req.detailLevel == "full" and req.existingClaims:
