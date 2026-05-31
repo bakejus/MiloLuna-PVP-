@@ -13,6 +13,8 @@ import dog4Avatar from "../../assets/dog4.jpg";
 import dog5Avatar from "../../assets/dog5.jpg";
 import "../../styles/App.css";
 
+const SHOW_INLINE_HIGHLIGHT_CARD = false;
+
 function getAvatarTierFromRating(value) {
     const rating = Number(value);
     if (!Number.isFinite(rating)) {
@@ -69,6 +71,90 @@ function getPetAssessmentKey(name, type) {
     return `${String(name || "").trim().toLowerCase()}::${normalizePetType(type)}`;
 }
 
+function normalizeAnalysisScore(value) {
+    const score = Number(value);
+    if (!Number.isFinite(score)) {
+        return null;
+    }
+
+    return Math.min(10, Math.max(1, Math.round(score)));
+}
+
+function buildDetailedScoreBaseline(analysis) {
+    if (!analysis) {
+        return null;
+    }
+
+    return {
+        rating: normalizeAnalysisScore(analysis.rating),
+        pet_assessments: Array.isArray(analysis.pet_assessments)
+            ? analysis.pet_assessments.map((assessment) => ({
+                name: String(assessment?.name || "").trim(),
+                type: String(assessment?.type || "").trim(),
+                compatibility_score: normalizeAnalysisScore(assessment?.compatibility_score),
+            }))
+            : [],
+        allergen_check: {
+            pets: Array.isArray(analysis.allergen_check?.pets)
+                ? analysis.allergen_check.pets.map((pet) => ({
+                    name: String(pet?.name || "").trim(),
+                    type: String(pet?.type || "").trim(),
+                    compatibility_score: normalizeAnalysisScore(pet?.compatibility_score),
+                }))
+                : [],
+        },
+    };
+}
+
+function applyDetailedScoreBaseline(analysis, baseline) {
+    if (!analysis || !baseline) {
+        return analysis;
+    }
+
+    const assessmentScores = Array.isArray(baseline.pet_assessments) ? baseline.pet_assessments : [];
+    const allergenScores = Array.isArray(baseline.allergen_check?.pets) ? baseline.allergen_check.pets : [];
+    const scoreLookup = new Map(
+        [...assessmentScores, ...allergenScores]
+            .map((item) => [getPetAssessmentKey(item?.name, item?.type), normalizeAnalysisScore(item?.compatibility_score)])
+            .filter(([, score]) => score !== null)
+    );
+
+    function resolvePetScore(item, index) {
+        const keyedScore = scoreLookup.get(getPetAssessmentKey(item?.name, item?.type));
+        if (keyedScore !== undefined) {
+            return keyedScore;
+        }
+
+        return normalizeAnalysisScore(assessmentScores[index]?.compatibility_score)
+            ?? normalizeAnalysisScore(allergenScores[index]?.compatibility_score)
+            ?? normalizeAnalysisScore(item?.compatibility_score);
+    }
+
+    const nextAnalysis = {
+        ...analysis,
+        rating: baseline.rating ?? analysis.rating,
+    };
+
+    if (Array.isArray(analysis.pet_assessments)) {
+        nextAnalysis.pet_assessments = analysis.pet_assessments.map((assessment, index) => ({
+            ...assessment,
+            compatibility_score: resolvePetScore(assessment, index),
+        }));
+    }
+
+    if (Array.isArray(analysis.allergen_check?.pets)) {
+        nextAnalysis.allergen_check = {
+            ...analysis.allergen_check,
+            pets: analysis.allergen_check.pets.map((pet, index) => ({
+                ...pet,
+                compatibility_score: resolvePetScore(pet, index),
+            })),
+        };
+    }
+
+    return nextAnalysis;
+}
+
 function getHistorySavedProduct(historyAnalysis) {
     if (!historyAnalysis) {
         return null;
@@ -84,12 +170,17 @@ function getHistorySavedProduct(historyAnalysis) {
         return null;
     }
 
+    const rating = Number(savedProduct.rating);
+
     return {
         name,
         components: Array.isArray(savedProduct.components)
             ? savedProduct.components.map((component) => String(component || "").trim()).filter(Boolean)
             : [],
-        rating: Number.isFinite(Number(savedProduct.rating)) ? Number(savedProduct.rating) : null,
+        rating: savedProduct.rating !== null && typeof savedProduct.rating !== "undefined" && Number.isFinite(rating)
+            ? rating
+            : null,
+        ratingReason: String(savedProduct.ratingReason || "").trim(),
         petScope: String(savedProduct.petScope || historyAnalysis.petScope || "all").trim().toLowerCase(),
         selectedPetIndexes: Array.isArray(savedProduct.selectedPetIndexes)
             ? savedProduct.selectedPetIndexes.map((index) => String(index))
@@ -148,13 +239,40 @@ function cloneHistoryAnalysisWithSavedProduct(historyAnalysis, savedProduct) {
 }
 
 function normalizeShortTitle(value) {
-    const title = String(value || "").trim();
-    return title.replace(/\.{3,}$/g, "").trim();
+    let title = String(value || "").trim().replace(/\.{3,}$/g, "").trim();
+
+    while (/\b(ir|su|bei|and|with)$/i.test(title) && title.split(/\s+/).length > 1) {
+        title = title.split(/\s+/).slice(0, -1).join(" ");
+    }
+
+    if ((title.match(/\(/g) || []).length > (title.match(/\)/g) || []).length) {
+        title = title.replace(/\s*\([^()]*$/g, "").trim();
+    }
+
+    return title.replace(/\s+[,;/(-]*$/g, "").trim();
 }
 
 function getProductDraftStorageKey(analysisId) {
     const id = String(analysisId || "").trim();
     return id ? `${CHAT_PRODUCT_DRAFT_STORAGE_KEY}:${id}` : CHAT_PRODUCT_DRAFT_STORAGE_KEY;
+}
+
+function getAnalysisComponents(analysis) {
+    return Array.isArray(analysis?.components)
+        ? analysis.components.map((component) => String(component || "").trim()).filter(Boolean)
+        : [];
+}
+
+function getProductComponentsForSave(analysis, savedProduct, historyAnalysis) {
+    const values = [
+        ...getAnalysisComponents(analysis),
+        ...(Array.isArray(savedProduct?.components) ? savedProduct.components : []),
+        ...(Array.isArray(historyAnalysis?.savedProduct?.components) ? historyAnalysis.savedProduct.components : []),
+    ];
+
+    return Array.from(new Set(
+        values.map((component) => String(component || "").trim()).filter(Boolean)
+    ));
 }
 
 export default function Chat() {
@@ -176,9 +294,15 @@ export default function Chat() {
     const [currentHistoryAnalysis, setCurrentHistoryAnalysis] = useState(null);
     const [selectedPetIndexes, setSelectedPetIndexes] = useState(() => getDefaultSelectedPetIndexes(getStoredUser()?.pets));
     const [isPetPickerOpen, setIsPetPickerOpen] = useState(false);
-    const [productDraft, setProductDraft] = useState({ name: "" });
+    const [productDraft, setProductDraft] = useState({
+        name: "",
+        rating: "",
+        ratingReason: "",
+        selectedPetIndexes: [],
+    });
     const [productSaveMessage, setProductSaveMessage] = useState("");
     const [savingProduct, setSavingProduct] = useState(false);
+    const [isProductSaveModalOpen, setIsProductSaveModalOpen] = useState(false);
     const [isMobileHighlightMode, setIsMobileHighlightMode] = useState(
         typeof window !== "undefined" ? window.innerWidth <= 768 : false
     );
@@ -256,7 +380,9 @@ export default function Chat() {
 
         setProductDraft({
             name: productDraftName,
-            rating: "",
+            rating: historySavedProduct?.rating ? String(historySavedProduct.rating) : "",
+            ratingReason: historySavedProduct?.ratingReason || "",
+            selectedPetIndexes: historySavedProduct?.selectedPetIndexes || [],
         });
 
         if (typeof window !== "undefined") {
@@ -302,15 +428,18 @@ export default function Chat() {
         const normalizedType = normalizePetType(pet?.type);
         return normalizedType === "kate" || normalizedType === "cat";
     });
+    const productComponents = getProductComponentsForSave(result, savedProduct, currentHistoryAnalysis);
+    const productSaveSelectedPetIndexes = normalizeSelectedPetIndexes(productDraft.selectedPetIndexes, userPets.length);
+    const productSavePetScope = getRequestedPetScope(productSaveSelectedPetIndexes, userPets.length);
     const assistantAvatarSrc = getAssistantAvatarByRating(hasCat, result?.rating);
     const assistantAvatarAlt = hasCat ? "Katės asistentas" : "Šuns asistentas";
     const modelVersion = "v1";
 
     function isSavedProductStillInProfile() {
         if (!savedProduct?.name) return false;
+        if (userPets.length === 0) return false;
 
-        return normalizedSelectedPetIndexes.some((petIndex) => {
-            const pet = userPets[Number(petIndex)];
+        return userPets.every((pet) => {
             const products = Array.isArray(pet?.products) ? pet.products : [];
 
             return products.some((product) =>
@@ -327,10 +456,15 @@ export default function Chat() {
             const productName = normalizeShortTitle(savedProduct?.name || result.title);
 
             if (productName) {
-                setProductDraft({
+                setProductDraft((prev) => ({
+                    ...prev,
                     name: productName,
-                    rating: "",
-                });
+                    rating: savedProduct?.rating ? String(savedProduct.rating) : (prev.rating || ""),
+                    ratingReason: savedProduct?.ratingReason || prev.ratingReason || "",
+                    selectedPetIndexes: Array.isArray(savedProduct?.selectedPetIndexes) && savedProduct.selectedPetIndexes.length > 0
+                        ? savedProduct.selectedPetIndexes
+                        : (prev.selectedPetIndexes || []),
+                }));
             }
 
             setProductSaveMessage(
@@ -438,7 +572,15 @@ export default function Chat() {
                             const storedProductDraft = sessionStorage.getItem(draftKey);
                             if (storedProductDraft) {
                                 const productDraft = JSON.parse(storedProductDraft);
-                                setProductDraft(productDraft);
+                                setProductDraft((prev) => ({
+                                    ...prev,
+                                    name: productDraft?.name || prev.name || "",
+                                    rating: productDraft?.rating ? String(productDraft.rating) : (prev.rating || ""),
+                                    ratingReason: productDraft?.ratingReason || prev.ratingReason || "",
+                                    selectedPetIndexes: Array.isArray(productDraft?.selectedPetIndexes)
+                                        ? productDraft.selectedPetIndexes.map((index) => String(index))
+                                        : (prev.selectedPetIndexes || []),
+                                }));
                             }
                         } catch {
                             // ignore
@@ -742,8 +884,14 @@ export default function Chat() {
         setCurrentAnalysisId("");
         setSavedProduct(null);
         setCurrentHistoryAnalysis(null);
-        setProductDraft({ name: "" });
+        setProductDraft({
+            name: "",
+            rating: "",
+            ratingReason: "",
+            selectedPetIndexes: [],
+        });
         setProductSaveMessage("");
+        setIsProductSaveModalOpen(false);
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
         }
@@ -770,7 +918,7 @@ export default function Chat() {
         navigate('/chat?new=1', { replace: true, state: { historyAnalysis: null } });
     }
 
-    async function handleSaveAnalyzedProduct() {
+    function openProductSaveModal() {
         const name = String(productDraft.name || "").trim();
         const token = localStorage.getItem("token");
 
@@ -789,7 +937,72 @@ export default function Chat() {
             return;
         }
 
-        const newComponents = Array.isArray(result?.components) ? result.components.map((c) => String(c || "").trim()).filter(Boolean) : [];
+        if (userPets.length === 0) {
+            setProductSaveMessage("Pirmiausia pridėkite augintinį profilyje.");
+            return;
+        }
+
+        setProductDraft((prev) => ({
+            ...prev,
+            name,
+            selectedPetIndexes: [],
+        }));
+        setProductSaveMessage("");
+        setIsProductSaveModalOpen(true);
+    }
+
+    function closeProductSaveModal() {
+        if (!savingProduct) {
+            setIsProductSaveModalOpen(false);
+        }
+    }
+
+    function toggleProductSavePet(index) {
+        const indexKey = String(index);
+
+        setProductDraft((prev) => {
+            const current = normalizeSelectedPetIndexes(prev.selectedPetIndexes, userPets.length);
+            return {
+                ...prev,
+                selectedPetIndexes: current.includes(indexKey)
+                    ? current.filter((value) => value !== indexKey)
+                    : [...current, indexKey],
+            };
+        });
+    }
+
+    function selectAllProductSavePets() {
+        setProductDraft((prev) => ({
+            ...prev,
+            selectedPetIndexes: getDefaultSelectedPetIndexes(userPets),
+        }));
+    }
+
+    async function handleSaveAnalyzedProduct() {
+        const name = String(productDraft.name || "").trim();
+        const token = localStorage.getItem("token");
+        const ratingValue = Number(productDraft.rating);
+        const rating = Number.isInteger(ratingValue) && ratingValue >= 1 && ratingValue <= 10 ? ratingValue : null;
+        const ratingReason = String(productDraft.ratingReason || "").trim().slice(0, 700);
+        const saveSelectedPetIndexes = normalizeSelectedPetIndexes(productDraft.selectedPetIndexes, userPets.length);
+        const savePetScope = getRequestedPetScope(saveSelectedPetIndexes, userPets.length);
+
+        if (!isPaidPlan) {
+            setProductSaveMessage("Personalizavimas prieinamas tik mokamo plano vartotojams.");
+            return;
+        }
+
+        if (!token) {
+            setProductSaveMessage("Prisijunkite, kad galėtumėte išsaugoti produkto istoriją.");
+            return;
+        }
+
+        if (!name) {
+            setProductSaveMessage("Įveskite produkto pavadinimą.");
+            return;
+        }
+
+        const newComponents = productComponents;
         const targetAnalysisId = String(currentAnalysisId || "").trim();
 
         if (!targetAnalysisId) {
@@ -797,7 +1010,7 @@ export default function Chat() {
             return;
         }
 
-        if (normalizedSelectedPetIndexes.length === 0) {
+        if (saveSelectedPetIndexes.length === 0) {
             setProductSaveMessage("Pasirinkite bent vieną augintinį, kad galėtumėte išsaugoti produktą.");
             return;
         }
@@ -814,8 +1027,10 @@ export default function Chat() {
                 body: JSON.stringify({
                     name,
                     components: newComponents,
-                    petScope: requestedPetScope,
-                    selectedPetIndexes: normalizedSelectedPetIndexes,
+                    rating,
+                    ratingReason,
+                    petScope: savePetScope,
+                    selectedPetIndexes: saveSelectedPetIndexes,
                 }),
             });
 
@@ -829,10 +1044,18 @@ export default function Chat() {
             setSavedProduct(data.analysis?.savedProduct || {
                 name,
                 components: newComponents,
-                petScope: requestedPetScope,
-                selectedPetIndexes: normalizedSelectedPetIndexes,
+                rating,
+                ratingReason,
+                petScope: savePetScope,
+                selectedPetIndexes: saveSelectedPetIndexes,
             });
-            setProductDraft((prev) => ({ ...prev, name }));
+            setProductDraft((prev) => ({
+                ...prev,
+                name,
+                rating: rating ? String(rating) : "",
+                ratingReason,
+                selectedPetIndexes: saveSelectedPetIndexes,
+            }));
 
             if (currentHistoryAnalysis && typeof window !== "undefined") {
                 const updatedHistoryAnalysis = cloneHistoryAnalysisWithSavedProduct(
@@ -840,8 +1063,10 @@ export default function Chat() {
                     data.analysis?.savedProduct || {
                         name,
                         components: newComponents,
-                        petScope: requestedPetScope,
-                        selectedPetIndexes: normalizedSelectedPetIndexes,
+                        rating,
+                        ratingReason,
+                        petScope: savePetScope,
+                        selectedPetIndexes: saveSelectedPetIndexes,
                     }
                 );
 
@@ -855,7 +1080,12 @@ export default function Chat() {
                     // Also save the product draft name scoped to this analysis
                     sessionStorage.setItem(
                         getProductDraftStorageKey(currentHistoryAnalysis?._id || currentHistoryAnalysis?.id || currentAnalysisId),
-                        JSON.stringify({ name })
+                        JSON.stringify({
+                            name,
+                            rating: rating ? String(rating) : "",
+                            ratingReason,
+                            selectedPetIndexes: saveSelectedPetIndexes,
+                        })
                     );
                 } catch {
                     // ignore storage failures
@@ -874,6 +1104,7 @@ export default function Chat() {
             }
 
             window.dispatchEvent(new Event("analysis-created"));
+            setIsProductSaveModalOpen(false);
             setProductSaveMessage("Produktas pridėtas prie pasirinkto augintinio.");
         } catch {
             setProductSaveMessage("Serverio klaida išsaugant produkto istoriją.");
@@ -900,6 +1131,7 @@ export default function Chat() {
         }
 
         const existingClaims = Array.isArray(result?.claims) ? result.claims : [];
+        const scoreBaseline = buildDetailedScoreBaseline(result);
 
         if (submittedMessage.type === "image") {
             const ocrText = submittedMessage.ocrText || "";
@@ -916,6 +1148,7 @@ export default function Chat() {
                 petScope: requestedPetScope,
                 selectedPetIndexes: normalizedSelectedPetIndexes,
                 existingClaims,
+                scoreBaseline,
                 saveAnalysis: false,
             };
         }
@@ -931,6 +1164,7 @@ export default function Chat() {
             petScope: requestedPetScope,
             selectedPetIndexes: normalizedSelectedPetIndexes,
             existingClaims,
+            scoreBaseline,
             saveAnalysis: false,
         };
     }
@@ -974,7 +1208,7 @@ export default function Chat() {
                 return;
             }
 
-            setResult(data);
+            setResult(applyDetailedScoreBaseline(data, payload.scoreBaseline));
         } catch (error) {
             console.error("Detailed analysis fetch error:", error);
             setDetailError("Nepavyko sugeneruoti išsamesnės analizės.");
@@ -1121,16 +1355,17 @@ export default function Chat() {
     }
 
     function resolveClaimSources(claim) {
+        const analysisSources = getAnalysisSources();
         const sourceRefs = Array.isArray(claim?.source_refs)
             ? claim.source_refs.map((ref) => String(ref || "").trim()).filter(Boolean)
             : [];
 
         if (sourceRefs.length === 0) {
-            return [];
+            return analysisSources.slice(0, 3);
         }
 
         const sourceLookup = new Map(
-            getAnalysisSources()
+            analysisSources
                 .map((source) => [String(source?.id || "").trim(), source])
                 .filter(([id]) => id)
         );
@@ -1158,6 +1393,54 @@ export default function Chat() {
         }, []);
     }
 
+    function renderSourceCards(sources, keyPrefix = "source") {
+        if (!Array.isArray(sources) || sources.length === 0) {
+            return null;
+        }
+
+        return (
+            <div className="aiClaimSourcesList">
+                {sources.map((source, index) => {
+                    const title = getSourceTitle(source, index);
+                    const details = getSourceDetails(source);
+                    const sourceUri = String(source?.source_link || "").trim();
+                    const content = (
+                        <>
+                            <span className="aiClaimSourceTitle">{title}</span>
+                            {(details || sourceUri) && (
+                                <span className="aiClaimSourceMeta">
+                                    {details}
+                                    {details && sourceUri ? <span className="aiClaimSourceMetaDivider">·</span> : null}
+                                    {sourceUri ? <span className="aiClaimSourceHint">Spauskite, kad atidarytumėte šaltinį</span> : null}
+                                </span>
+                            )}
+                        </>
+                    );
+
+                    if (sourceUri) {
+                        return (
+                            <a
+                                key={`${keyPrefix}-${index}-${title}`}
+                                className="aiClaimSourceCard"
+                                href={sourceUri}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                {content}
+                            </a>
+                        );
+                    }
+
+                    return (
+                        <div key={`${keyPrefix}-${index}-${title}`} className="aiClaimSourceCard aiClaimSourceCardStatic">
+                            {content}
+                        </div>
+                    );
+                })}
+            </div>
+        );
+    }
+
     function renderClaimSources(sources, keyPrefix = "source") {
         if (!Array.isArray(sources) || sources.length === 0) {
             return null;
@@ -1172,45 +1455,7 @@ export default function Chat() {
                         <span className="aiClaimSourcesChevron" />
                     </span>
                 </summary>
-                <div className="aiClaimSourcesList">
-                    {sources.map((source, index) => {
-                        const title = getSourceTitle(source, index);
-                        const details = getSourceDetails(source);
-                        const sourceUri = String(source?.source_link || "").trim();
-                        const content = (
-                            <>
-                                <span className="aiClaimSourceTitle">{title}</span>
-                                {(details || sourceUri) && (
-                                    <span className="aiClaimSourceMeta">
-                                        {details}
-                                        {details && sourceUri ? <span className="aiClaimSourceMetaDivider">·</span> : null}
-                                        {sourceUri ? <span className="aiClaimSourceHint">Spauskite, kad atidarytumėte šaltinį</span> : null}
-                                    </span>
-                                )}
-                            </>
-                        );
-
-                        if (sourceUri) {
-                            return (
-                                <a
-                                    key={`${keyPrefix}-${index}-${title}`}
-                                    className="aiClaimSourceCard"
-                                    href={sourceUri}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                >
-                                    {content}
-                                </a>
-                            );
-                        }
-
-                        return (
-                            <div key={`${keyPrefix}-${index}-${title}`} className="aiClaimSourceCard aiClaimSourceCardStatic">
-                                {content}
-                            </div>
-                        );
-                    })}
-                </div>
+                {renderSourceCards(sources, keyPrefix)}
             </details>
         );
     }
@@ -1954,7 +2199,7 @@ export default function Chat() {
                                     </div>
                                 )}
 
-                                {false && activeHighlight && (
+                                {SHOW_INLINE_HIGHLIGHT_CARD && activeHighlight && (
                                     <div className="aiHighlightExplanationCard">
                                         <div className="aiHighlightExplanationHeader">
                                             <div className="aiHighlightExplanationEyebrow">
@@ -2101,7 +2346,7 @@ export default function Chat() {
                                             </div>
                                         )}
 
-                                        {isDetailedAnalysis && Array.isArray(result.missing_info) && result.missing_info.length > 0 && (
+                                        {Array.isArray(result.missing_info) && result.missing_info.length > 0 && (
                                             <div className="aiAnalysisSection">
                                                 <h3>Ko trūksta aiškesniam įvertinimui</h3>
                                                 <ul>
@@ -2182,7 +2427,7 @@ export default function Chat() {
                                         {isPersonalizationEnabled && result && !hasAnalysisError && !hasUnusableInputIssue && !savedProductExistsInProfile && (
                                             <div className="aiAnalysisSection aiSavedProductSection">
                                                 <h3>Mano produktai</h3>
-                                                <p>Pridėkite šį produktą prie pasirinkto augintinio. Įvertinimą galėsite įrašyti profilyje.</p>
+                                                <p>Pridėkite šį produktą prie vieno ar kelių augintinių ir iškart palikite reakcijos įvertinimą.</p>
                                                 <div className="aiSavedProductCard">
                                                     <label className="aiSavedProductField">
                                                         <span>Produkto pavadinimas</span>
@@ -2199,7 +2444,7 @@ export default function Chat() {
                                                     <button
                                                         type="button"
                                                         className="newAnalysisBtn"
-                                                        onClick={handleSaveAnalyzedProduct}
+                                                        onClick={openProductSaveModal}
                                                         disabled={savingProduct}
                                                     >
                                                         {savingProduct ? "Pridedama..." : "Pridėti prie augintinio"}
@@ -2450,6 +2695,145 @@ export default function Chat() {
                     </section>
                 )}
             </div>
+
+            {isProductSaveModalOpen && (
+                <div
+                    className="aiProductSaveModalOverlay"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Pridėti produktą prie augintinio"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) {
+                            closeProductSaveModal();
+                        }
+                    }}
+                >
+                    <div className="aiProductSaveModal" onClick={(event) => event.stopPropagation()}>
+                        <div className="aiProductSaveModalHeader">
+                            <div>
+                                <h3>Pridėti produktą</h3>
+                                <p>Pasirinkite augintinį ir išsaugokite jo reakciją.</p>
+                            </div>
+                            <button
+                                type="button"
+                                className="aiProductSaveCloseBtn"
+                                onClick={closeProductSaveModal}
+                                disabled={savingProduct}
+                                aria-label="Uždaryti"
+                                title="Uždaryti"
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                        <label className="aiSavedProductField">
+                            <span>Produkto pavadinimas</span>
+                            <input
+                                type="text"
+                                className="aiSavedProductNameInput"
+                                value={productDraft.name}
+                                onChange={(event) => setProductDraft((prev) => ({ ...prev, name: event.target.value }))}
+                                placeholder="Produkto pavadinimas"
+                            />
+                        </label>
+
+                        <div className="aiProductSaveGrid">
+                            <label className="aiSavedProductField">
+                                <span>Įvertinimas</span>
+                                <select
+                                    value={productDraft.rating || ""}
+                                    onChange={(event) => setProductDraft((prev) => ({ ...prev, rating: event.target.value }))}
+                                >
+                                    <option value="">Nėra</option>
+                                    {Array.from({ length: 10 }, (_, index) => {
+                                        const value = String(index + 1);
+                                        return (
+                                            <option key={value} value={value}>
+                                                {value}/10
+                                            </option>
+                                        );
+                                    })}
+                                </select>
+                            </label>
+
+                            <label className="aiSavedProductField">
+                                <span>Kodėl toks įvertinimas?</span>
+                                <textarea
+                                    rows={3}
+                                    value={productDraft.ratingReason || ""}
+                                    maxLength={700}
+                                    onChange={(event) => setProductDraft((prev) => ({
+                                        ...prev,
+                                        ratingReason: event.target.value.slice(0, 700),
+                                    }))}
+                                    placeholder="Pvz., patiko skonis, pagerėjo virškinimas, niežėjo oda..."
+                                />
+                            </label>
+                        </div>
+
+                        <div className="aiProductSavePetSection">
+                            <div className="aiProductSaveSectionHeader">
+                                <span>Augintiniai</span>
+                                <button type="button" onClick={selectAllProductSavePets}>
+                                    Visi
+                                </button>
+                            </div>
+                            <div className="aiProductSavePetList">
+                                {userPets.map((pet, index) => (
+                                    <label
+                                        key={`${pet.name || "pet"}-${index}`}
+                                        className={`aiProductSavePetOption ${productSaveSelectedPetIndexes.includes(String(index)) ? "selected" : ""}`}
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={productSaveSelectedPetIndexes.includes(String(index))}
+                                            onChange={() => toggleProductSavePet(index)}
+                                        />
+                                        <span>{petScopeLabelForOption(pet, index)}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="aiProductSaveComponents">
+                            <span>Komponentai iš analizės</span>
+                            {productComponents.length > 0 ? (
+                                <div className="aiProductSaveComponentPills">
+                                    {productComponents.map((component, index) => (
+                                        <span key={`${component}-${index}`}>{component}</span>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p>Komponentų analizėje nerasta.</p>
+                            )}
+                        </div>
+
+                        {productSaveMessage && (
+                            <p className="aiSavedProductMessage">{productSaveMessage}</p>
+                        )}
+
+                        <div className="aiProductSaveActions">
+                            <button
+                                type="button"
+                                className="secondaryAnalysisBtn"
+                                onClick={closeProductSaveModal}
+                                disabled={savingProduct}
+                            >
+                                Atšaukti
+                            </button>
+                            <button
+                                type="button"
+                                className="newAnalysisBtn"
+                                onClick={handleSaveAnalyzedProduct}
+                                disabled={savingProduct || productSaveSelectedPetIndexes.length === 0}
+                                title={productSavePetScope === "none" ? "Pasirinkite bent vieną augintinį" : undefined}
+                            >
+                                {savingProduct ? "Saugoma..." : "Išsaugoti"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {previewImageUrl && (
                 <div

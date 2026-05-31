@@ -820,6 +820,7 @@
     color: var(--assistant-bubble-text);
     font: inherit;
     font-size: 15px;
+    font-weight: 600;
     line-height: 1.4;
     box-shadow: inset 0 1px 2px rgba(24, 18, 12, 0.08);
     outline: none;
@@ -836,8 +837,13 @@
 .aiSavedProductNameInput {
     width: 100%;
     box-sizing: border-box;
-    resize: vertical;
-    min-height: 52px;
+    min-height: 46px;
+}
+
+.aiSavedProductField input::placeholder,
+.aiSavedProductField textarea::placeholder {
+    color: var(--chat-input-placeholder);
+    font-weight: 400;
 }
 
 .aiSavedProductMessage {
@@ -845,6 +851,195 @@
     font-size: 13px;
     color: var(--assistant-bubble-text);
     opacity: 0.9;
+}
+
+.aiProductSaveModalOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 220;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(6, 7, 9, 0.72);
+    backdrop-filter: blur(3px);
+}
+
+.aiProductSaveModal {
+    width: min(620px, 100%);
+    max-height: min(86vh, 760px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 16px;
+    border: 1px solid var(--color-panel-border-soft);
+    background: var(--color-surface);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
+    box-sizing: border-box;
+}
+
+.aiProductSaveModalHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.aiProductSaveModalHeader h3 {
+    margin: 0 0 4px;
+    font-size: 20px;
+    color: var(--color-text-light);
+}
+
+.aiProductSaveModalHeader p {
+    margin: 0;
+    color: var(--assistant-bubble-text);
+    line-height: 1.5;
+    font-size: 14px;
+    opacity: 0.86;
+}
+
+.aiProductSaveCloseBtn {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 50%;
+    background: var(--theme-option-bg);
+    color: var(--assistant-bubble-text);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.aiProductSavePetSection,
+.aiProductSaveComponents {
+    display: grid;
+    gap: 8px;
+}
+
+.aiProductSaveSectionHeader {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    color: var(--assistant-bubble-text);
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.aiProductSaveSectionHeader button {
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 999px;
+    padding: 4px 9px;
+    background: var(--theme-option-bg);
+    color: var(--assistant-bubble-text);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.aiProductSavePetList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.aiProductSavePetOption {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 30px;
+    padding: 5px 9px;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 999px;
+    background: var(--color-input-bg);
+    color: var(--assistant-bubble-text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.aiProductSavePetOption.selected {
+    border-color: var(--color-accent);
+    background: var(--history-item-hover);
+}
+
+.aiProductSavePetOption input {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--color-accent);
+}
+
+.aiProductSaveGrid {
+    display: grid;
+    grid-template-columns: minmax(150px, 180px) minmax(260px, 1fr);
+    gap: 12px;
+    align-items: start;
+    padding: 10px;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 14px;
+    background: var(--history-item-bg);
+}
+
+.aiProductSaveComponents > span {
+    color: var(--assistant-bubble-text);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    opacity: 0.78;
+}
+
+.aiProductSaveComponentPills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-height: 54px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.aiProductSaveComponentPills span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 4px 8px;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 999px;
+    background: var(--color-input-bg);
+    color: var(--assistant-bubble-text);
+    font-size: 11px;
+    line-height: 1.25;
+}
+
+.aiProductSaveComponents p {
+    margin: 0;
+    color: var(--assistant-bubble-text);
+    font-size: 14px;
+    opacity: 0.8;
+}
+
+.aiProductSaveActions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.aiProductSaveActions .newAnalysisBtn,
+.aiProductSaveActions .secondaryAnalysisBtn {
+    margin-top: 0;
+    min-height: 42px;
+    padding: 0 18px;
+}
+
+.aiProductSaveGrid .aiSavedProductField textarea {
+    min-height: 72px;
 }
 
 .aiPetCompatibilityScore {
@@ -1415,6 +1610,30 @@
     .aiAnalyzeBtn {
         flex: 1 1 100%;
         width: 100%;
+    }
+
+    .aiProductSaveModalOverlay {
+        align-items: stretch;
+        padding: 12px;
+    }
+
+    .aiProductSaveModal {
+        max-height: calc(100vh - 24px);
+        padding: 16px;
+    }
+
+    .aiProductSaveGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .aiProductSaveActions {
+        justify-content: stretch;
+    }
+
+    .aiProductSaveActions .newAnalysisBtn,
+    .aiProductSaveActions .secondaryAnalysisBtn {
+        width: 100%;
+        justify-content: center;
     }
 
     .aiChatComposerWrap {

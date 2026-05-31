@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const Analysis = require("../models/analysis");
 const { attachUserIfPresent, getUserPlan } = require("../middleware/auth");
-const MAX_STABLE_CLAIMS = 4;
+const MAX_STABLE_CLAIMS = 5;
 const MAX_ANALYSIS_TEXT_LENGTH = 20000;
 
 function normalizeText(value) {
@@ -856,6 +856,97 @@ function clampScore(value, min = 1, max = 10) {
     return Math.min(max, Math.max(min, value));
 }
 
+function normalizeAnalysisScore(value) {
+    const score = Number(value);
+    if (!Number.isFinite(score)) {
+        return null;
+    }
+
+    return clampScore(Math.round(score));
+}
+
+function normalizeScoreBaseline(scoreBaseline) {
+    let parsedBaseline = scoreBaseline;
+
+    if (typeof parsedBaseline === "string") {
+        try {
+            parsedBaseline = JSON.parse(parsedBaseline);
+        } catch {
+            parsedBaseline = null;
+        }
+    }
+
+    if (!parsedBaseline || typeof parsedBaseline !== "object") {
+        return null;
+    }
+
+    const normalizePetScores = (pets) => (Array.isArray(pets) ? pets : [])
+        .map((pet) => ({
+            name: String(pet?.name || "").trim(),
+            type: String(pet?.type || "").trim(),
+            compatibility_score: normalizeAnalysisScore(pet?.compatibility_score),
+        }))
+        .filter((pet) => pet.compatibility_score !== null);
+
+    return {
+        rating: normalizeAnalysisScore(parsedBaseline.rating),
+        pet_assessments: normalizePetScores(parsedBaseline.pet_assessments),
+        allergen_check: {
+            pets: normalizePetScores(parsedBaseline.allergen_check?.pets),
+        },
+    };
+}
+
+function applyScoreBaselineToDetailedAnalysis(analysisResult, scoreBaseline) {
+    const baseline = normalizeScoreBaseline(scoreBaseline);
+    if (!analysisResult || !baseline) {
+        return analysisResult;
+    }
+
+    const assessmentScores = baseline.pet_assessments;
+    const allergenScores = baseline.allergen_check.pets;
+    const scoreLookup = new Map(
+        [...assessmentScores, ...allergenScores]
+            .map((pet) => [petKey(pet?.name, pet?.type), pet.compatibility_score])
+            .filter(([, score]) => score !== null)
+    );
+
+    function resolvePetScore(pet, index) {
+        const keyedScore = scoreLookup.get(petKey(pet?.name, pet?.type));
+        if (keyedScore !== undefined) {
+            return keyedScore;
+        }
+
+        return assessmentScores[index]?.compatibility_score
+            ?? allergenScores[index]?.compatibility_score
+            ?? normalizeAnalysisScore(pet?.compatibility_score)
+            ?? 10;
+    }
+
+    if (baseline.rating !== null) {
+        analysisResult.rating = baseline.rating;
+    }
+
+    if (Array.isArray(analysisResult.pet_assessments)) {
+        analysisResult.pet_assessments = analysisResult.pet_assessments.map((assessment, index) => ({
+            ...assessment,
+            compatibility_score: resolvePetScore(assessment, index),
+        }));
+    }
+
+    if (Array.isArray(analysisResult.allergen_check?.pets)) {
+        analysisResult.allergen_check = {
+            ...analysisResult.allergen_check,
+            pets: analysisResult.allergen_check.pets.map((pet, index) => ({
+                ...pet,
+                compatibility_score: resolvePetScore(pet, index),
+            })),
+        };
+    }
+
+    return analysisResult;
+}
+
 function calculateOverallReliabilityRating(analysisResult) {
     const claims = Array.isArray(analysisResult?.claims) ? analysisResult.claims : [];
     const missingInfo = Array.isArray(analysisResult?.missing_info) ? analysisResult.missing_info : [];
@@ -907,8 +998,96 @@ function buildAnalysisTitle(...candidates) {
     }
 
     const words = sourceText.split(/\s+/).filter(Boolean);
-    const shortTitle = words.slice(0, 6).join(" ");
-    return shortTitle;
+    let shortTitle = words.slice(0, 12).join(" ");
+
+    while (/\b(ir|su|bei|and|with)$/i.test(shortTitle) && shortTitle.split(/\s+/).length > 1) {
+        shortTitle = shortTitle.split(/\s+/).slice(0, -1).join(" ");
+    }
+
+    if ((shortTitle.match(/\(/g) || []).length > (shortTitle.match(/\)/g) || []).length) {
+        shortTitle = shortTitle.replace(/\s*\([^()]*$/g, "").trim();
+    }
+
+    return shortTitle.replace(/\s+[,;/(-]*$/g, "").trim();
+}
+
+function cleanExtractedComponent(value) {
+    return String(value || "")
+        .replace(/^(sudėtis|sudetis|sudedamosios dalys|ingredients|composition|constituents|additives|priedai)\s*[:.-]?\s*/i, "")
+        .replace(/\s+/g, " ")
+        .replace(/^[\s:;,.•*-]+|[\s:;,.•*-]+$/g, "")
+        .trim();
+}
+
+function extractComponentsFromLabelText(text) {
+    const normalizedText = String(text || "")
+        .replace(/\r/g, "\n")
+        .replace(/[|•·]/g, "\n")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    if (!normalizedText) {
+        return [];
+    }
+
+    const lowerText = normalizedText.toLowerCase();
+    const startMatches = [
+        "sudedamosios dalys",
+        "sudėtis",
+        "sudetis",
+        "ingredients",
+        "composition",
+    ]
+        .map((marker) => ({ marker, index: lowerText.indexOf(marker) }))
+        .filter((item) => item.index >= 0)
+        .sort((left, right) => left.index - right.index);
+
+    const startIndex = startMatches[0]?.index ?? -1;
+    if (startIndex < 0) {
+        return [];
+    }
+
+    const endMarkers = [
+        "analitinės sudedamosios",
+        "analitines sudedamosios",
+        "analytical constituents",
+        "maistiniai priedai",
+        "technologiniai priedai",
+        "additives",
+        "šėrimo rekomendacijos",
+        "serimo rekomendacijos",
+        "feeding guide",
+        "best before",
+        "laikyti",
+    ];
+    const afterStart = normalizedText.slice(startIndex);
+    const lowerAfterStart = afterStart.toLowerCase();
+    const endIndex = endMarkers
+        .map((marker) => lowerAfterStart.indexOf(marker, 8))
+        .filter((index) => index > 0)
+        .sort((left, right) => left - right)[0];
+    const compositionText = afterStart.slice(0, endIndex > 0 ? endIndex : Math.min(afterStart.length, 1400));
+
+    const candidates = compositionText
+        .replace(/[()]/g, ", ")
+        .split(/[,;\n]/)
+        .map(cleanExtractedComponent)
+        .filter((component) => {
+            const normalized = component.toLowerCase();
+            return component.length >= 2 &&
+                component.length <= 90 &&
+                !/^(ir|and|with|su|bei)$/i.test(component) &&
+                !/\b(analitin|constituent|baltymai|riebalai|ląsteliena|lasteliena|pelenai|drėgmė|dregme|kcal|vitaminas|vitamin)\b/i.test(normalized);
+        });
+
+    return uniqueStringList(candidates).slice(0, 18);
+}
+
+function mergeAnalysisComponents(modelComponents, text) {
+    return uniqueStringList([
+        ...(Array.isArray(modelComponents) ? modelComponents : []),
+        ...extractComponentsFromLabelText(text),
+    ]).slice(0, 18);
 }
 
 function collectRatedProductsFromPets(pets, selectedPetIndexes = []) {
@@ -931,16 +1110,19 @@ function collectRatedProductsFromPets(pets, selectedPetIndexes = []) {
             if (!name) {
                 return;
             }
-
             const rating = Number(product?.rating);
-            if (!Number.isFinite(rating) || rating < 1 || rating > 10) {
-                return;
-            }
+            const ratingOutcome = !Number.isFinite(rating)
+                ? "unrated"
+                : rating >= 7
+                    ? "good"
+                    : rating <= 4
+                        ? "bad"
+                        : "neutral";
 
             result.push({
                 name,
-                rating,
-
+                ratingOutcome,
+                ratingReason: String(product?.ratingReason || "").trim().slice(0, 300),
                 components: Array.isArray(product?.components)
                     ? product.components.map((component) => String(component || "").trim()).filter(Boolean)
                     : [],
@@ -1084,8 +1266,10 @@ function normalizeClaims(claims, sourceText, maxClaims = Infinity) {
 
     return normalizedClaims
         .sort((left, right) =>
+            claimRiskWeight(right.risk_level) - claimRiskWeight(left.risk_level) ||
             findClaimPosition(sourceText, left.text) - findClaimPosition(sourceText, right.text) ||
-            claimRiskWeight(right.risk_level) - claimRiskWeight(left.risk_level)
+            (Array.isArray(right.reasons) ? right.reasons.length : 0) -
+                (Array.isArray(left.reasons) ? left.reasons.length : 0)
         )
         .slice(0, maxClaims);
 }
@@ -1138,6 +1322,7 @@ async function analyzeText(text, petInfo, options = {}) {
         detailLevel = "brief",
         existingClaims = [],
         savedProducts = [],
+        scoreBaseline = null,
     } = options;
     const maxClaims = MAX_STABLE_CLAIMS;
     const inputQualityIssue = getInputQualityIssue(text);
@@ -1146,21 +1331,25 @@ async function analyzeText(text, petInfo, options = {}) {
         return buildUnusableInputAnalysis(detailLevel, inputQualityIssue);
     }
 
-    // Limit savedProducts to the most recent 5 entries to avoid sending too much data to the model
+    // Limit savedProducts to the most recent 5 entries to avoid sending too much data to the model.
+    // Numeric user ratings are intentionally omitted; compact reaction outcomes keep the model context small.
     const limitedSavedProducts = (Array.isArray(savedProducts) ? savedProducts.slice() : [])
         .map((p) => {
-            const rating = Number(p?.rating);
-
             return {
                 name: String(p?.name || "").trim(),
-                rating: Number.isFinite(rating) && rating >= 1 && rating <= 10 ? rating : null,
+                ratingOutcome: ["good", "bad", "neutral", "unrated"].includes(p?.ratingOutcome)
+                    ? p.ratingOutcome
+                    : "unrated",
+                ratingReason: String(p?.ratingReason || "").trim().slice(0, 300),
                 components: Array.isArray(p?.components)
                     ? p.components.map((c) => String(c || "").trim()).filter(Boolean)
                     : [],
                 addedAt: p?.addedAt || null,
+                petName: String(p?.petName || "").trim(),
+                petType: String(p?.petType || "").trim(),
             };
         })
-        .filter((p) => p.name && p.rating !== null)
+        .filter((p) => p.name)
         .sort((a, b) => {
             const ta = a.addedAt ? new Date(a.addedAt).getTime() : 0;
             const tb = b.addedAt ? new Date(b.addedAt).getTime() : 0;
@@ -1188,6 +1377,7 @@ async function analyzeText(text, petInfo, options = {}) {
 
     const data = JSON.parse(modelText);
 
+    data.components = mergeAnalysisComponents(data.components, text);
     data.claims = stabilizeClaims(data.claims, existingClaims, text, maxClaims);
     data.sources = normalizeSources(data.sources);
     data.pet_assessments = normalizePetAssessments(data.pet_assessments, petInfo);
@@ -1198,8 +1388,9 @@ async function analyzeText(text, petInfo, options = {}) {
 
     data.allergen_check = allergenCheck;
     data.rating = calculateOverallReliabilityRating(data);
-
-    // NOTE: history-based rating adjustments are handled by the model itself (LLM).
+    if (detailLevel === "full") {
+        applyScoreBaselineToDetailedAnalysis(data, scoreBaseline);
+    }
 
     const resultForDb = {
         ...data,
@@ -1268,6 +1459,7 @@ router.post("/", attachUserIfPresent, async (req, res) => {
             detailLevel: normalizedDetailLevel,
             existingClaims: Array.isArray(existingClaims) ? existingClaims : [],
             savedProducts,
+            scoreBaseline: req.body?.scoreBaseline,
         });
 
         if (toBoolean(saveAnalysis, true)) {
@@ -1317,3 +1509,5 @@ module.exports.getValidSelectedPetIndexes = getValidSelectedPetIndexes;
 module.exports.normalizePetScopeForHistory = normalizePetScopeForHistory;
 module.exports.buildAnalysisTitle = buildAnalysisTitle;
 module.exports.collectRatedProductsFromPets = collectRatedProductsFromPets;
+module.exports.normalizeScoreBaseline = normalizeScoreBaseline;
+module.exports.applyScoreBaselineToDetailedAnalysis = applyScoreBaselineToDetailedAnalysis;

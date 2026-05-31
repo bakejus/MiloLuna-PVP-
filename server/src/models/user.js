@@ -19,6 +19,12 @@ const ProductSchema = new mongoose.Schema(
             type: [String],
             default: [],
         },
+        ratingReason: {
+            type: String,
+            default: "",
+            trim: true,
+            maxlength: 700,
+        },
         addedAt: {
             type: Date,
             default: Date.now,

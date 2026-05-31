@@ -110,6 +110,10 @@ function normalizeProductRating(value) {
     return Math.min(10, Math.max(1, Math.round(rating)));
 }
 
+function normalizeProductRatingReason(value) {
+    return String(value || "").trim().slice(0, 700);
+}
+
 function normalizeProducts(products) {
     if (!Array.isArray(products)) {
         return [];
@@ -130,6 +134,7 @@ function normalizeProducts(products) {
                 name,
                 rating: rating === null ? null : rating,
                 components: Array.isArray(product?.components) ? product.components.map((c) => String(c || "").trim()).filter(Boolean) : [],
+                ratingReason: normalizeProductRatingReason(product?.ratingReason),
                 addedAt: Number.isNaN(addedAt.getTime()) ? new Date() : addedAt,
             };
         })
@@ -157,6 +162,7 @@ function normalizePetProducts(products) {
                 components: Array.isArray(product?.components)
                     ? product.components.map((c) => String(c || "").trim()).filter(Boolean)
                     : [],
+                ratingReason: normalizeProductRatingReason(product?.ratingReason),
                 addedAt: Number.isNaN(addedAt.getTime()) ? new Date() : addedAt,
             };
         })

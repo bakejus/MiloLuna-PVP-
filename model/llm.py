@@ -57,7 +57,14 @@ class Pet(BaseModel):
 
 class SavedProduct(BaseModel):
     name: str = Field(description="Saved product name from the user's personal list")
-    rating: int = Field(ge=1, le=10, description="How well the product suited the animal according to the user")
+    components: List[str] = Field(default_factory=list, description="Known product components from the user's personal list")
+    ratingOutcome: Literal["good", "bad", "neutral", "unrated"] = Field(
+        default="unrated",
+        description="Compact user reaction outcome derived from their product rating",
+    )
+    ratingReason: str = Field(default="", description="Short user-provided reason for the product rating")
+    petName: str = Field(default="", description="Pet name associated with the saved product")
+    petType: str = Field(default="", description="Pet type associated with the saved product")
     addedAt: Optional[str] = Field(default=None, description="Optional ISO date when the product was saved")
 
 
@@ -127,12 +134,7 @@ class AnalysisResponse(BaseModel):
     title: str = Field(description="Non-empty product title or name (e.g. 'Whiskas Cat Food')")
     components: List[str] = Field(
         default_factory=list,
-        description="Main product components or ingredients as short list strings",
-    )
-    rating: int = Field(
-        ge=1,
-        le=10,
-        description="Overall reliability rating from 1 to 10, where 1 means very risky/unreliable and 10 means clear, well-supported, and low-risk",
+        description="Label-level product composition ingredients/components as short list strings",
     )
     confidence: Literal["low", "medium", "high"] = Field(
         description="How sure the model is about its analysis based on the provided text and internal document support, not how dangerous the product is",
@@ -159,7 +161,7 @@ class AnalysisResponse(BaseModel):
     )
     errors: List[str] = Field(
         default_factory=list,
-        description="Concrete risks, contradictions, or pet-specific unsuitability notes that should be surfaced separately from the summary",
+        description="General product risks or contradictions that should be surfaced separately from the summary; pet-specific issues belong in pet_assessments warnings",
     )
 
 
@@ -177,11 +179,7 @@ Nenaudok jokių kitų šaltinių. Jei informacijos nepakanka, tai aiškiai parod
 
 SVARBU:
 - Atsakyk tik lietuviškai ir grąžink tik JSON pagal schemą.
-- `title` turi būti netuščias produkto pavadinimas ar aiški apibendrinta pozicija.
-- `rating` yra bendras patikimumo ir pagrįstumo balas nuo 1 iki 10:
-  1 = labai rizikingas, klaidinantis, menkai pagrįstas ar augintiniui netinkamas;
-  10 = aiškus, nuoseklus, gerai pagrįstas ir mažai rizikų keliantis.
-- Mažink `rating`, jei yra klaidinančių teiginių, sudėties neaiškumų, trūksta svarbios informacijos arba yra pet-specific rizikų. Kelti `rating` galima tik kai tekstas aiškus, konkretus ir be reikšmingų rizikos signalų.
+- `title` turi būti netuščias, užbaigtas produkto pavadinimas ar aiški apibendrinta pozicija. Nekirpk pavadinimo sakinio viduryje, nepalik jo pasibaigiančio jungtukais kaip "ir", "su", "and", "with" ar neuždarytu skliaustu.
 - `confidence` reiškia, kiek modelis užtikrintas savo analize, o ne kiek produktas saugus:
   `high` = pakanka aiškaus pagrindo iš teksto ar dokumentų bazės;
   `medium` = dalis išvadų pagrįstos, bet trūksta konteksto;
@@ -189,19 +187,26 @@ SVARBU:
 - Jei pateikta augintinio informacija, naudok ją kaip papildomą kontekstą.
 - Jei pateikta augintinio informacija, joje gali būti `birthDate`, `gender` ir `breed`; naudok juos kaip papildomą kontekstą.
 - `breed` yra svarbus: skirtingos veislės gali skirtingai toleruoti ar pasisavinti tą patį maistą, todėl gali būti, kad tas pats produktas vienai veislei tinka geriau nei kitai.
-- Jei pagal tekstą, sudėtį ar dokumentų bazę įmanoma, atsižvelk į veislės ypatumus, paveldimas jautrumo rizikas, žinomus virškinimo ar alergijų modelius, ir aiškiai paminėk tai `summary` arba `warnings` laukuose.
+- Jei pagal tekstą, sudėtį ar dokumentų bazę įmanoma, atsižvelk į veislės ypatumus, paveldimas jautrumo rizikas, žinomus virškinimo ar alergijų modelius, ir aiškiai paminėk tai konkretaus augintinio `pet_assessments[].warnings` lauke.
 - Jei pateikta kelių augintinių informacija, kiekvieną augintinį vertink atskirai.
-- Jei pateikti vartotojo išsaugoti produktai, juos naudok kaip asmeninę istoriją: atsižvelk, ar naujas produktas panašus į anksčiau įvertintus, ir į jų įvertinimus, kai formuoji `rating` bei `summary`.
-- `summary` pateik aukšto lygio 2-3 sakiniais: bendras įvertinimas ir, jei aktualu, ar produktas tinka pateiktiems augintiniams. Neperkelk ten ilgų ingredientų, alergijų ar pasikartojančių rizikų sąrašų.
-- `components` grąžink trumpą pagrindinių produkto komponentų (sudedamųjų dalių/ingredientų) sąrašą (maždaug 3-10 elementų, jei įmanoma). Kiekvienas elementas turi būti trumpas pavadinimas, pvz. "vištiena", "kvietinės kruopos", "žuvies riebalai".
-- `summary` pateik aukšto lygio 2-3 sakiniais: bendras įvertinimas ir, jei aktualu, ar produktas tinka pateiktiems augintiniams. Neperkelk ten ilgų ingredientų, alergijų ar pasikartojančių rizikų sąrašų.
+- Vertindamas nuskenuotą maistą, konkrečiai palygink sudėtį ir analitines sudedamąsias dalis su kiekvieno augintinio profiliu: rūšimi, veisle, amžiumi, svoriu, alergijomis, netoleravimais ir ligomis.
+- Jei sudėtyje ar prieduose yra ingredientas, kuris gali būti netinkamas konkrečiam augintiniui, įrašyk tai į to augintinio `pet_assessments[].warnings`, net jei bendrame produkto teiginių sąraše tai nėra atskiras `claim`.
+- Jei maistas pagal etiketę skirtas kitai rūšiai, gyvenimo etapui ar specialiai būklei nei pateiktas augintinis, aiškiai pažymėk tai konkretaus augintinio `warnings`.
+- Jei pateikti vartotojo išsaugoti produktai, naudok juos kaip trumpą asmeninį reakcijų kontekstą: palygink naujo produkto komponentus su anksčiau gerai arba blogai įvertintais produktais ir vartotojo nurodytomis priežastimis.
+- Pirmiausia surask ir atskirai įvertink etiketės sudėties dalis: `Sudėtis`, `Sudedamosios dalys`, `Analitinės sudedamosios dalys`, `Maistiniai priedai`, `Ingredients`, `Composition`, `Analytical constituents`, `Additives`.
+- Jei OCR tekste yra daug kalbų, prioritetą teik lietuviškiems ir angliškiems sudėties blokams. Kitų kalbų pasikartojančius blokus naudok tik tada, kai nėra lietuviško ar angliško atitikmens.
+- Visada tikrink sudėties procentus ir formuluotes. Jei priekinis ar rinkodaros teiginys mini konkretų ingredientą, gyvūninį baltymą ar procentą, palygink jį su sudėtimi ir pažymėk riziką, kai procentas neaiškus, taikomas plačiai kategorijai, paslėptas tarp šalutinių produktų, arba gali perdėti realų ingrediento kiekį.
+- Neapsiribok rinkodaros frazėmis: vertink ingredientų eiliškumą, įvardytų gyvūninių ingredientų procentus, miglotas kategorijas, šalutinius produktus, augalinius užpildus, cukrus, priedus ir analitines sudedamąsias dalis.
+- `components` turi būti ne rinkodaros santrauka, o kuo tikslesnis etiketės sudėties komponentų sąrašas. Iš `Sudėtis` / `Ingredients` / `Composition` bloko grąžink maždaug 8-18 atskirų ingredientų ar komponentų, jei jie matomi: gyvūninius šaltinius, šalutinius produktus, grūdus/krakmolus, daržoves, riebalus/aliejus, mineralus, cukrus, skaidulų šaltinius ir aiškiai įvardytus priedus. Jei etiketėje pateiktas procentas, išsaugok jį trumpai, pvz. "kiauliena 50%", "vištiena 4%", "kvietinės kruopos". Nesujunk visko į vieną plačią kategoriją, jei tekste matomi smulkesni komponentai.
+- `summary` pateik labai trumpai, 1-2 sakiniais, daugiausia apie patį produktą, etiketės aiškumą, sudėtį ir pagrindines bendras rizikas. Nerašyk ten, ar produktas tinka konkrečiam augintiniui; tai turi būti `pet_assessments[].warnings`.
 - `pet_assessments` lauke grąžink po vieną elementą kiekvienam pateiktam augintiniui ta pačia tvarka, išlaikant tą patį `name` ir `type`.
 - Į `pet_assessments[].warnings` dėk tik tam konkrečiam augintiniui taikomas rizikas, neatitikimus ar netinkamumą.
 - Jei perspėjimas taikomas abiem augintiniams, pakartok jį abiejuose atitinkamuose `pet_assessments` elementuose.
 - Į `errors` dėk tik bendras produkto rizikas, kurios nėra skirtos vienam konkrečiam augintiniui, o tai, ko trūksta tvirtesniam vertinimui, dėk į `missing_info`.
-- Į `claims` trauk tik aiškiai tekste esančius arba labai tiesiogiai iš formuluotės išplaukiančius rizikingus teiginius. Neišgalvok naujų teiginių.
-- Nevenk įtraukti miglotų, bendrinių ar per abstrakčių teiginių, jei būtent jų neaiškumas, bendrumas ar nepatikrinamumas yra problema.
-- Jei teiginys skamba kaip pažadas, pranašumo užuomina ar kokybės implikacija, bet nėra pakankamai konkretus ar pagrįstas, jis gali būti `claim`, net jei formuluotė labai trumpa ar bendra.
+- Į `claims` trauk aiškiai tekste esančius, tiesiogiai iš formuluotės išplaukiančius arba sudėties duomenimis silpnai pagrįstus rizikingus teiginius. Neišgalvok naujų teiginių.
+- Nevenk įtraukti miglotų, bendrinių ar abstrakčių rinkodaros teiginių, jei jų neaiškumas, bendrumas ar nepatikrinamumas gali klaidinti vartotoją.
+- Jei teiginys skamba kaip pažadas, pranašumo užuomina, natūralumo/kokybės implikacija, sveikatos nauda ar ingredientų kiekio akcentas, jis gali būti `claim`, net jei formuluotė trumpa ar bendra.
+- Sudėties problema gali būti `claim`, kai konkretus ingredientas, procentas, ingredientų eiliškumas ar miglota kategorija silpnina ant pakuotės pateiktą įspūdį.
 - `claim.text` laikyk kuo artimesnį originaliai formuluotei, venk dublių ir neskaidyk vieno teiginio į kelis beveik vienodus variantus.
 - Jei aiškių rizikingų teiginių nėra, grąžink tuščią `claims` masyvą.
 - Kiekvienam `claims` elementui pateik bent vieną trumpą, bendro pobūdžio priežastį `reasons` lauke, paaiškinančią, kodėl teiginys rizikingas ar silpnai pagrįstas.
@@ -211,17 +216,19 @@ SVARBU:
 
 BRIEF_DETAIL_PROMPT = """
 ATSAKYMO GYLIS: TRUMPAS
-- `summary` pateik 1-2 trumpais sakiniais.
+- `summary` pateik 1-2 trumpais sakiniais apie produkto etiketę ir bendrą sudėties aiškumą.
 - `claims` priežastys turi būti trumpos; dažniausiai pakanka 1 aiškios priežasties.
 - `missing_info` ir `errors` laukuose palik tik svarbiausius punktus, daugiausia po 3.
+- Jei sudėties bloke yra aiški procentų, ingredientų ar analitinių duomenų rizika, įtrauk bent vieną tokį `claim` arba `error` net ir trumpoje analizėje.
 - Prioritetas: greitai suprantama santrauka, ne ilgas aiškinimas.
 """
 
 FULL_DETAIL_PROMPT = """
 ATSAKYMO GYLIS: IŠSAMUS
-- `summary` pateik 2-4 sakiniais ir aiškiai paaiškink bendrą vertinimą.
+- `summary` pateik 2-3 sakiniais ir aiškiai paaiškink bendrą produkto/etiketės vertinimą.
 - Kiekvienam `claims` elementui pateik 2-4 aiškias priežastis, jei jos pagrįstos tekstu ar dokumentų baze.
 - `missing_info` ir `errors` gali turėti daugiau konteksto, bet venk pasikartojimų.
+- Detaliau paaiškink, kaip sudėties procentai, ingredientų eiliškumas ir analitinės sudedamosios dalys pagrindžia arba silpnina vertinimą.
 - Jei `claims` jau buvo nustatyti anksčiau, išlaikyk tą patį teiginių rinkinį ir išplėsk paaiškinimus, o ne ieškok naujų silpnų ar ribinių teiginių.
 - Prioritetas: gilesnis paaiškinimas, kodėl teiginiai ir rizikos problemiški.
 """
@@ -256,16 +263,10 @@ def build_prompt(req: AnalyzeRequest, text: str) -> str:
         ]
         prompt += f"""
 
-    VARTOTOJO IŠSAUGOTI PRODUKTAI IR JŲ ĮVERTINIMAI:
+    VARTOTOJO IŠSAUGOTI PRODUKTAI:
     {json.dumps(saved_products_context, ensure_ascii=False, indent=2)}
 
-    Atsižvelk į šiuos įvertinimus kaip į asmeninę augintinio istoriją.
-
-    SPECIALI INSTRUKCIJA DĖL ISTORINIŲ ĮVERTINIMŲ:
-    - Jei matote, kad tarp pateiktų išsaugotų produktų yra elementų su žemu vartotojo įvertinimu (pvz. <= 2), ir tie produktai yra panašūs į nagrinėjamą produktą (pvz. dalinasi pavadinimo dalimis arba turi sutampančių pagrindinių komponentų), ATSIŽVELGKITE į tai kai formuojate galutinį `rating`.
-    - Konkrečiai: sumažinkite `rating` adekvačiai atsižvelgdami į istorinius žemus įvertinimus. Jei bent vienas labai žemas įvertinimas randamas už panašų produktą, galite sumažinti `rating` keliais punktais (pvz. 1–3), priklausomai nuo panašumo ir kiekio.
-    - Nurodykite šią korekciją `summary` lauke NATŪRALIU, žmogaus stiliumi. Nerašykite šablono – rašykite kaip žmogus, kuris žino vartotojo istoriją. Pvz.: "Pastebėjau, kad šie produktai panašūs į anksčiau žemai įvertintus, todėl vertinimas sumažintas." arba "Gali būti rizikinga – vartotojas turėjo neigiamą patirtį su panašiu produktu iš tos pačios linijos."
-    - NEATLIKITE papildomų server-side pakeitimų; ši korekcija turi būti atlikta čia, modelio atsakyme.
+    Naudok šį sąrašą tik kaip trumpą asmeninį reakcijų kontekstą. Jei naujas produktas dalijasi komponentais su blogai įvertintais produktais, konkrečiam augintiniui aktualią riziką dėk į jo `pet_assessments[].warnings`. Jei panašumas yra bendras produkto lygio pastebėjimas, paminėk jį trumpai `summary`.
     """
 
     if req.detailLevel == "full" and req.existingClaims:
@@ -1170,7 +1171,6 @@ async def analyze(req: AnalyzeRequest):
     if not text:
         return AnalysisResponse(
             title="Nežinomas produktas",
-            rating=1,
             confidence="low",
             detail_level=req.detailLevel,
             summary="Nepateiktas tekstas analizei.",
@@ -1209,7 +1209,6 @@ async def analyze(req: AnalyzeRequest):
         if is_503:
             return AnalysisResponse(
                 title="Nežinomas produktas",
-                rating=1,
                 confidence="low",
                 detail_level=req.detailLevel,
                 summary="Analizė laikinai nepavyko, nes Gemini modelis šiuo metu yra perkrautas.",
@@ -1221,7 +1220,6 @@ async def analyze(req: AnalyzeRequest):
 
         return AnalysisResponse(
             title="Nežinomas produktas",
-            rating=1,
             confidence="low",
             detail_level=req.detailLevel,
             summary="Analizė nepavyko dėl modelio arba File Search klaidos.",

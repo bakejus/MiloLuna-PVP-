@@ -186,6 +186,12 @@
     cursor: not-allowed;
 }
 
+.profileTextarea {
+    min-height: 76px;
+    resize: vertical;
+    font-family: inherit;
+}
+
 .profilePetsHeader {
     display: flex;
     align-items: flex-start;
@@ -247,6 +253,92 @@
     gap: 14px;
 }
 
+.profilePetSummaryGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+}
+
+.profilePetSummaryCard {
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 16px;
+    background: var(--color-panel-overlay);
+    color: var(--color-text-light);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.profilePetSummaryCard:hover {
+    background: var(--history-item-hover);
+    border-color: var(--color-accent);
+    transform: translateY(-1px);
+}
+
+.profilePetSummaryTitle {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.profilePetSummaryMeta {
+    color: var(--login-subheader-text);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.profilePetSummaryFooter {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    color: var(--color-text-light);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.profilePetSummaryAddCard {
+    border-style: dashed;
+    justify-content: center;
+}
+
+.profilePetDetailOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 190;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(6, 7, 9, 0.78);
+    backdrop-filter: blur(3px);
+}
+
+.profilePetDetailModal {
+    width: min(100%, 1120px);
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 18px;
+    background: var(--color-surface);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.48);
+}
+
+.profilePetDetailModal .profilePetCard {
+    border: none;
+    background: var(--color-surface);
+    box-shadow: none;
+}
+
 .profilePetCard {
     border: 1px solid var(--color-panel-border-soft);
     background: var(--color-panel-overlay);
@@ -265,6 +357,13 @@
 .profilePetCardHeader h3 {
     margin: 0;
     font-size: 16px;
+}
+
+.profilePetCardHeaderActions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
 }
 
 .profileRemovePetBtn {
@@ -311,6 +410,129 @@
     margin: 0;
     color: var(--login-subheader-text);
     font-size: 14px;
+}
+
+.profileToleranceCard {
+    margin-top: 18px;
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid var(--color-panel-border-soft);
+    background: var(--history-item-bg);
+}
+
+.profileToleranceHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.profileToleranceHeader h4 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.profileToleranceHeader span,
+.profileToleranceCard p {
+    color: var(--login-subheader-text);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.profileToleranceCard p {
+    margin: 0;
+}
+
+.profileDietOverview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 0.72fr);
+    gap: 12px;
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 12px;
+    background: var(--color-panel-overlay);
+}
+
+.profileDietOverview h5 {
+    margin: 0 0 6px;
+    font-size: 13px;
+}
+
+.profileDietOverview span {
+    display: inline-block;
+    margin-top: 8px;
+    color: var(--login-subheader-text);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.profileDietOverviewPills {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+}
+
+.profileDietOverviewPills span {
+    margin: 0;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--color-panel-border-soft);
+    color: var(--color-text-light);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.profileDietOverviewPills .prefer {
+    background: var(--color-success-bg);
+}
+
+.profileDietOverviewPills .avoid {
+    background: var(--color-danger-bg);
+}
+
+.profileToleranceGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 12px;
+}
+
+.profileToleranceGrid h5 {
+    margin: 0 0 8px;
+    font-size: 13px;
+}
+
+.profileToleranceGrid ul {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--color-text-light);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.profileToleranceReasons {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.profileComponentPills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.profileComponentPills span {
+    border-radius: 999px;
+    border: 1px solid var(--color-panel-border-soft);
+    background: var(--history-item-bg);
+    color: var(--color-text-light);
+    padding: 5px 9px;
+    font-size: 12px;
+    line-height: 1.2;
 }
 
 .profileStatus {
@@ -489,15 +711,15 @@
 
 .profileProductsHeader {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin-top: 28px;
-    margin-bottom: 18px;
+    margin-top: 24px;
+    margin-bottom: 12px;
 }
 
 .profileProductsHeader h4 {
-    margin: 0 0 10px;
+    margin: 0;
 }
 
 .profileProductsHeader p {
@@ -508,6 +730,52 @@
     align-self: flex-start;
     margin-top: 0;
     flex-shrink: 0;
+}
+
+.profileNestedProductList {
+    display: grid;
+    gap: 10px;
+}
+
+.profileNestedProductCard {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 14px;
+    background: var(--history-item-bg);
+}
+
+.profileNestedProductHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.profileNestedProductHeader h5 {
+    margin: 0;
+    font-size: 14px;
+}
+
+.profileProductCompactGrid {
+    display: grid;
+    grid-template-columns: minmax(260px, 1fr) minmax(150px, 220px);
+    gap: 10px;
+    align-items: start;
+}
+
+.profileProductCompactGrid .profileFieldGroupFull {
+    grid-column: 1 / -1;
+}
+
+.profileProductCompactGrid .profileInput,
+.profileProductCompactGrid .profileSelect {
+    min-height: 44px;
+}
+
+.profileProductCompactGrid .profileTextarea {
+    min-height: 68px;
 }
 
 .profileInput[type="date"] {
@@ -525,8 +793,24 @@
         grid-template-columns: 1fr;
     }
 
+    .profileToleranceGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .profileDietOverview {
+        grid-template-columns: 1fr;
+    }
+
     .profilePetsHeader {
         flex-direction: column;
+    }
+
+    .profilePetDetailOverlay {
+        padding: 12px;
+    }
+
+    .profilePetDetailModal {
+        width: 100%;
     }
 }
 
@@ -544,7 +828,26 @@
         align-items: stretch;
     }
 
-    .profileAddProductBtn {
+    .profileAddProductBtn,
+    .profileNestedProductHeader .profileRemovePetBtn {
+        width: 100%;
+    }
+
+    .profileProductCompactGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .profilePetSummaryGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .profilePetCardHeader {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .profilePetCardHeaderActions,
+    .profilePetCardHeaderActions .profileRemovePetBtn {
         width: 100%;
     }
 

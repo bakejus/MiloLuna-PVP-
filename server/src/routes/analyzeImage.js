@@ -114,6 +114,15 @@ router.post("/", attachUserIfPresent, upload.array("images", 4), async (req, res
                 return [];
             }
         })();
+        const scoreBaseline = (() => {
+            if (!req.body?.scoreBaseline) return null;
+            if (typeof req.body.scoreBaseline !== "string") return req.body.scoreBaseline;
+            try {
+                return JSON.parse(req.body.scoreBaseline);
+            } catch {
+                return null;
+            }
+        })();
 
         const canUsePersonalization = getUserPlan(req.user) === "paid";
         const userPetsLength = canUsePersonalization && Array.isArray(req.user?.pets) ? req.user.pets.length : 0;
@@ -134,6 +143,7 @@ router.post("/", attachUserIfPresent, upload.array("images", 4), async (req, res
             detailLevel,
             existingClaims,
             savedProducts,
+            scoreBaseline,
         });
 
         if (saveAnalysis) {

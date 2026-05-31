@@ -276,12 +276,28 @@
     position: relative;
 }
 
+.panelAuthActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
 .panelLoginBtn {
     width: 100%;
     max-width: 100%;
     min-height: 42px;
     border-radius: 12px;
     font-size: 14px;
+}
+
+.panelRegisterBtn {
+    border: 1px solid var(--color-accent);
+    background: transparent;
+    color: var(--color-text-light);
+}
+
+.panelRegisterBtn:hover {
+    background: var(--theme-option-hover);
 }
 
 .historyItem {

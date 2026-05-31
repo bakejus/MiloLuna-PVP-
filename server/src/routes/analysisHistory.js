@@ -84,6 +84,19 @@ async function renameAnalysisTitle(req, res) {
 router.put("/:id/title", requireAuth, renameAnalysisTitle);
 router.post("/:id/title", requireAuth, renameAnalysisTitle);
 
+function normalizeProductRating(value) {
+    if (value === null || typeof value === "undefined" || value === "") {
+        return null;
+    }
+
+    const rating = Number(value);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 10) {
+        return null;
+    }
+
+    return rating;
+}
+
 async function saveAnalysisProduct(req, res) {
     try {
         if (getUserPlan(req.user) !== "paid") {
@@ -94,8 +107,10 @@ async function saveAnalysisProduct(req, res) {
         const analysisId = req.params.id;
         const name = String(req.body?.name || "").trim().slice(0, 120);
         const components = Array.isArray(req.body?.components)
-            ? req.body.components.map((component) => String(component || "").trim()).filter(Boolean).slice(0, 20)
+            ? req.body.components.map((component) => String(component || "").trim()).filter(Boolean).slice(0, 30)
             : [];
+        const rating = normalizeProductRating(req.body?.rating);
+        const ratingReason = String(req.body?.ratingReason || "").trim().slice(0, 700);
 
         const userPetsLength = Array.isArray(req.user?.pets) ? req.user.pets.length : 0;
         const selectedPetIndexes = getValidSelectedPetIndexes(req.body?.selectedPetIndexes, userPetsLength);
@@ -115,7 +130,8 @@ async function saveAnalysisProduct(req, res) {
                     savedProduct: {
                         name,
                         components,
-                        rating: null,
+                        rating,
+                        ratingReason,
                         petScope,
                         selectedPetIndexes,
                         savedAt: new Date(),
@@ -147,7 +163,8 @@ async function saveAnalysisProduct(req, res) {
                     const existingIndex = petProducts.findIndex((product) => String(product?.name || "").trim().toLowerCase() === name.toLowerCase());
                     const nextProduct = {
                         name,
-                        rating: null,
+                        rating,
+                        ratingReason,
                         components,
                         addedAt: new Date(),
                     };
@@ -158,7 +175,8 @@ async function saveAnalysisProduct(req, res) {
                             ...existingProduct,
                             ...nextProduct,
                             components: Array.from(new Set([...(Array.isArray(existingProduct.components) ? existingProduct.components : []), ...components])),
-                            rating: existingProduct.rating === null || typeof existingProduct.rating === "undefined" ? null : existingProduct.rating,
+                            rating: rating === null ? (existingProduct.rating === null || typeof existingProduct.rating === "undefined" ? null : existingProduct.rating) : rating,
+                            ratingReason: ratingReason || String(existingProduct.ratingReason || "").trim(),
                         };
                     } else {
                         petProducts.unshift(nextProduct);
