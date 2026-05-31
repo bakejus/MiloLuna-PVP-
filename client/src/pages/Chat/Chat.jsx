@@ -1210,16 +1210,17 @@ export default function Chat() {
     }
 
     function resolveClaimSources(claim) {
+        const analysisSources = getAnalysisSources();
         const sourceRefs = Array.isArray(claim?.source_refs)
             ? claim.source_refs.map((ref) => String(ref || "").trim()).filter(Boolean)
             : [];
 
         if (sourceRefs.length === 0) {
-            return [];
+            return analysisSources.slice(0, 3);
         }
 
         const sourceLookup = new Map(
-            getAnalysisSources()
+            analysisSources
                 .map((source) => [String(source?.id || "").trim(), source])
                 .filter(([id]) => id)
         );
@@ -1247,6 +1248,54 @@ export default function Chat() {
         }, []);
     }
 
+    function renderSourceCards(sources, keyPrefix = "source") {
+        if (!Array.isArray(sources) || sources.length === 0) {
+            return null;
+        }
+
+        return (
+            <div className="aiClaimSourcesList">
+                {sources.map((source, index) => {
+                    const title = getSourceTitle(source, index);
+                    const details = getSourceDetails(source);
+                    const sourceUri = String(source?.source_link || "").trim();
+                    const content = (
+                        <>
+                            <span className="aiClaimSourceTitle">{title}</span>
+                            {(details || sourceUri) && (
+                                <span className="aiClaimSourceMeta">
+                                    {details}
+                                    {details && sourceUri ? <span className="aiClaimSourceMetaDivider">·</span> : null}
+                                    {sourceUri ? <span className="aiClaimSourceHint">Spauskite, kad atidarytumėte šaltinį</span> : null}
+                                </span>
+                            )}
+                        </>
+                    );
+
+                    if (sourceUri) {
+                        return (
+                            <a
+                                key={`${keyPrefix}-${index}-${title}`}
+                                className="aiClaimSourceCard"
+                                href={sourceUri}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                {content}
+                            </a>
+                        );
+                    }
+
+                    return (
+                        <div key={`${keyPrefix}-${index}-${title}`} className="aiClaimSourceCard aiClaimSourceCardStatic">
+                            {content}
+                        </div>
+                    );
+                })}
+            </div>
+        );
+    }
+
     function renderClaimSources(sources, keyPrefix = "source") {
         if (!Array.isArray(sources) || sources.length === 0) {
             return null;
@@ -1261,45 +1310,7 @@ export default function Chat() {
                         <span className="aiClaimSourcesChevron" />
                     </span>
                 </summary>
-                <div className="aiClaimSourcesList">
-                    {sources.map((source, index) => {
-                        const title = getSourceTitle(source, index);
-                        const details = getSourceDetails(source);
-                        const sourceUri = String(source?.source_link || "").trim();
-                        const content = (
-                            <>
-                                <span className="aiClaimSourceTitle">{title}</span>
-                                {(details || sourceUri) && (
-                                    <span className="aiClaimSourceMeta">
-                                        {details}
-                                        {details && sourceUri ? <span className="aiClaimSourceMetaDivider">·</span> : null}
-                                        {sourceUri ? <span className="aiClaimSourceHint">Spauskite, kad atidarytumėte šaltinį</span> : null}
-                                    </span>
-                                )}
-                            </>
-                        );
-
-                        if (sourceUri) {
-                            return (
-                                <a
-                                    key={`${keyPrefix}-${index}-${title}`}
-                                    className="aiClaimSourceCard"
-                                    href={sourceUri}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                >
-                                    {content}
-                                </a>
-                            );
-                        }
-
-                        return (
-                            <div key={`${keyPrefix}-${index}-${title}`} className="aiClaimSourceCard aiClaimSourceCardStatic">
-                                {content}
-                            </div>
-                        );
-                    })}
-                </div>
+                {renderSourceCards(sources, keyPrefix)}
             </details>
         );
     }
