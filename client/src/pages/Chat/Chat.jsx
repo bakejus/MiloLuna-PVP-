@@ -2201,7 +2201,7 @@ export default function Chat() {
                                             </div>
                                         )}
 
-                                        {isDetailedAnalysis && Array.isArray(result.missing_info) && result.missing_info.length > 0 && (
+                                        {Array.isArray(result.missing_info) && result.missing_info.length > 0 && (
                                             <div className="aiAnalysisSection">
                                                 <h3>Ko trūksta aiškesniam įvertinimui</h3>
                                                 <ul>
