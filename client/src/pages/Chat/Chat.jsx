@@ -224,6 +224,7 @@ const CHAT_PRODUCT_DRAFT_STORAGE_KEY = "chatProductDraft";
 const CHAT_HISTORY_SELECTED_EVENT = "history-analysis-selected";
 const COLLAPSIBLE_TEXT_LIMIT = 700;
 const MAX_ANALYSIS_TEXT_LENGTH = 20000;
+const PRODUCT_COMPONENT_PREVIEW_COUNT = 6;
 
 function cloneHistoryAnalysisWithSavedProduct(historyAnalysis, savedProduct) {
     if (!historyAnalysis || !savedProduct) {
@@ -303,6 +304,7 @@ export default function Chat() {
     const [productSaveMessage, setProductSaveMessage] = useState("");
     const [savingProduct, setSavingProduct] = useState(false);
     const [isProductSaveModalOpen, setIsProductSaveModalOpen] = useState(false);
+    const [areProductComponentsExpanded, setAreProductComponentsExpanded] = useState(false);
     const [isMobileHighlightMode, setIsMobileHighlightMode] = useState(
         typeof window !== "undefined" ? window.innerWidth <= 768 : false
     );
@@ -429,6 +431,7 @@ export default function Chat() {
         return normalizedType === "kate" || normalizedType === "cat";
     });
     const productComponents = getProductComponentsForSave(result, savedProduct, currentHistoryAnalysis);
+    const hasExpandableProductComponents = productComponents.length > PRODUCT_COMPONENT_PREVIEW_COUNT;
     const productSaveSelectedPetIndexes = normalizeSelectedPetIndexes(productDraft.selectedPetIndexes, userPets.length);
     const productSavePetScope = getRequestedPetScope(productSaveSelectedPetIndexes, userPets.length);
     const assistantAvatarSrc = getAssistantAvatarByRating(hasCat, result?.rating);
@@ -948,6 +951,7 @@ export default function Chat() {
             selectedPetIndexes: [],
         }));
         setProductSaveMessage("");
+        setAreProductComponentsExpanded(false);
         setIsProductSaveModalOpen(true);
     }
 
@@ -2837,15 +2841,31 @@ export default function Chat() {
                         </div>
 
                         <div className="aiProductSaveComponents">
-                            <span>Komponentai iš analizės</span>
+                            <div className="aiProductSaveSectionHeader">
+                                <span>Komponentai iš analizės</span>
+                            </div>
                             {productComponents.length > 0 ? (
-                                <div className="aiProductSaveComponentPills">
+                                <div
+                                    className={`aiProductSaveComponentPills ${hasExpandableProductComponents && !areProductComponentsExpanded ? "collapsed" : ""}`}
+                                >
                                     {productComponents.map((component, index) => (
                                         <span key={`${component}-${index}`}>{component}</span>
                                     ))}
                                 </div>
                             ) : (
                                 <p>Komponentų analizėje nerasta.</p>
+                            )}
+                            {hasExpandableProductComponents && (
+                                <button
+                                    type="button"
+                                    className="aiProductSaveComponentToggle"
+                                    onClick={() => setAreProductComponentsExpanded((current) => !current)}
+                                    aria-expanded={areProductComponentsExpanded}
+                                >
+                                    {areProductComponentsExpanded
+                                        ? "Rodyti mažiau"
+                                        : `Rodyti visus (${productComponents.length})`}
+                                </button>
                             )}
                         </div>
 

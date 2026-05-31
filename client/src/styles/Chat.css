@@ -995,12 +995,17 @@
 }
 
 .aiProductSaveComponentPills {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
-    max-height: 54px;
-    overflow-y: auto;
-    padding-right: 2px;
+}
+
+.aiProductSaveComponentPills.collapsed {
+    max-height: 66px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, #000 50%, rgba(0, 0, 0, 0.72) 72%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 50%, rgba(0, 0, 0, 0.72) 72%, transparent 100%);
 }
 
 .aiProductSaveComponentPills span {
@@ -1021,6 +1026,48 @@
     color: var(--assistant-bubble-text);
     font-size: 14px;
     opacity: 0.8;
+}
+
+.aiProductSaveComponentToggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-self: flex-start;
+    gap: 5px;
+    width: fit-content;
+    margin-top: 2px;
+    min-height: 28px;
+    padding: 5px 10px;
+    border: 1px solid var(--color-panel-border-soft);
+    border-radius: 999px;
+    background: var(--theme-option-bg);
+    color: var(--assistant-bubble-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    appearance: none;
+}
+
+.aiProductSaveComponentToggle::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-1px);
+    transition: transform 0.18s ease;
+}
+
+.aiProductSaveComponentToggle[aria-expanded="true"]::after {
+    transform: rotate(225deg) translateY(-1px);
+}
+
+.aiProductSaveComponentToggle:hover,
+.aiProductSaveComponentToggle:focus-visible {
+    border-color: var(--color-accent);
+    background: var(--history-item-hover);
+    outline: none;
 }
 
 .aiProductSaveActions {
