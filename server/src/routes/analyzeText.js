@@ -26,6 +26,11 @@ function toBoolean(value, fallback = false) {
     return fallback;
 }
 
+function normalizeAnalysisId(value) {
+    const id = String(value || "").trim();
+    return /^[a-f\d]{24}$/i.test(id) ? id : "";
+}
+
 function parseSelectedPetIndexes(requestedPetIndexes) {
     if (Array.isArray(requestedPetIndexes)) {
         return requestedPetIndexes;
@@ -1593,6 +1598,7 @@ router.post("/", attachUserIfPresent, async (req, res) => {
         detailLevel = "brief",
         existingClaims = [],
         saveAnalysis = true,
+        existingAnalysisId = "",
     } = body;
     const text = normalizeRequestString(rawText);
     const inputText = normalizeRequestString(rawInputText);
@@ -1619,6 +1625,25 @@ router.post("/", attachUserIfPresent, async (req, res) => {
     }
 
     try {
+        const shouldSaveNewAnalysis = toBoolean(saveAnalysis, true);
+        const targetAnalysisId = normalizeAnalysisId(existingAnalysisId);
+        const userEmail = req.user?.email?.trim().toLowerCase() || "";
+
+        if (!shouldSaveNewAnalysis && targetAnalysisId) {
+            if (!userEmail) {
+                return res.status(401).json({ error: "Prisijunkite, kad galėtumėte atnaujinti analizės istoriją." });
+            }
+
+            const existingAnalysis = await Analysis.exists({
+                _id: targetAnalysisId,
+                userEmail,
+            });
+
+            if (!existingAnalysis) {
+                return res.status(404).json({ error: "Analizė nerasta." });
+            }
+        }
+
         const canUsePersonalization = getUserPlan(req.user) === "paid";
         const userPetsLength = canUsePersonalization && Array.isArray(req.user?.pets) ? req.user.pets.length : 0;
         const selectedPetIndexesForHistory = canUsePersonalization
@@ -1641,7 +1666,7 @@ router.post("/", attachUserIfPresent, async (req, res) => {
             scoreBaseline: req.body?.scoreBaseline,
         });
 
-        if (toBoolean(saveAnalysis, true)) {
+        if (shouldSaveNewAnalysis) {
             const doc = await Analysis.create({
                 inputText: inputText || "",
                 inputMode,
@@ -1672,6 +1697,45 @@ router.post("/", attachUserIfPresent, async (req, res) => {
                 analysisId: doc._id.toString(),
             });
         }
+
+        if (targetAnalysisId && userEmail) {
+            const updatedAnalysis = await Analysis.findOneAndUpdate(
+                {
+                    _id: targetAnalysisId,
+                    userEmail,
+                },
+                {
+                    $set: {
+                        result: resultForDb,
+                        title: buildAnalysisTitle(
+                            data.title,
+                            data.summary,
+                            inputText,
+                            inputMode === "image" ? ocrText : text
+                        ),
+                        petScope: petScopeForHistory,
+                        selectedPetIndexes: selectedPetIndexesForHistory,
+                    },
+                },
+                {
+                    returnDocument: "after",
+                    runValidators: true,
+                }
+            )
+                .select("_id title inputText inputMode ocrText imageFileName imageDataUrl petScope selectedPetIndexes savedProduct createdAt result userEmail")
+                .lean();
+
+            if (!updatedAnalysis) {
+                return res.status(404).json({ error: "Analizė nerasta." });
+            }
+
+            return res.json({
+                ...data,
+                analysisId: targetAnalysisId,
+                analysis: updatedAnalysis,
+            });
+        }
+
         return res.json(data);
     } catch (err) {
         console.error("Analyze route error:", err);

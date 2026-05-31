@@ -1149,6 +1149,7 @@ export default function Chat() {
                 selectedPetIndexes: normalizedSelectedPetIndexes,
                 existingClaims,
                 scoreBaseline,
+                existingAnalysisId: currentAnalysisId || "",
                 saveAnalysis: false,
             };
         }
@@ -1165,6 +1166,7 @@ export default function Chat() {
             selectedPetIndexes: normalizedSelectedPetIndexes,
             existingClaims,
             scoreBaseline,
+            existingAnalysisId: currentAnalysisId || "",
             saveAnalysis: false,
         };
     }
@@ -1208,7 +1210,34 @@ export default function Chat() {
                 return;
             }
 
-            setResult(applyDetailedScoreBaseline(data, payload.scoreBaseline));
+            const { analysis: updatedAnalysisFromServer, ...analysisResult } = data;
+            const detailedResult = applyDetailedScoreBaseline(analysisResult, payload.scoreBaseline);
+
+            setResult(detailedResult);
+
+            if (updatedAnalysisFromServer) {
+                const updatedHistoryAnalysis = {
+                    ...updatedAnalysisFromServer,
+                    result: updatedAnalysisFromServer.result || detailedResult,
+                };
+
+                setCurrentAnalysisId(String(data.analysisId || updatedHistoryAnalysis._id || updatedHistoryAnalysis.id || currentAnalysisId || ""));
+                setCurrentHistoryAnalysis(updatedHistoryAnalysis);
+                setSavedProduct(getHistorySavedProduct(updatedHistoryAnalysis));
+
+                if (typeof window !== "undefined") {
+                    try {
+                        sessionStorage.setItem(
+                            CHAT_HISTORY_ANALYSIS_STORAGE_KEY,
+                            JSON.stringify(updatedHistoryAnalysis)
+                        );
+                    } catch {
+                        // ignore storage failures
+                    }
+                }
+
+                window.dispatchEvent(new Event("analysis-created"));
+            }
         } catch (error) {
             console.error("Detailed analysis fetch error:", error);
             setDetailError("Nepavyko sugeneruoti išsamesnės analizės.");
