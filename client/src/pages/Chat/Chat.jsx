@@ -1211,14 +1211,26 @@ export default function Chat() {
             }
 
             const { analysis: updatedAnalysisFromServer, ...analysisResult } = data;
-            const detailedResult = applyDetailedScoreBaseline(analysisResult, payload.scoreBaseline);
+            const previousComponents = getAnalysisComponents(result);
+            const detailedResult = applyDetailedScoreBaseline({
+                ...analysisResult,
+                components: getAnalysisComponents(analysisResult).length > 0
+                    ? analysisResult.components
+                    : previousComponents,
+            }, payload.scoreBaseline);
 
             setResult(detailedResult);
 
             if (updatedAnalysisFromServer) {
+                const updatedResult = {
+                    ...(updatedAnalysisFromServer.result || detailedResult),
+                    components: getAnalysisComponents(updatedAnalysisFromServer.result).length > 0
+                        ? updatedAnalysisFromServer.result.components
+                        : getAnalysisComponents(detailedResult),
+                };
                 const updatedHistoryAnalysis = {
                     ...updatedAnalysisFromServer,
-                    result: updatedAnalysisFromServer.result || detailedResult,
+                    result: updatedResult,
                 };
 
                 setCurrentAnalysisId(String(data.analysisId || updatedHistoryAnalysis._id || updatedHistoryAnalysis.id || currentAnalysisId || ""));

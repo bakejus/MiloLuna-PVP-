@@ -44,6 +44,7 @@ const ResultSchema = new mongoose.Schema(
         confidence: { type: String }, // "low" | "medium" | "high"
         detail_level: { type: String, enum: ["brief", "full"], default: "brief" },
         summary: { type: String },
+        components: { type: [String], default: [] },
         claims: { type: [ClaimSchema], default: [] },
         pet_assessments: { type: [PetAssessmentSchema], default: [] },
         sources: { type: [SourceSchema], default: [] },
