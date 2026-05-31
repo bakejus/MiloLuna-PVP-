@@ -1055,6 +1055,12 @@ function coalesceSplitPercentageComponents(values) {
             continue;
         }
 
+        if (/^(i|ii|iii|iv|v|vi|vii|viii|ix|x)$/i.test(next || "") && /\b(copper|vario|rame|iron|zinc|manganese)\b/i.test(foldComponentText(current))) {
+            result.push(cleanExtractedComponent(`${current} ${next}`));
+            index += 1;
+            continue;
+        }
+
         result.push(current);
     }
 
@@ -1090,21 +1096,55 @@ function expandComponentCandidates(values) {
 
 function componentNameKey(value) {
     const folded = foldComponentText(value)
+        .replace(/\b\d{1,3}(?:[,.]\d+)?\s*(?:mg|g|kg|mcg|iu|tv)\b/g, " ")
         .replace(/\b\d{1,3}(?:[,.]\d+)?\s*%?\b/g, " ")
+        .replace(/\b(?:of which|including|includes|incl|min|max)\b/g, " ")
+        .replace(/\b(?:in chunks|chunks|in gravy|in jelly|fresh|dried|dehydrated|ground|powdered)\b/g, " ")
         .replace(/[^a-z\s-]/g, " ")
         .replace(/\s+/g, " ")
         .trim();
 
     return folded
+        .replace(/\b(?:meat|mesa)\b(?:\s+\w+){0,4}\s+\b(?:animal|gyvuniniai|gyvunines|mesos)\b(?:\s+\w+){0,4}\s+\b(?:derivatives|by-products|products|produktai)\b/g, "animal origin")
+        .replace(/\b(?:fish|zuvis|zuvies)\b(?:\s+\w+){0,4}\s+\b(?:derivatives|by-products|products|produktai)\b/g, "fish derivatives")
+        .replace(/\b(?:vegetable|vegetables|darzoviu)\b(?:\s+\w+){0,4}\s+\b(?:derivatives|by-products|products|produktai)\b/g, "vegetable derivatives")
+        .replace(/\bderivatives\s+of\s+vegetable\s+origin\b/g, "vegetable derivatives")
+        .replace(/\b(?:products?|produktai)\s+(?:from\s+)?(?:the\s+)?processing\s+of\s+(?:vegetables?|darzoviu)\b/g, "vegetable derivatives")
+        .replace(/\b(?:copper|vario|rame)\b\s*(?:ii|)?\s*(?:sulfate|sulphate|sulfatas|solfato)\b/g, "copper ii sulfate")
+        .replace(/\bsolfato\s+di\s+rame\s*(?:ii)?\b/g, "copper ii sulfate")
+        .replace(/\b(?:zinc|cinko)\b\s*(?:oxide|oksidas)\b/g, "zinc oxide")
+        .replace(/\b(?:manganese|mangano)\b\s*(?:sulfate|sulphate|sulfatas)\b/g, "manganese sulfate")
+        .replace(/\b(?:calcium|kalcio)\b\s*(?:iodate|jodatas)\b/g, "calcium iodate")
+        .replace(/\b(?:vit|vitamin)\s*[a-z0-9]+\b/g, " ")
+        .replace(/\bvanduo\b/g, "water")
+        .replace(/\bvistienos?\s+(?:karkasas|skerdena)\b/g, "chicken frame")
+        .replace(/\bchicken\s+(?:frame|carcass)\b/g, "chicken frame")
+        .replace(/\btuno\s+salutiniai\s+produktai\b/g, "tuna by-products")
+        .replace(/\btuna\s+by-products?\b/g, "tuna by-products")
+        .replace(/\bskumbres\s+salutiniai\s+produktai\b/g, "mackerel by-products")
+        .replace(/\bmackerel\s+by-products?\b/g, "mackerel by-products")
+        .replace(/\bkvietiniai\s+miltai\b/g, "wheat flour")
+        .replace(/\bzoleles\b/g, "herb processing products")
+        .replace(/\bsugar\s+beet\s+pulp\b/g, "beet pulp")
+        .replace(/\bmesa ir mesos perdirbimo produktai\b/g, "animal origin")
+        .replace(/\bmeat and animal derivatives\b/g, "animal origin")
+        .replace(/\bzuvis ir zuvies perdirbimo produktai\b/g, "fish derivatives")
+        .replace(/\bfish and fish derivatives\b/g, "fish derivatives")
+        .replace(/\bdarzoviu perdirbimo produktai\b/g, "vegetable derivatives")
+        .replace(/\bivairus cukrus\b/g, "various sugars")
+        .replace(/\bvarious sugars\b/g, "various sugars")
+        .replace(/\bmineralai\b/g, "minerals")
         .replace(/\bmėsa ir šalutiniai gyvūniniai produktai\b/g, "animal origin")
         .replace(/\bmesa ir salutiniai gyvuniniai produktai\b/g, "animal origin")
         .replace(/\bmeat and animal by-products\b/g, "animal origin")
         .replace(/\bingredients of animal origin in chunks\b/g, "animal origin")
         .replace(/\bof animal origin in chunks\b/g, "animal origin")
         .replace(/\banimal origin in chunks\b/g, "animal origin")
+        .replace(/\bof animal origin\b/g, "animal origin")
         .replace(/\bproducts? of animal origin\b/g, "animal origin")
         .replace(/\bjautiena\b/g, "beef")
         .replace(/\btriusiena\b/g, "rabbit")
+        .replace(/\blasis(?:a|os)\b/g, "salmon")
         .replace(/\bsultinys\b/g, "broth")
         .replace(/\bryziu miltai\b/g, "rice flour")
         .replace(/\bcukriniu runkeliu grieziniai\b/g, "beet pulp")
@@ -1113,6 +1153,8 @@ function componentNameKey(value) {
         .replace(/\bproducts from (the )?processing of herbs\b/g, "herb processing products")
         .replace(/\bkalcio jodatas\b/g, "calcium iodate")
         .replace(/\bvario ii sulfatas\b/g, "copper ii sulfate")
+        .replace(/\bsolfato di rame\b/g, "copper ii sulfate")
+        .replace(/\bsolfato di rame ii\b/g, "copper ii sulfate")
         .replace(/\bmangano sulfatas\b/g, "manganese sulfate")
         .replace(/\bcinko oksidas\b/g, "zinc oxide")
         .replace(/\bgalviju odos?\b/g, "rawhide")
@@ -1125,6 +1167,144 @@ function componentNameKey(value) {
         .replace(/\bdruska\b/g, "salt")
         .replace(/\s+/g, " ")
         .trim();
+}
+
+function normalizeComponentKeyForComparison(key) {
+    return String(key || "")
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((token) => {
+            if (token.length > 4 && token.endsWith("ies")) {
+                return `${token.slice(0, -3)}y`;
+            }
+            if (token.length > 4 && token.endsWith("es")) {
+                return token.slice(0, -2);
+            }
+            if (token.length > 4 && token.endsWith("s") && !token.endsWith("ss")) {
+                return token.slice(0, -1);
+            }
+            return token;
+        })
+        .join(" ");
+}
+
+function getSortedComponentKey(value) {
+    return normalizeComponentKeyForComparison(value)
+        .split(/\s+/)
+        .filter(Boolean)
+        .sort()
+        .join(" ");
+}
+
+function levenshteinDistance(left, right) {
+    const a = String(left || "");
+    const b = String(right || "");
+
+    if (a === b) return 0;
+    if (!a) return b.length;
+    if (!b) return a.length;
+
+    const previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+
+    for (let i = 1; i <= a.length; i += 1) {
+        let diagonal = previous[0];
+        previous[0] = i;
+
+        for (let j = 1; j <= b.length; j += 1) {
+            const above = previous[j];
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            previous[j] = Math.min(
+                previous[j] + 1,
+                previous[j - 1] + 1,
+                diagonal + cost
+            );
+            diagonal = above;
+        }
+    }
+
+    return previous[b.length];
+}
+
+function hasSingleAdjacentTransposition(left, right) {
+    const a = String(left || "");
+    const b = String(right || "");
+
+    if (a.length !== b.length || a.length < 4) {
+        return false;
+    }
+
+    const differingIndexes = [];
+    for (let index = 0; index < a.length; index += 1) {
+        if (a[index] !== b[index]) {
+            differingIndexes.push(index);
+        }
+    }
+
+    return differingIndexes.length === 2 &&
+        differingIndexes[1] === differingIndexes[0] + 1 &&
+        a[differingIndexes[0]] === b[differingIndexes[1]] &&
+        a[differingIndexes[1]] === b[differingIndexes[0]];
+}
+
+function areComponentKeysNearDuplicate(leftKey, rightKey) {
+    if (!leftKey || !rightKey) {
+        return false;
+    }
+
+    if (leftKey === rightKey) {
+        return true;
+    }
+
+    const left = normalizeComponentKeyForComparison(leftKey);
+    const right = normalizeComponentKeyForComparison(rightKey);
+
+    if (left === right) {
+        return true;
+    }
+
+    const leftTokens = left.split(/\s+/).filter(Boolean);
+    const rightTokens = right.split(/\s+/).filter(Boolean);
+
+    if (leftTokens.length >= 2 && rightTokens.length >= 2 && getSortedComponentKey(left) === getSortedComponentKey(right)) {
+        return true;
+    }
+
+    if (left[0] !== right[0]) {
+        return false;
+    }
+
+    const minLength = Math.min(left.length, right.length);
+    const distance = levenshteinDistance(left, right);
+
+    if (minLength >= 7 && distance <= 1) {
+        return true;
+    }
+
+    if (hasSingleAdjacentTransposition(left, right)) {
+        return true;
+    }
+
+    return minLength >= 12 &&
+        leftTokens.length === rightTokens.length &&
+        distance <= 2;
+}
+
+function findExistingComponentKey(byKey, nameKey) {
+    if (byKey.has(nameKey)) {
+        return nameKey;
+    }
+
+    for (const existingKey of byKey.keys()) {
+        if (areComponentKeysNearDuplicate(existingKey, nameKey)) {
+            return existingKey;
+        }
+    }
+
+    return "";
+}
+
+function isHerbSubcomponentKey(nameKey) {
+    return /^(thyme|sage|parsley|oregano|basil|rosemary|dill|mint|chamomile|tarragon|marjoram)$/.test(nameKey);
 }
 
 function componentQualityScore(value) {
@@ -1147,9 +1327,11 @@ function isUsableComponent(component) {
     return component.length >= 2 &&
         component.length <= 90 &&
         !/^(ir|and|with|su|bei)$/i.test(component) &&
+        !/^(i|ii|iii|iv|v|vi|vii|viii|ix|x)$/i.test(component) &&
         !/^\d+(?:[,.]\d+)?\s*%?$/.test(component) &&
         !/^(including|includes|of which)$/.test(nameKey) &&
         !/^(crude )?(protein|fat|fiber|fibre|ash|moisture)$/.test(nameKey) &&
+        !/\bvit\.?\s*[a-z0-9]+\b/i.test(normalized) &&
         !/\b(analitin|constituent|baltymai|riebalai|ląsteliena|lasteliena|pelenai|drėgmė|dregme|kcal|vitaminas|vitamin)\b/i.test(normalized);
 }
 
@@ -1165,11 +1347,22 @@ function normalizeComponentList(values) {
                 return;
             }
 
-            const existing = byKey.get(nameKey);
+            const existingKey = findExistingComponentKey(byKey, nameKey);
+            const existing = existingKey ? byKey.get(existingKey) : null;
             if (!existing || componentQualityScore(component) > componentQualityScore(existing)) {
-                byKey.set(nameKey, component);
+                byKey.set(existingKey || nameKey, component);
             }
         });
+
+    const hasHerbBlend = Array.from(byKey.keys()).some((key) => key === "herb processing products");
+
+    if (hasHerbBlend) {
+        Array.from(byKey.keys()).forEach((key) => {
+            if (isHerbSubcomponentKey(key)) {
+                byKey.delete(key);
+            }
+        });
+    }
 
     return Array.from(byKey.values());
 }
