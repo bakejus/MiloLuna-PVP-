@@ -150,6 +150,142 @@ function normalizeInsightKey(value) {
         .replace(/[\u0300-\u036f]/g, "");
 }
 
+function getToleranceInsightKey(value) {
+    return normalizeInsightKey(value)
+        .replace(/\b\d{1,3}(?:[,.]\d+)?\s*(?:mg|g|kg|mcg|iu|tv)\b/g, " ")
+        .replace(/\b\d{1,3}(?:[,.]\d+)?\s*%?\b/g, " ")
+        .replace(/[^a-z0-9\s-]/g, " ")
+        .replace(/\bmesa ir mesos perdirbimo produktai\b/g, "animal origin")
+        .replace(/\bmeat and animal derivatives\b/g, "animal origin")
+        .replace(/\bmeat and animal by-products\b/g, "animal origin")
+        .replace(/\bof animal origin in chunks\b/g, "animal origin")
+        .replace(/\bof animal origin\b/g, "animal origin")
+        .replace(/\bzuvis ir zuvies perdirbimo produktai\b/g, "fish derivatives")
+        .replace(/\bfish and fish derivatives\b/g, "fish derivatives")
+        .replace(/\bdarzoviu perdirbimo produktai\b/g, "vegetable derivatives")
+        .replace(/\bderivatives of vegetable origin\b/g, "vegetable derivatives")
+        .replace(/\bproducts from the processing of herbs\b/g, "herb processing products")
+        .replace(/\bzoleles\b/g, "herb processing products")
+        .replace(/\bcukriniu runkeliu grieziniai\b/g, "beet pulp")
+        .replace(/\bsugar beet pulp\b/g, "beet pulp")
+        .replace(/\bmineralai\b/g, "minerals")
+        .replace(/\bvanduo\b/g, "water")
+        .replace(/\bkvietiniai miltai\b/g, "wheat flour")
+        .replace(/\bvario ii sulfatas\b/g, "copper ii sulfate")
+        .replace(/\bkalcio jodatas\b/g, "calcium iodate")
+        .replace(/\bmangano sulfatas\b/g, "manganese sulfate")
+        .replace(/\bcinko oksidas\b/g, "zinc oxide")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function isLowInformationToleranceKey(key) {
+    return /^(water|minerals|vitamin|vitamins|amino rugstys|amino acids)$/.test(key);
+}
+
+function buildToleranceComponentStats(ratedProducts) {
+    const stats = new Map();
+
+    ratedProducts.forEach((product) => {
+        const rating = getProductRating(product);
+        if (rating === null) {
+            return;
+        }
+
+        const seenInProduct = new Set();
+        normalizeProductComponents(product).forEach((component) => {
+            const key = getToleranceInsightKey(component);
+            if (!key || seenInProduct.has(key)) {
+                return;
+            }
+
+            seenInProduct.add(key);
+            const current = stats.get(key) || {
+                label: component,
+                goodCount: 0,
+                badCount: 0,
+                neutralCount: 0,
+                totalCount: 0,
+            };
+            const next = { ...current };
+            const currentLabel = String(current.label || "");
+            if (
+                currentLabel.length === 0 ||
+                (component.length <= currentLabel.length && !/%/.test(currentLabel)) ||
+                (/%/.test(component) && !/%/.test(currentLabel))
+            ) {
+                next.label = component;
+            }
+
+            if (rating >= 7) {
+                next.goodCount += 1;
+            } else if (rating <= 4) {
+                next.badCount += 1;
+            } else {
+                next.neutralCount += 1;
+            }
+            next.totalCount += 1;
+            stats.set(key, next);
+        });
+    });
+
+    return stats;
+}
+
+function getContrastingIngredientSignals(stats, side, groupCounts) {
+    const sideKey = side === "bad" ? "badCount" : "goodCount";
+    const otherKey = side === "bad" ? "goodCount" : "badCount";
+    const sideTotal = side === "bad" ? groupCounts.bad : groupCounts.good;
+    const otherTotal = side === "bad" ? groupCounts.good : groupCounts.bad;
+    const hasComparison = sideTotal > 0 && otherTotal > 0;
+
+    if (sideTotal === 0) {
+        return [];
+    }
+
+    return [...stats.entries()]
+        .map(([key, signal]) => {
+            const sideCount = signal[sideKey] || 0;
+            const otherCount = signal[otherKey] || 0;
+            const sideRate = sideCount / sideTotal;
+            const otherRate = otherTotal > 0 ? otherCount / otherTotal : 0;
+            const contrast = sideRate - otherRate;
+
+            return {
+                key,
+                label: signal.label,
+                count: sideCount,
+                comparisonCount: otherCount,
+                contrast,
+                sideRate,
+            };
+        })
+        .filter((signal) => {
+            if (signal.count === 0 || isLowInformationToleranceKey(signal.key)) {
+                return false;
+            }
+
+            if (!hasComparison) {
+                return signal.count >= Math.min(2, sideTotal) || sideTotal <= 2;
+            }
+
+            return signal.contrast >= 0.25 &&
+                (signal.count >= 2 || signal.sideRate >= 0.5 || signal.comparisonCount === 0);
+        })
+        .sort((left, right) =>
+            right.contrast - left.contrast ||
+            right.count - left.count ||
+            left.label.localeCompare(right.label)
+        )
+        .slice(0, 5)
+        .map((signal) => ({
+            label: signal.label,
+            count: signal.count,
+            comparisonCount: signal.comparisonCount,
+            contrast: signal.contrast,
+        }));
+}
+
 function getTopIngredientSignals(products, predicate) {
     const stats = new Map();
 
@@ -160,8 +296,8 @@ function getTopIngredientSignals(products, predicate) {
 
         const seenInProduct = new Set();
         normalizeProductComponents(product).forEach((component) => {
-            const key = normalizeInsightKey(component);
-            if (!key || seenInProduct.has(key)) {
+            const key = getToleranceInsightKey(component);
+            if (!key || seenInProduct.has(key) || isLowInformationToleranceKey(key)) {
                 return;
             }
 
@@ -201,8 +337,22 @@ function buildPetToleranceInsights(pet) {
     const ratedProducts = products.filter((product) => getProductRating(product) !== null);
     const goodProducts = ratedProducts.filter((product) => getProductRating(product) >= 7);
     const badProducts = ratedProducts.filter((product) => getProductRating(product) <= 4);
-    const badSignals = getTopIngredientSignals(ratedProducts, (product) => getProductRating(product) <= 4);
-    const goodSignals = getTopIngredientSignals(ratedProducts, (product) => getProductRating(product) >= 7);
+    const componentStats = buildToleranceComponentStats(ratedProducts);
+    let badSignals = getContrastingIngredientSignals(componentStats, "bad", {
+        bad: badProducts.length,
+        good: goodProducts.length,
+    });
+    let goodSignals = getContrastingIngredientSignals(componentStats, "good", {
+        bad: badProducts.length,
+        good: goodProducts.length,
+    });
+
+    if (badSignals.length === 0 && goodProducts.length === 0) {
+        badSignals = getTopIngredientSignals(ratedProducts, (product) => getProductRating(product) <= 4);
+    }
+    if (goodSignals.length === 0 && badProducts.length === 0) {
+        goodSignals = getTopIngredientSignals(ratedProducts, (product) => getProductRating(product) >= 7);
+    }
     const badReasons = badProducts
         .map((product) => String(product?.ratingReason || "").trim())
         .filter(Boolean)
@@ -215,9 +365,22 @@ function buildPetToleranceInsights(pet) {
     const avoidDiet = badSignals.slice(0, 3).map((signal) => signal.label);
     const hasGoodSignal = preferredDiet.length > 0;
     const hasBadSignal = avoidDiet.length > 0;
+    const hasComparison = goodProducts.length > 0 && badProducts.length > 0;
     const overview = ratedProducts.length < 2
         ? "Kol kas duomenų mažai, todėl įžvalgas verta laikyti pradinėmis."
         : `Pagal įvertintus produktus geriau atrodo ${formatSignalList(goodSignals, "paprastesnės sudėtys")}, o atsargiau verta stebėti ${formatSignalList(badSignals, "pasikartojančius rizikos komponentus")}.`;
+
+    const contrastOverview = ratedProducts.length < 2
+        ? overview
+        : hasComparison
+            ? `Lyginant geriau ir prasčiau įvertintus produktus, geriau atrodo ${formatSignalList(goodSignals, "paprastesnės sudėtys")}, o atsargiau verta stebėti ${formatSignalList(badSignals, "pasikartojančius rizikos komponentus")}.`
+            : `Kol kas yra tik viena vertinimų kryptis, todėl stebimi pasikartojantys komponentai: ${formatSignalList([...goodSignals, ...badSignals], "pridėkite daugiau įvertintų produktų")}.`;
+
+    const confidenceHint = ratedProducts.length < 3
+        ? "Patikimumas dar ribotas: įvertinkite dar kelis produktus, kad kryptis būtų aiškesnė."
+        : hasComparison
+            ? "Signalai paremti kontrastu tarp geriau ir prasčiau įvertintų produktų, todėl ilgos sudėtys turi mažiau triukšmo."
+            : "Kryptis dar vienpusė: patikimumas padidės, kai bus ir geriau, ir prasčiau įvertintų produktų.";
 
     if (ratedProducts.length === 0) {
         return null;
@@ -233,10 +396,8 @@ function buildPetToleranceInsights(pet) {
         goodReasons,
         preferredDiet,
         avoidDiet,
-        overview,
-        confidenceHint: ratedProducts.length < 3
-            ? "Patikimumas dar ribotas: įvertinkite dar kelis produktus, kad kryptis būtų aiškesnė."
-            : "Kryptis sudaryta iš kelių įvertintų produktų ir gali padėti lyginti naujus pašarus.",
+        overview: contrastOverview,
+        confidenceHint,
         hasDietOverview: hasGoodSignal || hasBadSignal,
     };
 }
